@@ -2,29 +2,44 @@ import { Command } from 'commander';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
+import { VALID_NETWORK_NAMES } from '../network.js';
 
 export const CONFIG_PATH = join(homedir(), '.loomrc.json');
 
 export function readConfig(): Record<string, string> {
   if (!existsSync(CONFIG_PATH)) return {};
   try {
-    return JSON.parse(readFileSync(CONFIG_PATH, 'utf-8'));
+    const parsed: unknown = JSON.parse(readFileSync(CONFIG_PATH, 'utf-8'));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return {};
+    }
+    const result: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value === 'string') {
+        result[key] = value;
+      }
+    }
+    return result;
   } catch {
     return {};
   }
 }
 
 export function writeConfig(config: Record<string, string>): void {
-  writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
+  writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), { mode: 0o600 });
 }
 
-export const configCommand = new Command('config')
-  .description('Manage loom CLI configuration');
+export const configCommand = new Command('config').description('Manage loom CLI configuration');
 
 configCommand
   .command('set <key> <value>')
   .description('Set a configuration value (e.g., config set network testnet)')
   .action((key: string, value: string) => {
+    if (key === 'network' && !(VALID_NETWORK_NAMES as string[]).includes(value)) {
+      console.error(`Invalid network "${value}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`);
+      process.exitCode = 1;
+      return;
+    }
     const config = readConfig();
     config[key] = value;
     writeConfig(config);
@@ -36,8 +51,22 @@ configCommand
   .description('Get a configuration value')
   .action((key: string) => {
     const config = readConfig();
-    if (key in config) {
+    if (Object.hasOwn(config, key)) {
       console.log(config[key]);
+    } else {
+      console.log(`Key '${key}' not set.`);
+    }
+  });
+
+configCommand
+  .command('unset <key>')
+  .description('Remove a configuration value')
+  .action((key: string) => {
+    const config = readConfig();
+    if (Object.hasOwn(config, key)) {
+      delete config[key];
+      writeConfig(config);
+      console.log(`Removed '${key}'.`);
     } else {
       console.log(`Key '${key}' not set.`);
     }

@@ -1,98 +1,74 @@
 <div align="center">
   <h1>⚡ Astral Loom CLI</h1>
-  <p><strong>A command-line tool for common Stellar development tasks.</strong></p>
-  
+  <p><strong>A command-line toolkit for Stellar accounts, Horizon queries, XDR decoding, and Soroban contract simulations.</strong></p>
+
   [![CI](https://github.com/astral-loom/astral-loom-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/astral-loom/astral-loom-cli/actions/workflows/ci.yml)
   [![CodeQL](https://github.com/astral-loom/astral-loom-cli/actions/workflows/codeql.yml/badge.svg)](https://github.com/astral-loom/astral-loom-cli/actions/workflows/codeql.yml)
-  [![Security Scan](https://img.shields.io/badge/Security-ClamAV%20%7C%20Trivy-brightgreen)](https://github.com/astral-loom/astral-loom-cli/actions/workflows/ci.yml)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
   [![Telegram](https://img.shields.io/badge/Telegram-Join%20Chat-2CA5E0?logo=telegram&logoColor=white)](https://t.me/+G91vPNmPa-diM2U8)
-  
+
   🌐 Website: https://astral-loom-site.vercel.app
 </div>
-
-## Demo
-
-![astral-loom-cli demo](./demo.gif)
 
 ---
 
 ## 📖 Overview
 
-`astral-loom-cli` is a command-line interface for Stellar dApp developers to quickly perform common tasks like creating testnet accounts and decoding XDR envelopes without leaving the terminal.
+`astral-loom-cli` (`loom`) is a Node.js TypeScript CLI built on `@stellar/stellar-sdk` v17 for Stellar and Soroban developers. Every command supports proper non-zero exit codes on errors for reliable shell scripting and CI/CD pipelines.
 
-### 🏗️ Capabilities
+### 🏗️ Commands
 
-1. **`account create`**: Create and fund testnet accounts easily.
-2. **`xdr decode`**: Decode and pretty-print transaction XDR envelopes (with built-in `BigInt` serialization support).
-3. **`balance <publicKey>`**: Query an account's live balance directly on the terminal.
-4. **`submit <xdr>`**: Submit signed transactions to the network.
-5. **`config <get|set|list>`**: Manage default network preferences and CLI settings in `~/.loomrc.json`.
-6. **`soroban-invoke <contractId> <method> [args...]`** (NEW!): Easily simulate Soroban smart contracts directly from your terminal.
+| Command | Description |
+|---|---|
+| `loom account generate [--reveal-secret] [--json]` | Generate a Stellar Ed25519 keypair offline. |
+| `loom account create [-n testnet\|futurenet] [--reveal-secret]` | Generate and fund a Testnet or Futurenet account via Friendbot. |
+| `loom balance <publicKey> [-n testnet\|mainnet\|futurenet]` | Inspect native XLM, issued assets (with issuer), and liquidity pool balances. |
+| `loom xdr decode <xdrString> [--json]` | Decode a base64 `TransactionEnvelope` XDR string (pretty or single-line JSON). |
+| `loom submit <xdrString> [-n testnet\|mainnet\|futurenet]` | Submit a signed transaction envelope to Horizon and print its Stellar Expert link. |
+| `loom soroban-invoke <contractId> <method> [args...]` | Simulate a Soroban contract call with typed arguments (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `minResourceFee`, and decoded return values. |
+| `loom config <set\|get\|unset\|list>` | Persist defaults (`network`, `rpcUrl`) in `~/.loomrc.json` (`0600` permissions). |
 
 ### 🌍 Ecosystem Architecture
 
-`astral-loom-cli` is the terminal interface for the Astral Loom ecosystem, powered by `astral-loom-kit` under the hood.
+Astral Loom is a modular suite of three independently installable tools built on `@stellar/stellar-sdk`:
 
 ```mermaid
 flowchart TD
-    %% Base Layer
     Stellar[Stellar Network]
     Horizon[Horizon API]
     Soroban[Soroban RPC]
-    
+
     Stellar --- Horizon
     Stellar --- Soroban
-    
-    %% Official SDK
+
     SDK(("@stellar/stellar-sdk"))
     Horizon --> SDK
     Soroban --> SDK
 
-    %% Astral Loom Layer
     subgraph Astral Loom Ecosystem
-        Kit[astral-loom-kit<br/>Core TypeScript SDK]
-        CLI[astral-loom-cli<br/>CLI Tooling]
+        Kit[astral-loom-kit<br/>TypeScript SDK]
+        CLI[astral-loom-cli<br/>Developer CLI]
         Widgets[astral-loom-widgets<br/>React UI Components]
     end
 
     SDK --> Kit
-    
-    %% Dependencies within the ecosystem
-    Kit --> CLI
-    Kit --> Widgets
+    SDK --> CLI
+    SDK --> Widgets
 
-    %% Wallets
-    Wallets[Wallet Extensions<br/>Freighter, Albedo, xBull]
-    Wallets -.->|WalletAdapter| Kit
-
-    %% End Users
-    Backend[Backend / dApp Devs] --> Kit
-    Ops[DevOps / Power Users] --> CLI
-    Frontend[Frontend / React Devs] --> Widgets
-    
     classDef official fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#000
     classDef loom fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color:#000
-    classDef users fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#000
-    
+
     class SDK official
     class Kit,CLI,Widgets loom
-    class Backend,Ops,Frontend users
 ```
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Installation
+### 1. Installation (Node.js >= 22.12)
 
-Install globally via npm:
-
-```bash
-npm install -g astral-loom-cli
-```
-
-Or clone the repository to build locally:
+Build and link locally from source:
 
 ```bash
 git clone https://github.com/astral-loom/astral-loom-cli.git
@@ -102,57 +78,51 @@ npm run build
 npm link
 ```
 
-### 2. Usage
+*(Once published to npm, install globally with `npm install -g astral-loom-cli`.)*
 
-Use the `loom` command to access utilities:
+### 2. Common Workflows
 
 ```bash
-# Configure default network (mainnet, testnet, futurenet)
+# Configure default network (testnet, mainnet, or futurenet)
 loom config set network testnet
 loom config list
 
-# Create and fund a testnet account
-loom account create
+# Generate a keypair offline or create & fund a testnet account
+loom account generate --reveal-secret
+loom account create --reveal-secret
 
-# Decode a base64 XDR string
-loom xdr decode <xdrString>
+# Check account balances and trustlines
+loom balance G... --network testnet
 
-# Check account balance
-loom balance GA...
+# Decode a base64 TransactionEnvelope XDR (use --json for jq piping)
+loom xdr decode <base64Xdr>
+loom xdr decode <base64Xdr> --json | jq '.tx.tx.fee'
 
 # Submit a signed transaction envelope
-loom submit <xdrString>
+loom submit <signedXdr> --network testnet
 
-# Simulate a Soroban smart contract invocation
-loom soroban-invoke CC... increment 1
+# Simulate a Soroban contract call with typed args and custom RPC URL
+loom soroban-invoke C... balance address:G... --network testnet
+loom soroban-invoke C... transfer address:G_FROM... address:G_TO... i128:1000000 --rpc-url https://soroban-testnet.stellar.org
 ```
 
 ---
 
 ## 💡 Examples
 
-Check out the [examples/usage-walkthrough.md](examples/usage-walkthrough.md) for a complete terminal walkthrough showing real outputs of the CLI in action against the Stellar testnet.
+See [examples/usage-walkthrough.md](examples/usage-walkthrough.md) for a step-by-step terminal walkthrough.
 
 ---
 
 ## 🤝 Community & Maintainers
 
-We are committed to fostering a welcoming environment. Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating. If you discover a vulnerability, please review our [Security Policy](SECURITY.md) for reporting instructions.
+Please read our [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECURITY.md).
 
-Join the discussion and get support:
-* **Community Link**: [Stellar Developer Discord](https://discord.gg/5aprtMSyR)
-* **Telegram**: [Join our Telegram group](https://t.me/+G91vPNmPa-diM2U8) to ask questions, share what you're building, or get help contributing.
-
-## Maintainers
-- [@Temmy2026](https://github.com/Temmy2026)
-- [@Olasunkanmi975](https://github.com/Olasunkanmi975)
-
----
+- **Telegram**: [Join our Telegram group](https://t.me/+G91vPNmPa-diM2U8)
+- **Maintainers**: [@Temmy2026](https://github.com/Temmy2026), [@Olasunkanmi975](https://github.com/Olasunkanmi975)
 
 ## 🛠️ Contributing
 
-We welcome contributions! Please see our [CONTRIBUTING.md](CONTRIBUTING.md) for details on how to get started.
-
-### 🧑‍💻 Contributors
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, coverage gates, and PR guidelines.
 
 [![Contributors](https://contrib.rocks/image?repo=astral-loom/astral-loom-cli&v=2)](https://github.com/astral-loom/astral-loom-cli/graphs/contributors)

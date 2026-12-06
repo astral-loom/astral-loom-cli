@@ -5,12 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-06
+
+### Added
+- `loom account generate` offline keypair generator with `--reveal-secret` and `--json` flags (closes #3).
+- `loom xdr decode --json` flag for compact single-line JSON output (closes #4).
+- `loom balance <publicKey>` with `StrKey` validation, issuer column, liquidity pool support, and `testnet`/`mainnet`/`futurenet` support.
+- `loom submit <xdr>` with Horizon & Stellar SDK v17 `result_codes` reporting and accurate network explorer links.
+- `loom soroban-invoke <contractId> <method> [args...]` with typed ScVal argument prefixes (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `--rpc-url`, `minResourceFee` reporting, `scValToNative` return decoding, and `isSimulationRestore` handling.
+- `loom config <set|get|unset|list>` persisted to `~/.loomrc.json` with `0600` file permissions and network validation.
+- Shared `src/network.ts` presets for `testnet`, `mainnet`, and `futurenet`, plus CI coverage gate (95% lines/statements/functions, 90% branches).
+
+### Fixed
+- Fixed TypeScript compilation errors in `soroban-invoke.ts` (removed SDK v17 `simResult.cost`) and `submit.ts` (unused `@ts-expect-error`).
+- Fixed invalid mainnet Soroban RPC URL (`https://mainnet.sorobanrpc.com`) and replaced Circle's USDC issuer with the canonical zero simulation source account.
+- Fixed config-resolved network logging in `soroban-invoke` and explorer URL generation in `submit`.
+- Fixed missing `process.exitCode = 1` across error paths in all commands.
+- Removed `node-fetch` in favor of Node's built-in `fetch`, fixed `npm run dev` via `tsx`, and aligned `engines.node` to `>=22.12.0`.
+
 ## [0.1.0] - 2026-08-31
 
 ### Added
-- Initial release
-- Terminal interface exposed via the `loom` command
-- `account create` command to seamlessly create and fund new Stellar testnet accounts
-- `xdr decode` command to decode and pretty-print base64 transaction XDR envelopes
-- Built-in `BigInt` serialization support for XDR outputs
-- `generate_xdr.mjs` script for generating random testnet transaction XDR (useful for testing)
+- Initial release with `account create` and `xdr decode`.

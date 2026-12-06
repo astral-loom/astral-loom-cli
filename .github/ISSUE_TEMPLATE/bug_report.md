@@ -25,5 +25,5 @@ A clear and concise description of what actually happened.
 
 **Environment:**
  - OS: [e.g. macOS, Windows, Linux]
- - Node version: [e.g. 18.x]
- - Package version: [e.g. 0.1.0]
+ - Node version: [e.g. 22.x]
+ - Package version: [e.g. 1.0.0]

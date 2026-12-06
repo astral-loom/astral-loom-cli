@@ -2,15 +2,10 @@
 
 ## Supported Versions
 
-Currently, this project is in a pre-1.0 state. We only actively support the current major version.
+Security updates are applied to the latest `1.x` release of `astral-loom-cli`.
 
 ## Reporting a Vulnerability
 
-Please do not report security vulnerabilities through public GitHub issues. 
-Because this repository handles sensitive data like keypairs and signing, public disclosure could put users at risk.
+Please do not disclose security vulnerabilities in public GitHub issues.
 
-Instead, please report vulnerabilities privately via GitHub's "Report a vulnerability" security advisory feature on this repository. 
-
-## Response Time
-
-We aim to acknowledge reports within 72 hours and will work diligently to provide a patch or mitigation as soon as possible.
+Because this CLI handles Stellar keypairs and transaction envelopes, please report any suspected vulnerability privately via GitHub Security Advisories on this repository or by contacting the maintainers directly. Include steps to reproduce and the affected version so we can verify and patch promptly.

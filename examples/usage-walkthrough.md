@@ -1,116 +1,80 @@
-# Astral Loom CLI - Usage Walkthrough
+# Astral Loom CLI — Usage Walkthrough
 
-This guide provides a quick walkthrough of the core commands in the `astral-loom-cli` based on real interactions with the Stellar Testnet.
+This walkthrough demonstrates common workflows with the `loom` CLI on Stellar Testnet.
 
-## 1. Create a Testnet Account
-
-Creating a testnet account will automatically generate a new keypair and fund it via Friendbot.
+## 1. Set Default Network
 
 ```bash
-$ loom account create
+$ loom config set network testnet
+Set network = testnet
 
+$ loom config list
+network = testnet
+```
+
+## 2. Generate or Create & Fund an Account
+
+Generate a keypair offline:
+
+```bash
+$ loom account generate --reveal-secret
+Public Key: GEXAMPLEPUBLICKEY...
+Secret Key: <SECRET_KEY_REDACTED>
+⚠️  Anyone with this secret key controls the account. Never share it or commit it.
+```
+
+Create and fund a new Testnet account via Friendbot:
+
+```bash
+$ loom account create --reveal-secret
 Generating new keypair...
-Public Key: GDQJGCOVVSEIB2OCSL3J4TCMZKQM2YMO24XVDJFGJ22IGZSCBWYAGHGD
-Secret Key: SCJ73CJKNB6XQH3Y4IO3S6JKDT4HE7XOKKAMGDHWUSAQYFBXPTDG4PNW
+Public Key: GEXAMPLEPUBLICKEY...
+Secret Key: <SECRET_KEY_REDACTED>
+⚠️  Anyone with this secret key controls the account. Never share it or commit it.
 
-Funding account on Testnet via Friendbot...
+Funding account on testnet via Friendbot...
 SUCCESS! Account funded successfully.
 ```
 
-## 2. Check Account Balance
-
-You can query the balance and trustlines of any account (even if you didn't create it).
+## 3. Check Account Balances
 
 ```bash
-$ loom balance GDQJGCOVVSEIB2OCSL3J4TCMZKQM2YMO24XVDJFGJ22IGZSCBWYAGHGD --network testnet
+$ loom balance GEXAMPLEPUBLICKEY... --network testnet
+Querying testnet for account: GEXAMPLEPUBLICKEY...
 
-Querying testnet for account: GDQJGCOVVSEIB2OCSL3J4TCMZKQM2YMO24XVDJFGJ22IGZSCBWYAGHGD
-
-┌────────────┬─────────────┬───────────┐
-│ Asset Code │ Balance     │ Limit     │
-├────────────┼─────────────┼───────────┤
-│ XLM        │ 10000.00000 │ Unlimited │
-└────────────┴─────────────┴───────────┘
+┌───────┬────────┬───────────────┬───────────┐
+│ Asset │ Issuer │ Balance       │ Limit     │
+├───────┼────────┼───────────────┼───────────┤
+│ XLM   │ Native │ 10000.0000000 │ Unlimited │
+└───────┴────────┴───────────────┴───────────┘
 ```
 
-## 3. Decode an XDR String
-
-Stellar uses XDR to serialize transactions. You can inspect an XDR payload directly from the CLI.
+## 4. Decode a Transaction XDR Envelope
 
 ```bash
-$ loom xdr decode AAAAAgAAAAAXaoS9R3sVHwDyYo/d/eZ2lvpX+uENiKOWD/q6eRRNAwAAAAAAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+$ loom xdr decode AAAAAgAAA... --json
+{"tx":{"tx":{"source_account":"G...","fee":100,"seq_num":"1",...}}}
+```
 
-{
-  "_maxDepth": 200,
-  "_switch": {
-    "name": "envelopeTypeTx",
-    "value": 2
-  },
-  "_arm": "v1",
-  "_value": {
-    "_maxDepth": 200,
-    "_attributes": {
-      "tx": {
-        "_maxDepth": 200,
-        "_attributes": {
-          "sourceAccount": {
-            "_maxDepth": 200,
-            "_switch": {
-              "name": "keyTypeEd25519",
-              "value": 0
-            },
-            "_arm": "ed25519",
-            "_armType": {
-              "_length": 32
-            },
-            "_value": {
-              "type": "Buffer",
-              "data": [
-                23, 106, 132, 189, 71, 123, 21, 31, 0, 242, 98,
-                143, 221, 253, 230, 118, 150, 250, 87, 250, 225,
-                13, 136, 163, 150, 15, 250, 186, 121, 20, 77, 3
-              ]
-            }
-          },
-          "fee": 0,
-          "seqNum": {
-            "_value": "2"
-          },
-          "cond": {
-            "_maxDepth": 200,
-            "_switch": {
-              "name": "precondTime",
-              "value": 1
-            },
-            "_arm": "timeBounds",
-            "_value": {
-              "_maxDepth": 200,
-              "_attributes": {
-                "minTime": {
-                  "_value": "0"
-                },
-                "maxTime": {
-                  "_value": "0"
-                }
-              }
-            }
-          },
-          "memo": {
-            "_maxDepth": 200,
-            "_switch": {
-              "name": "memoNone",
-              "value": 0
-            }
-          },
-          "operations": [],
-          "ext": {
-            "_maxDepth": 200,
-            "_switch": 0
-          }
-        }
-      },
-      "signatures": []
-    }
-  }
-}
+## 5. Simulate a Soroban Contract Call
+
+```bash
+$ loom soroban-invoke CEXAMPLECONTRACTID... balance address:GEXAMPLEPUBLICKEY... --network testnet
+Simulating balance on contract CEXAMPLECONTRACTID... (testnet)...
+✅ Simulation Success!
+Min Resource Fee: 14820 stroops
+Return Value: "1000000000"
+```
+
+## 6. Submit a Signed Transaction
+
+```bash
+$ loom submit AAAAAgAAA... --network testnet
+Submitting transaction to testnet...
+
+✅ Transaction submitted successfully!
+
+Hash: 8e4f...
+Ledger: 512345
+Explorer: https://stellar.expert/explorer/testnet/tx/8e4f...
 ```

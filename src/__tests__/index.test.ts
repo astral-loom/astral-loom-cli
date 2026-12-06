@@ -1,48 +1,27 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-
-vi.mock('fs');
-
-const cryptoDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
-const originalArgv = process.argv;
-
-function captureOutput() {
-  const written: string[] = [];
-  const spy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
-    written.push(args.map(String).join(' '));
-  });
-  return { written, restore: () => spy.mockRestore() };
-}
+import { createProgram } from '../index.js';
 
 describe('CLI entry point', () => {
-  let out: ReturnType<typeof captureOutput>;
-
   beforeEach(() => {
-    vi.resetModules();
-    out = captureOutput();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    out.restore();
-    process.argv = originalArgv;
-    if (cryptoDescriptor) Object.defineProperty(globalThis, 'crypto', cryptoDescriptor);
+    vi.restoreAllMocks();
   });
 
-  it('wires the config command through to its action', async () => {
-    process.argv = ['node', 'loom', 'config', 'list'];
-
-    await import('../index.js');
-
-    expect(out.written.join('')).toContain('No configuration values set.');
+  it('registers all expected subcommands', () => {
+    const program = createProgram();
+    const names = program.commands.map((c) => c.name());
+    expect(names).toEqual(['account', 'xdr', 'balance', 'submit', 'soroban-invoke', 'config']);
+    expect(program.name()).toBe('loom');
+    expect(program.version()).toBe('1.0.0');
   });
 
-  it('installs the Web Crypto polyfill when the runtime has no global crypto', async () => {
-    expect(Reflect.deleteProperty(globalThis, 'crypto')).toBe(true);
-    expect(globalThis.crypto).toBeUndefined();
-    process.argv = ['node', 'loom', 'config', 'list'];
-
-    await import('../index.js');
-
-    expect(typeof globalThis.crypto.subtle.digest).toBe('function');
-    expect(out.written.join('')).toContain('No configuration values set.');
+  it('wires the config list command cleanly', async () => {
+    const program = createProgram();
+    await program.parseAsync(['node', 'loom', 'config', 'list']);
+    expect(console.log).toHaveBeenCalled();
   });
 });

@@ -1,16 +1,51 @@
 import { Command } from 'commander';
-import fetch from 'node-fetch';
 import { Keypair } from '@stellar/stellar-sdk';
+import { resolveNetwork } from '../network.js';
 
-export const accountCommand = new Command('account')
-  .description('Manage Stellar accounts');
+export const accountCommand = new Command('account').description('Manage Stellar accounts');
+
+accountCommand
+  .command('generate')
+  .description('Generate a new Stellar Ed25519 keypair locally (offline)')
+  .option('--reveal-secret', 'Print the secret key instead of masking it')
+  .option('--json', 'Output keypair as JSON (implies revealing secret)')
+  .action((options: { revealSecret?: boolean; json?: boolean }) => {
+    const pair = Keypair.random();
+    const publicKey = pair.publicKey();
+    const secret = pair.secret();
+
+    if (options.json) {
+      console.log(JSON.stringify({ publicKey, secretKey: secret }, null, 2));
+      return;
+    }
+
+    console.log(`Public Key: ${publicKey}`);
+    if (options.revealSecret) {
+      console.log(`Secret Key: ${secret}`);
+      console.log(
+        '⚠️  Anyone with this secret key controls the account. Never share it or commit it.',
+      );
+    } else {
+      console.log('Secret Key: [hidden]  Pass --reveal-secret to print it.');
+    }
+  });
 
 accountCommand
   .command('create')
-  .description('Create and fund a new testnet account')
+  .description('Create and fund a new testnet or futurenet account via Friendbot')
+  .option('-n, --network <network>', 'Network to fund on (testnet or futurenet)', 'testnet')
   .option('--reveal-secret', 'Print the secret key instead of masking it')
-  .action(async (options) => {
+  .action(async (options: { network: string; revealSecret?: boolean }) => {
     try {
+      const netConfig = resolveNetwork(options.network);
+      if (!netConfig.friendbotUrl) {
+        console.error(
+          `Friendbot funding is not available on "${netConfig.name}". Use testnet or futurenet.`,
+        );
+        process.exitCode = 1;
+        return;
+      }
+
       console.log('Generating new keypair...');
       const pair = Keypair.random();
       const publicKey = pair.publicKey();
@@ -19,22 +54,37 @@ accountCommand
       console.log(`Public Key: ${publicKey}`);
       if (options.revealSecret) {
         console.log(`Secret Key: ${secret}`);
-        console.log('⚠️  Anyone with this secret key controls the account. Never share it or commit it.');
+        console.log(
+          '⚠️  Anyone with this secret key controls the account. Never share it or commit it.',
+        );
       } else {
-        console.log('Secret Key: [hidden]  Pass --reveal-secret to print it.');
+        console.log(
+          'Secret Key: [hidden]  Pass --reveal-secret to print the secret key if you need to sign with this account.',
+        );
       }
-      console.log('\nFunding account on Testnet via Friendbot...');
+      console.log(`\nFunding account on ${netConfig.name} via Friendbot...`);
 
-      const response = await fetch(`https://friendbot.stellar.org?addr=${encodeURIComponent(publicKey)}`);
-      
+      const response = await fetch(
+        `${netConfig.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`,
+      );
+
       if (response.ok) {
         console.log('SUCCESS! Account funded successfully.');
       } else {
-        const errorData = await response.json() as { detail?: string };
-        console.error('FAILED! Friendbot responded with an error:', errorData.detail || errorData);
+        const rawBody = await response.text().catch(() => '');
+        let detail = rawBody || response.statusText;
+        try {
+          const parsed = JSON.parse(rawBody) as { detail?: string };
+          if (parsed?.detail) detail = parsed.detail;
+        } catch {
+          // Keep raw text if response is not JSON (e.g. HTML 502/503)
+        }
+        console.error('FAILED! Friendbot responded with an error:', detail);
+        process.exitCode = 1;
       }
     } catch (error: unknown) {
-      const err = error as Error;
-      console.error('Error creating account:', err.message || err);
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Error creating account:', message);
+      process.exitCode = 1;
     }
   });

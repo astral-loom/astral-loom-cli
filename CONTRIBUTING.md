@@ -1,6 +1,6 @@
-# Contributing to Astral Loom Kit
+# Contributing to Astral Loom CLI
 
-We highly welcome contributions to Astral Loom Kit! Please follow these guidelines to help us maintain a high-quality codebase.
+We welcome contributions to `astral-loom-cli`! Please follow these guidelines to help keep the CLI reliable and well-tested.
 
 ## Local Setup
 
@@ -10,68 +10,29 @@ We highly welcome contributions to Astral Loom Kit! Please follow these guidelin
    cd astral-loom-cli
    ```
 
-2. **Install dependencies:**
+2. **Install dependencies (Node.js >= 22.12):**
    ```bash
    npm install
    ```
 
-3. **Run tests:**
+3. **Run all verification checks:**
    ```bash
-   npm run test:coverage   # what CI runs, including the coverage gate
-   ```
-
-4. **Build the project:**
-   ```bash
+   npm run lint
+   npm run format:check
+   npm run typecheck
+   npm run test:coverage
    npm run build
+   node dist/index.js --help
    ```
 
 ## Coding Conventions
 
-- **TypeScript:** Write all new code in TypeScript.
-- **Formatting:** We use Prettier for code formatting. Run `npm run format` to automatically format your code.
-- **Linting:** We use ESLint. Ensure your code passes the linter by running `npm run lint`.
-- **Small functions:** Keep functions small, focused, and well-typed.
+- **TypeScript:** Strict TypeScript throughout `src/`.
+- **Formatting & Linting:** Run `npm run format` and `npm run lint` before committing.
+- **Exit Codes:** Every CLI failure path must set `process.exitCode = 1` so shell scripts and CI jobs detect failures.
+- **Network Resolution:** Always resolve networks through `src/network.ts` (`resolveNetwork`) so `testnet`, `mainnet`, and `futurenet` behave consistently.
+- **Coverage Gate:** CI enforces >= 95% statements/functions/lines and >= 90% branches via `vitest.config.ts`.
 
-## Test Coverage
+## Adding Commands
 
-CI runs the suite as `vitest run --coverage` and **fails the build** if coverage drops
-below the thresholds configured in `vitest.config.ts`:
-
-| Metric       | Minimum |
-| ------------ | ------- |
-| Statements   | 95%     |
-| Branches     | 90%     |
-| Functions    | 95%     |
-| Lines        | 95%     |
-
-Run the same check locally before pushing:
-
-```bash
-npm run test:coverage   # prints the table and enforces the thresholds
-npm test                # runs the suite without the coverage gate
-```
-
-Coverage is measured over every file in `src/` (test files and `src/**/__tests__/`
-are excluded). On each CI run the `lcov` and HTML reports are uploaded as the
-**`coverage-report`** artifact — download it from the run summary to see exactly which
-lines a diff left untested.
-
-These numbers are a **ratchet**: when you add code and tests, raise the thresholds to
-match what the suite now achieves. Lowering one is a regression in test quality and
-needs an explicit maintainer decision, so open an issue first rather than doing it in a
-feature PR.
-
-Note that `@vitest/coverage-v8` must stay version-locked to `vitest` itself — running
-mismatched versions prints a warning and can silently mis-report coverage. Bump them
-together.
-
-## Pull Request Guidelines
-
-1. **Create a branch** for your feature or bug fix: `git checkout -b feature/my-new-feature` or `git checkout -b fix/my-bug-fix`.
-2. **Write tests** for any new utilities or logic.
-3. **Ensure CI passes**, including tests, linting, and formatting checks.
-4. **Submit a Pull Request** with a clear description of the changes and the problem they solve.
-
-## Adding Wallet Adapters
-
-If you want to add a new wallet adapter (e.g., Albedo, xBull), please implement the `WalletAdapter` interface found in `src/wallets/adapters.ts` and export it from `src/wallets/index.ts`.
+Create a new command module in `src/commands/<name>.ts`, add unit tests in `src/commands/__tests__/<name>.test.ts`, and register it in `createProgram()` inside `src/index.ts`.

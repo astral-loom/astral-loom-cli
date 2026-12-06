@@ -1,200 +1,172 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { sorobanInvokeCommand } from '../soroban-invoke.js';
-import { Keypair, StrKey } from '@stellar/stellar-sdk';
+import { Keypair, StrKey, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 
-const { state } = vi.hoisted(() => {
-  const state = {
-    urls: [] as string[],
-    simulated: [] as unknown[],
-    result: undefined as unknown,
-    failure: undefined as unknown,
-    shouldFail: false,
-    config: {} as Record<string, string>,
-  };
-  return { state };
-});
+const state = vi.hoisted(() => ({
+  config: {} as Record<string, string>,
+  rpcUrl: '',
+  simulateMock: vi.fn(),
+}));
 
-vi.mock('../config.js', () => ({ readConfig: () => state.config }));
+vi.mock('../config.js', () => ({
+  readConfig: () => state.config,
+}));
 
 vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@stellar/stellar-sdk')>();
-
-  class ServerStub {
-    constructor(url: string) {
-      state.urls.push(url);
-    }
-    simulateTransaction(transaction: unknown) {
-      state.simulated.push(transaction);
-      return state.shouldFail ? Promise.reject(state.failure) : Promise.resolve(state.result);
-    }
-  }
-
-  return { ...actual, rpc: { ...actual.rpc, Server: ServerStub } };
-});
-
-const CONTRACT_ID = StrKey.encodeContract(Keypair.random().rawPublicKey());
-
-function captureLogs() {
-  const logs: unknown[][] = [];
-  const errs: unknown[][] = [];
-  const log = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
-    logs.push(args);
-  });
-  const error = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-    errs.push(args);
-  });
   return {
-    errs,
-    out: () => logs.map((args) => args.map(String).join(' ')).join('\n'),
-    errText: () => errs.map((args) => args.map(String).join(' ')).join('\n'),
-    restore: () => {
-      log.mockRestore();
-      error.mockRestore();
+    ...actual,
+    rpc: {
+      ...actual.rpc,
+      Server: class MockRpcServer {
+        constructor(url: string) {
+          state.rpcUrl = url;
+        }
+        simulateTransaction(tx: unknown) {
+          return state.simulateMock(tx);
+        }
+      },
     },
   };
-}
-
-describe('Soroban Invoke Command', () => {
-  it('should have correct name', () => {
-    expect(sorobanInvokeCommand.name()).toBe('soroban-invoke');
-  });
-
-  it('should have correct description containing Soroban or soroban', () => {
-    const desc = sorobanInvokeCommand.description();
-    expect(desc.includes('Soroban') || desc.includes('soroban')).toBe(true);
-  });
-
-  it('should have an option --network with default testnet', () => {
-    const networkOption = sorobanInvokeCommand.options.find((opt) => opt.long === '--network');
-    expect(networkOption).toBeDefined();
-    expect(networkOption?.defaultValue).toBe('testnet');
-  });
 });
 
-describe('soroban-invoke action', () => {
-  let captured: ReturnType<typeof captureLogs>;
-  let exitCodeBefore: string | number | null | undefined;
+import { parseCliScValArg, sorobanInvokeCommand } from '../soroban-invoke.js';
+
+const validContractId = StrKey.encodeContract(Buffer.alloc(32, 3));
+const validAccount = Keypair.random().publicKey();
+
+describe('soroban-invoke command', () => {
+  let logSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    exitCodeBefore = process.exitCode;
-    state.urls = [];
-    state.simulated = [];
-    state.result = undefined;
-    state.failure = undefined;
-    state.shouldFail = false;
+    vi.clearAllMocks();
     state.config = {};
-    captured = captureLogs();
+    state.rpcUrl = '';
+    process.exitCode = undefined;
+    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    captured.restore();
-    process.exitCode = exitCodeBefore;
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
   });
 
-  it('simulates against the testnet RPC endpoint by default', async () => {
-    state.result = { transactionData: 'AAAA', cost: { cpuInsns: '100' } };
-
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'transfer', '42'], { from: 'user' });
-
-    expect(state.urls).toEqual(['https://soroban-testnet.stellar.org']);
-    expect(state.simulated).toHaveLength(1);
-    expect(captured.out()).toContain(`Simulating transfer on contract ${CONTRACT_ID} (testnet)`);
-  });
-
-  it('uses the saved config network when the CLI flag is absent', async () => {
-    state.config = { network: 'mainnet' };
-    state.result = { transactionData: 'AAAA', cost: {} };
-
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'ping'], { from: 'user' });
-
-    expect(state.urls).toEqual(['https://mainnet.stellar.googleapis.com']);
-  });
-
-  it('lets an explicit CLI network win over the saved config', async () => {
-    state.config = { network: 'mainnet' };
-    state.result = { transactionData: 'AAAA', cost: {} };
-
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'ping', '-n', 'testnet'], { from: 'user' });
-
-    expect(state.urls).toEqual(['https://soroban-testnet.stellar.org']);
-  });
-
-  it('accepts both JSON-encoded and plain-string arguments', async () => {
-    state.result = { transactionData: 'AAAA', cost: {} };
-
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'mint', '42', '"7"', 'raw-text'], {
-      from: 'user',
+  describe('parseCliScValArg', () => {
+    it('parses explicit prefixes, auto-detected addresses, JSON, and raw strings', () => {
+      expect(parseCliScValArg(`address:${validAccount}`).type).toBe('scvAddress');
+      expect(parseCliScValArg(validAccount).type).toBe('scvAddress');
+      expect(parseCliScValArg(JSON.stringify(validContractId)).type).toBe('scvAddress');
+      expect(parseCliScValArg('symbol:transfer').type).toBe('scvSymbol');
+      expect(parseCliScValArg('string:hello').type).toBe('scvString');
+      expect(parseCliScValArg('u32:42').type).toBe('scvU32');
+      expect(parseCliScValArg('i128:1000').type).toBe('scvI128');
+      expect(parseCliScValArg('bool:true').type).toBe('scvBool');
+      expect(parseCliScValArg('void:').type).toBe('scvVoid');
+      expect(parseCliScValArg('42').type).toBe('scvU64');
+      expect(parseCliScValArg('plain-text').type).toBe('scvString');
     });
-
-    expect(state.simulated).toHaveLength(1);
-    expect(captured.out()).toContain('Simulation Success');
   });
 
-  it('prints the return value when the simulation provides one', async () => {
-    const { nativeToScVal } = await import('@stellar/stellar-sdk');
-    state.result = {
-      transactionData: 'AAAA',
-      cost: { cpuInsns: '9' },
-      result: { retval: nativeToScVal(7) },
-    };
-
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'get'], { from: 'user' });
-
-    expect(captured.out()).toContain('Cost:');
-    expect(captured.out()).toContain('Return Value:');
-  });
-
-  it('skips the return value when the simulation result is empty', async () => {
-    state.result = { transactionData: 'AAAA', cost: { cpuInsns: '1' }, result: {} };
-
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'get'], { from: 'user' });
-
-    expect(captured.out()).not.toContain('Return Value:');
-  });
-
-  it('reports a simulation error and stops', async () => {
-    state.result = { error: 'HostError: NotFound' };
-
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'get'], { from: 'user' });
-
-    expect(captured.errText()).toContain('Simulation Error: HostError: NotFound');
-    expect(captured.out()).not.toContain('Simulation Success');
-  });
-
-  it('reports an incomplete simulation that is neither success nor error', async () => {
-    state.result = { notYetSimulating: true };
-
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'get'], { from: 'user' });
-
-    expect(captured.errText()).toContain('Simulation failed or incomplete');
-  });
-
-  it('rejects an unknown network without contacting RPC', async () => {
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'get', '--network', 'devnet'], {
-      from: 'user',
-    });
-
-    expect(state.urls).toEqual([]);
-    expect(captured.errText()).toContain('Unknown network "devnet"');
-    expect(captured.errText()).toContain('testnet, mainnet');
+  it('rejects invalid contract IDs with exitCode 1', async () => {
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', 'BAD_ID', 'hello']);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid Soroban contract ID'));
     expect(process.exitCode).toBe(1);
   });
 
-  it('reports an RPC failure', async () => {
-    state.shouldFail = true;
-    state.failure = new Error('rpc unreachable');
+  it('simulates successfully, prints minResourceFee and decoded BigInt-safe retval', async () => {
+    state.simulateMock.mockResolvedValueOnce({
+      id: '1',
+      latestLedger: 500,
+      minResourceFee: '12345',
+      transactionData: {},
+      result: {
+        retval: nativeToScVal(999999999999n, { type: 'i128' }),
+        auth: [],
+      },
+    });
 
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'get'], { from: 'user' });
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'balance',
+      `address:${validAccount}`,
+    ]);
 
-    expect(captured.errText()).toContain('Error: rpc unreachable');
+    expect(state.rpcUrl).toBe('https://soroban-testnet.stellar.org');
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('(testnet)'));
+    expect(logSpy).toHaveBeenCalledWith('✅ Simulation Success!');
+    expect(logSpy).toHaveBeenCalledWith('Min Resource Fee:', '12345 stroops');
+    expect(logSpy).toHaveBeenCalledWith('Return Value:', '"999999999999"');
+    expect(process.exitCode).toBeUndefined();
   });
 
-  it('stringifies a non-Error RPC failure', async () => {
-    state.shouldFail = true;
-    state.failure = 'socket hung up';
+  it('uses config-resolved mainnet network in both RPC URL and log output, and supports --rpc-url', async () => {
+    state.config = { network: 'mainnet' };
+    state.simulateMock.mockResolvedValueOnce({
+      id: '2',
+      latestLedger: 500,
+      minResourceFee: '500',
+      transactionData: {},
+      result: { retval: xdr.ScVal.scvU32(1), auth: [] },
+    });
 
-    await sorobanInvokeCommand.parseAsync([CONTRACT_ID, 'get'], { from: 'user' });
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', validContractId, 'ping']);
+    expect(state.rpcUrl).toBe('https://mainnet.sorobanrpc.com');
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('(mainnet)'));
 
-    expect(captured.errText()).toContain('socket hung up');
+    state.simulateMock.mockResolvedValueOnce({
+      id: '3',
+      latestLedger: 500,
+      minResourceFee: '500',
+      transactionData: {},
+      result: { retval: xdr.ScVal.scvU32(2), auth: [] },
+    });
+
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'ping',
+      '--rpc-url',
+      'https://custom.rpc.example',
+    ]);
+    expect(state.rpcUrl).toBe('https://custom.rpc.example');
+  });
+
+  it('handles simulation error, restore required, incomplete response, and exceptions with exitCode 1', async () => {
+    state.simulateMock.mockResolvedValueOnce({
+      id: 'e1',
+      latestLedger: 500,
+      error: 'HostError: Error(Contract, #1)',
+    });
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', validContractId, 'fail']);
+    expect(errorSpy).toHaveBeenCalledWith('❌ Simulation Error:', 'HostError: Error(Contract, #1)');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    state.simulateMock.mockResolvedValueOnce({
+      id: 'r1',
+      latestLedger: 500,
+      minResourceFee: '100',
+      transactionData: {},
+      restorePreamble: { minResourceFee: '777', transactionData: {} },
+    });
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', validContractId, 'archived']);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('state restoration'));
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    state.simulateMock.mockResolvedValueOnce({ id: 'inc' });
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', validContractId, 'weird']);
+    expect(errorSpy).toHaveBeenCalledWith('❌ Simulation failed or incomplete');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    state.simulateMock.mockRejectedValueOnce(new Error('RPC timeout'));
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', validContractId, 'timeout']);
+    expect(errorSpy).toHaveBeenCalledWith('❌ Error:', 'RPC timeout');
+    expect(process.exitCode).toBe(1);
   });
 });

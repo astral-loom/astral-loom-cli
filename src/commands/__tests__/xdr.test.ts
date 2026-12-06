@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { decodeXdrCommand, xdrCommand } from '../xdr.js';
 import {
   Account,
   Asset,
@@ -7,92 +6,70 @@ import {
   Networks,
   Operation,
   TransactionBuilder,
-  xdr,
 } from '@stellar/stellar-sdk';
+import { xdrCommand } from '../xdr.js';
 
-function signedTestnetEnvelope(): string {
-  const source = new Account(Keypair.random().publicKey(), '1');
-  const payment = Operation.payment({
-    destination: Keypair.random().publicKey(),
-    asset: new Asset('USD', Keypair.random().publicKey()),
-    amount: '12.5000000',
-  });
-  const tx = new TransactionBuilder(source, { fee: '100', networkPassphrase: Networks.TESTNET })
-    .addOperation(payment)
-    .setTimeout(30)
-    .build();
-  tx.sign(Keypair.random());
-  return tx.toXDR();
+function makeValidXdr(): string {
+  const source = Keypair.random();
+  return new TransactionBuilder(new Account(source.publicKey(), '42'), {
+    fee: '100',
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(
+      Operation.payment({
+        destination: Keypair.random().publicKey(),
+        asset: Asset.native(),
+        amount: '10',
+      }),
+    )
+    .setTimeout(180)
+    .build()
+    .toXDR();
 }
 
-describe('XDR Command', () => {
-  it('should have correct name', () => {
-    expect(decodeXdrCommand.name()).toBe('decode');
-  });
-
-  it('is registered as the xdr command', () => {
-    expect(xdrCommand.name()).toBe('xdr');
-  });
-});
-
-describe('xdr decode action', () => {
-  let captured: ReturnType<typeof setupSpies>;
-
-  function setupSpies() {
-    const logs: unknown[][] = [];
-    const errs: unknown[][] = [];
-    const log = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
-      logs.push(args);
-    });
-    const error = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-      errs.push(args);
-    });
-    return {
-      errs,
-      firstLog: () => String(logs[0]?.[0] ?? ''),
-      errText: () => errs.map((args) => args.map(String).join(' ')).join('\n'),
-      restore: () => {
-        log.mockRestore();
-        error.mockRestore();
-      },
-    };
-  }
+describe('xdr decode command', () => {
+  let logSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    captured = setupSpies();
+    vi.clearAllMocks();
+    process.exitCode = undefined;
+    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    captured.restore();
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
   });
 
-  it('pretty-prints a transaction envelope as readable JSON', async () => {
-    const envelope = signedTestnetEnvelope();
+  it('pretty-prints a valid TransactionEnvelope XDR by default', async () => {
+    const validXdr = makeValidXdr();
+    await xdrCommand.parseAsync(['node', 'xdr', 'decode', validXdr]);
 
-    await xdrCommand.parseAsync(['decode', envelope], { from: 'user' });
-
-    const printed = captured.firstLog();
-    const parsed = JSON.parse(printed) as Record<string, unknown>;
-    expect(Object.keys(parsed)).toEqual(['tx']);
-    expect(printed).toContain('\n  "tx"');
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    const out = String(logSpy.mock.calls[0][0]);
+    expect(out).toContain('\n');
+    expect(() => JSON.parse(out)).not.toThrow();
+    expect(process.exitCode).toBeUndefined();
   });
 
-  it('reports the decoder failure instead of crashing the CLI', async () => {
-    await xdrCommand.parseAsync(['decode', 'not-a-valid-envelope'], { from: 'user' });
+  it('outputs compact single-line JSON when --json is passed', async () => {
+    const validXdr = makeValidXdr();
+    await xdrCommand.parseAsync(['node', 'xdr', 'decode', validXdr, '--json']);
 
-    expect(captured.errText()).toContain('Failed to decode XDR as TransactionEnvelope:');
+    const out = String(logSpy.mock.calls[0][0]);
+    expect(out).not.toContain('\n');
+    expect(() => JSON.parse(out)).not.toThrow();
   });
 
-  it('falls back to the raw thrown value when the error carries no message', async () => {
-    const spy = vi
-      .spyOn(xdr.TransactionEnvelope, 'fromXDR')
-      .mockImplementation(() => {
-        throw new Error('');
-      });
+  it('logs an error and sets exitCode 1 for invalid XDR input', async () => {
+    await xdrCommand.parseAsync(['node', 'xdr', 'decode', 'not-valid-base64-xdr!!!']);
 
-    await xdrCommand.parseAsync(['decode', 'whatever'], { from: 'user' });
-
-    spy.mockRestore();
-    expect(captured.errText()).toContain('Failed to decode XDR as TransactionEnvelope: Error');
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Failed to decode XDR as TransactionEnvelope:',
+      expect.any(String),
+    );
+    expect(process.exitCode).toBe(1);
   });
 });

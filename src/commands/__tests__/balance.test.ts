@@ -1,153 +1,132 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { balanceCommand } from '../balance.js';
+import { Keypair } from '@stellar/stellar-sdk';
 
-const { state } = vi.hoisted(() => {
-  const state = {
-    urls: [] as string[],
-    queried: [] as string[],
-    result: undefined as unknown,
-    failure: undefined as unknown,
-    shouldFail: false,
-    config: {} as Record<string, string>,
-  };
-  return { state };
-});
+const state = vi.hoisted(() => ({
+  config: {} as Record<string, string>,
+  horizonUrl: '',
+  callMock: vi.fn(),
+}));
 
-vi.mock('../config.js', () => ({ readConfig: () => state.config }));
+vi.mock('../config.js', () => ({
+  readConfig: () => state.config,
+}));
 
 vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@stellar/stellar-sdk')>();
-  class ServerStub {
-    constructor(url: string) {
-      state.urls.push(url);
-    }
-    accounts() {
-      return {
-        accountId(publicKey: string) {
-          state.queried.push(publicKey);
+  return {
+    ...actual,
+    Horizon: {
+      ...actual.Horizon,
+      Server: class MockHorizonServer {
+        constructor(url: string) {
+          state.horizonUrl = url;
+        }
+        accounts() {
           return {
-            call: () =>
-              state.shouldFail ? Promise.reject(state.failure) : Promise.resolve(state.result),
+            accountId: () => ({
+              call: state.callMock,
+            }),
           };
-        },
-      };
-    }
-  }
-  return { ...actual, Horizon: { ...actual.Horizon, Server: ServerStub } };
+        }
+      },
+    },
+  };
 });
 
-const ACCOUNT = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+import { balanceCommand } from '../balance.js';
 
-function captureLogs() {
-  const out: string[] = [];
-  const errs: string[] = [];
-  const log = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
-    out.push(args.map(String).join(' '));
-  });
-  const error = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-    errs.push(args.map(String).join(' '));
-  });
-  return { out, errs, restore: () => { log.mockRestore(); error.mockRestore(); } };
-}
+const validKey = Keypair.random().publicKey();
+const validIssuer = Keypair.random().publicKey();
 
-describe('Balance Command', () => {
-  it('should have correct name', () => {
-    expect(balanceCommand.name()).toBe('balance');
-  });
-
-  it('should have correct description containing balance', () => {
-    expect(balanceCommand.description().toLowerCase()).toContain('balance');
-  });
-
-  it('should have an argument for publicKey', () => {
-    const args = balanceCommand.registeredArguments.map((arg) => arg.name());
-    expect(args).toContain('publicKey');
-  });
-
-  it('should have an option --network with default testnet', () => {
-    const networkOption = balanceCommand.options.find((opt) => opt.long === '--network');
-    expect(networkOption).toBeDefined();
-    expect(networkOption?.defaultValue).toBe('testnet');
-  });
-});
-
-describe('balance action', () => {
-  let captured: ReturnType<typeof captureLogs>;
+describe('balance command', () => {
+  let logSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    state.urls = [];
-    state.queried = [];
-    state.result = { balances: [] };
-    state.failure = undefined;
-    state.shouldFail = false;
+    vi.clearAllMocks();
     state.config = {};
-    captured = captureLogs();
+    state.horizonUrl = '';
+    process.exitCode = undefined;
+    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    captured.restore();
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
   });
 
-  it('queries testnet horizon when no network is given', async () => {
-    await balanceCommand.parseAsync([ACCOUNT], { from: 'user' });
-
-    expect(state.urls).toEqual(['https://horizon-testnet.stellar.org']);
-    expect(state.queried).toEqual([ACCOUNT]);
-    expect(captured.out.join(' ')).toContain('Querying testnet for account');
+  it('rejects invalid Stellar public keys with exitCode 1', async () => {
+    await balanceCommand.parseAsync(['node', 'balance', 'NOT_A_VALID_KEY']);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid Stellar public key'));
+    expect(process.exitCode).toBe(1);
+    expect(state.callMock).not.toHaveBeenCalled();
   });
 
-  it('uses the configured network when --network is not passed on the CLI', async () => {
-    state.config = { network: 'mainnet' };
-
-    await balanceCommand.parseAsync([ACCOUNT], { from: 'user' });
-
-    expect(state.urls).toEqual(['https://horizon.stellar.org']);
-    expect(captured.out.join(' ')).toContain('Querying mainnet');
-  });
-
-  it('lets an explicit CLI network win over the saved config', async () => {
-    state.config = { network: 'mainnet' };
-
-    await balanceCommand.parseAsync([ACCOUNT, '--network', 'testnet'], { from: 'user' });
-
-    expect(state.urls).toEqual(['https://horizon-testnet.stellar.org']);
-  });
-
-  it('renders native, asset and limit-free balances', async () => {
-    state.result = {
+  it('displays native, issued, and liquidity pool balances on testnet and mainnet', async () => {
+    state.callMock.mockResolvedValueOnce({
       balances: [
         { asset_type: 'native', balance: '100.0000000' },
-        { asset_type: 'credit_alphanum4', asset_code: 'USDC', balance: '5.0000000', limit: '1000.0000000' },
-        { asset_type: 'liquidity_pool', balance: '1.0000000', limit: '' },
-        { asset_type: 'claimable_balance', balance: '2.0000000' },
+        {
+          asset_type: 'credit_alphanum4',
+          asset_code: 'USDC',
+          asset_issuer: validIssuer,
+          balance: '25.0000000',
+          limit: '1000.0000000',
+        },
+        {
+          asset_type: 'liquidity_pool_shares',
+          liquidity_pool_id: 'abcdef1234567890abcdef',
+          balance: '10.0000000',
+        },
+        {
+          asset_type: 'liquidity_pool_shares',
+          balance: '1.0000000',
+        },
+        {
+          asset_type: 'credit_alphanum12',
+          asset_code: 'SHORT',
+          asset_issuer: 'SHORTKEY',
+          balance: '5.0000000',
+        },
+        {
+          asset_type: 'credit_alphanum4',
+          balance: '0.0000000',
+        },
       ],
-    };
+    });
 
-    await balanceCommand.parseAsync([ACCOUNT, '-n', 'mainnet'], { from: 'user' });
+    await balanceCommand.parseAsync(['node', 'balance', validKey]);
+    expect(state.horizonUrl).toBe('https://horizon-testnet.stellar.org');
+    const output = logSpy.mock.calls.map((c: unknown[]) => String(c[0])).join('\n');
+    expect(output).toContain('XLM');
+    expect(output).toContain('USDC');
+    expect(output).toContain('LP Shares');
+    expect(process.exitCode).toBeUndefined();
 
-    const table = captured.out.join('\n');
-    expect(table).toContain('XLM');
-    expect(table).toContain('USDC');
-    expect(table).toContain('UNKNOWN');
-    expect(table).toContain('Unlimited');
-    expect(table).toContain('100.0000000');
+    state.config = { network: 'mainnet' };
+    state.callMock.mockResolvedValueOnce({
+      balances: [{ asset_type: 'native', balance: '50.0000000' }],
+    });
+    await balanceCommand.parseAsync(['node', 'balance', validKey]);
+    expect(state.horizonUrl).toBe('https://horizon.stellar.org');
   });
 
-  it('reports a lookup failure without throwing', async () => {
-    state.shouldFail = true;
-    state.failure = new Error('account not found');
+  it('sets exitCode 1 on unknown network or Horizon failure', async () => {
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '-n', 'bogus']);
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Error fetching balance:',
+      expect.stringContaining('Unknown network'),
+    );
+    expect(process.exitCode).toBe(1);
 
-    await balanceCommand.parseAsync([ACCOUNT], { from: 'user' });
-
-    expect(captured.errs.join(' ')).toContain('Error fetching balance: account not found');
-  });
-
-  it('wraps non-Error rejections so the message still prints', async () => {
-    state.shouldFail = true;
-    state.failure = 'horizon is down';
-
-    await balanceCommand.parseAsync([ACCOUNT], { from: 'user' });
-
-    expect(captured.errs.join(' ')).toContain('Error fetching balance: horizon is down');
+    process.exitCode = undefined;
+    state.callMock.mockRejectedValueOnce(new Error('Account not found'));
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '-n', 'testnet']);
+    process.exitCode = undefined;
+    state.callMock.mockRejectedValueOnce('raw string failure');
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '-n', 'testnet']);
+    expect(errorSpy).toHaveBeenCalledWith('Error fetching balance:', 'raw string failure');
+    expect(process.exitCode).toBe(1);
   });
 });

@@ -1,57 +1,51 @@
 import { Command } from 'commander';
-import { Horizon, TransactionBuilder, Networks } from '@stellar/stellar-sdk';
-import { readConfig } from './config';
+import { Horizon, TransactionBuilder } from '@stellar/stellar-sdk';
+import { readConfig } from './config.js';
+import { resolveNetwork } from '../network.js';
 
 export const submitCommand = new Command('submit')
   .description('Submit a signed transaction envelope (XDR) to the network')
   .argument('<xdr>', 'Base64 encoded signed transaction XDR')
-  .option('-n, --network <network>', 'Network to use (testnet or mainnet)', 'testnet')
-  .action(async (xdr, options, command) => {
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .action(async (xdrInput: string, options: { network: string }, command: Command) => {
     try {
       const isCliOption = command.getOptionValueSource('network') === 'cli';
-      const network = isCliOption ? options.network : (readConfig().network || options.network || 'testnet');
+      const targetNetwork = isCliOption
+        ? options.network
+        : readConfig().network || options.network || 'testnet';
+      const netConfig = resolveNetwork(targetNetwork);
 
-      const serverUrl = network === 'mainnet' 
-        ? 'https://horizon.stellar.org' 
-        : 'https://horizon-testnet.stellar.org';
-        
-      const networkPassphrase = network === 'mainnet'
-        ? Networks.PUBLIC
-        : Networks.TESTNET;
-        
-      const server = new Horizon.Server(serverUrl);
-      
-      console.log(`Submitting transaction to ${network}...\n`);
-      
-      // Parse the transaction from XDR
-      const transaction = TransactionBuilder.fromXDR(xdr, networkPassphrase);
-      
-      // Submit the transaction
-      // @ts-expect-error - submitTransaction accepts Transaction | FeeBumpTransaction
+      const server = new Horizon.Server(netConfig.horizonUrl);
+
+      console.log(`Submitting transaction to ${netConfig.name}...\n`);
+
+      const transaction = TransactionBuilder.fromXDR(xdrInput, netConfig.networkPassphrase);
       const response = await server.submitTransaction(transaction);
-      
+
       console.log('✅ Transaction submitted successfully!\n');
       console.log(`Hash: ${response.hash}`);
       if (response.ledger) {
         console.log(`Ledger: ${response.ledger}`);
       }
-      
-      const explorerUrl = options.network === 'mainnet'
-        ? `https://stellar.expert/explorer/public/tx/${response.hash}`
-        : `https://stellar.expert/explorer/testnet/tx/${response.hash}`;
-        
-      console.log(`Explorer: ${explorerUrl}`);
-      
+      console.log(`Explorer: ${netConfig.explorerBase}/tx/${response.hash}`);
     } catch (error: unknown) {
       console.error('❌ Error submitting transaction:');
+      process.exitCode = 1;
+
       const err = error instanceof Error ? error : new Error(String(error));
-      const response = (error as Record<string, unknown>)?.response as Record<string, unknown> | undefined;
-      const data = response?.data as Record<string, unknown> | undefined;
-      const extras = data?.extras as Record<string, unknown> | undefined;
-      if (extras?.result_codes) {
-        console.error('Result Codes:', extras.result_codes);
+      const maybeSdkErr = error as {
+        getResultCodes?: () => unknown;
+        response?: { data?: { detail?: string; extras?: { result_codes?: unknown } } };
+      };
+
+      const sdkCodes =
+        typeof maybeSdkErr?.getResultCodes === 'function' ? maybeSdkErr.getResultCodes() : null;
+      const horizonCodes = maybeSdkErr?.response?.data?.extras?.result_codes;
+
+      if (sdkCodes || horizonCodes) {
+        console.error('Result Codes:', sdkCodes || horizonCodes);
       } else {
-        console.error((data?.detail as string) || err.message);
+        console.error(maybeSdkErr?.response?.data?.detail || err.message);
       }
     }
   });

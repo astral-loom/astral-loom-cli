@@ -1,54 +1,69 @@
 import { Command } from 'commander';
-import { Horizon } from '@stellar/stellar-sdk';
+import { Horizon, StrKey } from '@stellar/stellar-sdk';
 import Table from 'cli-table3';
-import { readConfig } from './config';
+import { readConfig } from './config.js';
+import { resolveNetwork } from '../network.js';
+
+function truncateIssuer(issuer: string): string {
+  if (issuer.length <= 12) return issuer;
+  return `${issuer.slice(0, 4)}...${issuer.slice(-4)}`;
+}
 
 export const balanceCommand = new Command('balance')
   .description('Check account balances and trustlines')
   .argument('<publicKey>', 'Public key of the account')
-  .option('-n, --network <network>', 'Network to use (testnet or mainnet)', 'testnet')
-  .action(async (publicKey, options, command) => {
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .action(async (publicKey: string, options: { network: string }, command: Command) => {
     try {
-      const isCliOption = command.getOptionValueSource('network') === 'cli';
-      const network = isCliOption ? options.network : (readConfig().network || options.network || 'testnet');
+      if (!StrKey.isValidEd25519PublicKey(publicKey)) {
+        console.error(`Invalid Stellar public key: "${publicKey}"`);
+        process.exitCode = 1;
+        return;
+      }
 
-      const serverUrl = network === 'mainnet' 
-        ? 'https://horizon.stellar.org' 
-        : 'https://horizon-testnet.stellar.org';
-        
-      const server = new Horizon.Server(serverUrl);
-      
-      console.log(`Querying ${network} for account: ${publicKey}\n`);
-      
+      const isCliOption = command.getOptionValueSource('network') === 'cli';
+      const targetNetwork = isCliOption
+        ? options.network
+        : readConfig().network || options.network || 'testnet';
+      const netConfig = resolveNetwork(targetNetwork);
+
+      const server = new Horizon.Server(netConfig.horizonUrl);
+
+      console.log(`Querying ${netConfig.name} for account: ${publicKey}\n`);
+
       const account = await server.accounts().accountId(publicKey).call();
-      
+
       const table = new Table({
-        head: ['Asset Code', 'Balance', 'Limit'],
-        style: { head: ['cyan'] }
+        head: ['Asset', 'Issuer', 'Balance', 'Limit'],
+        style: { head: ['cyan'] },
       });
 
       account.balances.forEach((balance) => {
         let assetCode = 'XLM';
-        if (balance.asset_type !== 'native') {
+        let issuer = 'Native';
+
+        if (balance.asset_type === 'liquidity_pool_shares') {
+          assetCode = 'LP Shares';
+          const poolId = 'liquidity_pool_id' in balance ? String(balance.liquidity_pool_id) : '';
+          issuer = poolId ? truncateIssuer(poolId) : 'Pool';
+        } else if (balance.asset_type !== 'native') {
           assetCode = ('asset_code' in balance ? balance.asset_code : undefined) || 'UNKNOWN';
+          const rawIssuer = 'asset_issuer' in balance ? balance.asset_issuer : undefined;
+          issuer = rawIssuer ? truncateIssuer(rawIssuer) : '-';
         }
-        
+
         let limit = 'Unlimited';
         if ('limit' in balance && balance.limit) {
           limit = balance.limit;
         }
 
-        table.push([
-          assetCode,
-          balance.balance,
-          limit
-        ]);
+        table.push([assetCode, issuer, balance.balance, limit]);
       });
 
       console.log(table.toString());
-      
     } catch (error: unknown) {
-      const err = error instanceof Error ? error : new Error(String(error));
-      console.error('Error fetching balance:', err.message);
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Error fetching balance:', message);
+      process.exitCode = 1;
     }
   });
