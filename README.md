@@ -2,6 +2,7 @@
   <h1>⚡ Astral Loom CLI</h1>
   <p><strong>A command-line toolkit for Stellar accounts, Horizon queries, XDR decoding, and Soroban contract simulations.</strong></p>
 
+  [![npm version](https://img.shields.io/npm/v/astral-loom-cli.svg)](https://www.npmjs.com/package/astral-loom-cli)
   [![CI](https://github.com/astral-loom/astral-loom-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/astral-loom/astral-loom-cli/actions/workflows/ci.yml)
   [![CodeQL](https://github.com/astral-loom/astral-loom-cli/actions/workflows/codeql.yml/badge.svg)](https://github.com/astral-loom/astral-loom-cli/actions/workflows/codeql.yml)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -68,7 +69,13 @@ flowchart TD
 
 ### 1. Installation (Node.js >= 22.12)
 
-Build and link locally from source:
+Install globally via npm:
+
+```bash
+npm install -g astral-loom-cli
+```
+
+Or build and link locally from source:
 
 ```bash
 git clone https://github.com/astral-loom/astral-loom-cli.git
@@ -77,8 +84,6 @@ npm install
 npm run build
 npm link
 ```
-
-*(Once published to npm, install globally with `npm install -g astral-loom-cli`.)*
 
 ### 2. Common Workflows
 
