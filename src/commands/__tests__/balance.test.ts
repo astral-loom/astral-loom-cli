@@ -129,4 +129,38 @@ describe('balance command', () => {
     expect(errorSpy).toHaveBeenCalledWith('Error fetching balance:', 'raw string failure');
     expect(process.exitCode).toBe(1);
   });
+
+  it('outputs clean parseable JSON with native, issued, and LP balances when --json is passed', async () => {
+    const balances = [
+      { asset_type: 'native', balance: '100.0000000' },
+      {
+        asset_type: 'credit_alphanum4',
+        asset_code: 'USDC',
+        asset_issuer: validIssuer,
+        balance: '25.0000000',
+        limit: '1000.0000000',
+      },
+      {
+        asset_type: 'liquidity_pool_shares',
+        liquidity_pool_id: 'abcdef1234567890abcdef',
+        balance: '10.0000000',
+      },
+    ];
+    state.callMock.mockResolvedValueOnce({ balances });
+
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '-n', 'testnet', '--json']);
+
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    const parsed = JSON.parse(String(logSpy.mock.calls[0][0])) as {
+      publicKey: string;
+      network: string;
+      balances: typeof balances;
+    };
+    expect(parsed).toEqual({
+      publicKey: validKey,
+      network: 'testnet',
+      balances,
+    });
+    expect(process.exitCode).toBeUndefined();
+  });
 });
