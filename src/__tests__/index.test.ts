@@ -14,7 +14,15 @@ describe('CLI entry point', () => {
   it('registers all expected subcommands', () => {
     const program = createProgram();
     const names = program.commands.map((c) => c.name());
-    expect(names).toEqual(['account', 'xdr', 'balance', 'submit', 'soroban-invoke', 'config']);
+    expect(names).toEqual([
+      'account',
+      'xdr',
+      'balance',
+      'submit',
+      'soroban-invoke',
+      'config',
+      'fee-stats',
+    ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');
   });
