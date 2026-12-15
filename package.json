@@ -51,14 +51,14 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.6",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.14.0",
     "prettier": "^3.9.10",
     "tsup": "^8.5.1",
     "tsx": "^4.19.0",
     "typescript": "^5.5.4",
     "typescript-eslint": "^8.72.1",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"
