@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Smart error hint engine (`src/errors/hints.ts`) mapping Horizon result codes, Soroban simulation/restore failures, and HTTP 404/429/504 failures to plain explanations and concrete next-step `loom` commands. Wired into `loom submit`, `loom soroban-invoke`, and `loom balance`, which also gained `--json` output with hints embedded under a `hint` field (closes #160).
+- `loom repl`: interactive session with a persistent network and RPC URL, `@aliases`, `$last`, the `.network`, `.rpc`, `.alias`, `.unalias`, `.vars`, `.clear`, `.help` and `.exit` dot-commands, and `~/.loom_history` that never stores lines with secret flags or secret seeds (closes #145).
+- `scripts/bench-startup.ts` (`npm run bench:startup`) reporting p50/p95 cold-start latency for `loom --help` and `loom --version` (closes #143).
+- `src/ui/table.ts` table renderer that fits `process.stdout.columns` (falling back to `COLUMNS`, then 80) and wraps long cells instead of truncating them, plus `src/__tests__/cross-platform.test.ts` covering CRLF/LF input, spaces in home paths, missing `HOME`/`USERPROFILE`, and 60 to 160 column terminals (closes #144).
+- `src/io/atomic-write.ts` with `writeFileAtomic()` (temp file, `fsync`, rename, cleanup on error) and `checkFilePermissions()` (POSIX group/other bits warning, no-op on Windows) (closes #140).
+
+### Changed
+- Commands now register lightweight metadata and import their handlers (`src/handlers/*`) only when they run, so `loom --help` and `loom --version` (and every subcommand's `--help`, `contract trace` included) no longer load `@stellar/stellar-sdk` or `cli-table3`. `createProgram()` moved to `src/program.ts` and is still re-exported from `src/index.ts` (closes #143).
+- `writeConfig()` writes `~/.loomrc.json` atomically, and `readConfig()` warns once if the file is readable by other users and accepts files saved with a BOM or CRLF line endings (closes #140).
+- The home directory is resolved without throwing when `HOME`/`USERPROFILE` are missing (closes #144).
 
 ## [1.0.0] - 2026-12-06
 

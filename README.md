@@ -27,7 +27,8 @@
 | `loom xdr decode <xdrString> [--json]` | Decode a base64 `TransactionEnvelope` XDR string (pretty or single-line JSON). |
 | `loom submit <xdrString> [-n testnet\|mainnet\|futurenet] [--json]` | Submit a signed transaction envelope to Horizon and print its Stellar Expert link. Horizon result codes come with a smart error hint and concrete next steps. |
 | `loom soroban-invoke <contractId> <method> [args...] [--json]` | Simulate a Soroban contract call with typed arguments (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `minResourceFee`, and decoded return values. Simulation and restore failures come with a smart error hint. |
-| `loom config <set\|get\|unset\|list>` | Persist defaults (`network`, `rpcUrl`) in `~/.loomrc.json` (`0600` permissions). |
+| `loom config <set\|get\|unset\|list>` | Persist defaults (`network`, `rpcUrl`) in `~/.loomrc.json` (`0600` permissions, written atomically). |
+| `loom repl [-n network] [--rpc-url url] [--no-history]` | Interactive session that keeps the network, RPC URL, `@aliases` and `$last` between commands. |
 
 ### 🌍 Ecosystem Architecture
 
@@ -110,6 +111,39 @@ loom submit <signedXdr> --network testnet
 loom soroban-invoke C... balance address:G... --network testnet
 loom soroban-invoke C... transfer address:G_FROM... address:G_TO... i128:1000000 --rpc-url https://soroban-testnet.stellar.org
 ```
+
+### 3. Interactive REPL
+
+`loom repl` runs commands without retyping `loom` or `--network`. The session network
+and RPC URL are added to every command that accepts `--network` / `--rpc-url` (an
+explicit flag on the line still wins), and `$last` holds the last transaction hash,
+account or contract ID, or base64 XDR a command printed. After `submit`, for example,
+`contract trace --tx-hash $last` traces the transaction you just sent.
+
+```text
+$ loom repl --network testnet
+loom(testnet)> account generate
+Public Key: GBRP...OX2H
+loom(testnet)> .alias me $last
+loom(testnet)> balance @me
+loom(testnet)> .network futurenet
+loom(futurenet)> .vars
+loom(futurenet)> .exit
+```
+
+| Dot-command | Effect |
+|---|---|
+| `.network [name]` | Show or set the session network. |
+| `.rpc [url\|none]` | Show, set or clear the session Soroban RPC URL. |
+| `.alias <name> <value>` / `.unalias <name>` | Define or remove `@name`, usable as a whole argument. |
+| `.vars` | Show network, RPC URL, aliases and `$last`. |
+| `.clear` | Reset the session to how it started. |
+| `.help` / `.exit` | Show help / leave (Ctrl+D also leaves; Ctrl+C clears the line). |
+
+A failing command prints its error and the session carries on. History is kept in
+`~/.loom_history` (`0600`); lines with secret flags (`--reveal-secret`, `--secret*`,
+`--seed`, `--private-key`) or anything that looks like a secret seed (`S...`) are
+never written. Pass `--no-history` to disable it.
 
 ---
 
