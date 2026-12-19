@@ -1,4 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import {
   Account,
   Asset,
@@ -71,6 +75,7 @@ describe('submit command', () => {
   });
 
   afterEach(() => {
+    delete process.env.LOOM_CONFIRM_MAINNET;
     process.exitCode = undefined;
     vi.restoreAllMocks();
   });
@@ -80,7 +85,7 @@ describe('submit command', () => {
     state.submitMock.mockResolvedValueOnce({ hash: 'txhash123', ledger: 555 });
     const xdrStr = makeSignedXdr(Networks.PUBLIC);
 
-    await submitCommand.parseAsync(['node', 'submit', xdrStr]);
+    await submitCommand.parseAsync(['node', 'submit', xdrStr, '--yes']);
 
     expect(state.horizonUrl).toBe('https://horizon.stellar.org');
     expect(logSpy).toHaveBeenCalledWith('Hash: txhash123');
@@ -174,5 +179,112 @@ describe('submit command', () => {
       }),
     );
     expect(process.exitCode).toBeUndefined();
+  });
+
+  it('blocks mainnet without --yes non-interactively, supports JSON errors and env override', async () => {
+    state.config = { network: 'mainnet' };
+    const xdrStr = makeSignedXdr(Networks.PUBLIC);
+
+    await submitCommand.parseAsync(['node', 'submit', xdrStr]);
+    expect(state.submitMock).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+    const printed = errorSpy.mock.calls.map((call: unknown[]) => String(call[0])).join('\n');
+    expect(printed).toContain('Refusing to submit a transaction (network mainnet)');
+    expect(printed).toContain('--yes');
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    await submitCommand.parseAsync(['node', 'submit', xdrStr, '--json']);
+    expect(state.submitMock).not.toHaveBeenCalled();
+    const blocked = JSON.parse(String(errorSpy.mock.calls[0][0]));
+    expect(blocked.error).toContain('Refusing to submit a transaction');
+    expect(blocked.hint).toEqual([]);
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    process.env.LOOM_CONFIRM_MAINNET = 'true';
+    state.submitMock.mockResolvedValueOnce({ hash: 'envhash' });
+    await submitCommand.parseAsync(['node', 'submit', xdrStr]);
+    expect(state.submitMock).toHaveBeenCalledTimes(1);
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('reads XDR from files and stdin while reporting input errors', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'loom-submit-'));
+    try {
+      const xdrStr = makeSignedXdr(Networks.TESTNET);
+      const path = join(directory, 'tx.xdr');
+      await writeFile(path, `  ${xdrStr}\n`);
+
+      state.submitMock.mockResolvedValue({ hash: 'filehash' });
+      await submitCommand.parseAsync(['node', 'submit', '--file', path]);
+      expect(state.submitMock).toHaveBeenCalledTimes(1);
+      expect(logSpy).toHaveBeenCalledWith('Hash: filehash');
+
+      state.submitMock.mockClear();
+      await submitCommand.parseAsync(['node', 'submit', '--xdr-file', path]);
+      expect(state.submitMock).toHaveBeenCalledTimes(1);
+
+      state.submitMock.mockClear();
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(
+        Readable.from([xdrStr]) as unknown as typeof process.stdin,
+      );
+      await submitCommand.parseAsync(['node', 'submit', '-']);
+      expect(state.submitMock).toHaveBeenCalledTimes(1);
+
+      state.submitMock.mockClear();
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(
+        Readable.from([xdrStr]) as unknown as typeof process.stdin,
+      );
+      await submitCommand.parseAsync(['node', 'submit', '--stdin']);
+      expect(state.submitMock).toHaveBeenCalledTimes(1);
+
+      process.exitCode = undefined;
+      errorSpy.mockClear();
+      await submitCommand.parseAsync(['node', 'submit', '--file', join(directory, 'missing.xdr')]);
+      expect(errorSpy).toHaveBeenCalledWith(
+        '❌ Input error:',
+        expect.stringContaining('Unable to read input file'),
+      );
+      expect(process.exitCode).toBe(1);
+
+      process.exitCode = undefined;
+      errorSpy.mockClear();
+      await submitCommand.parseAsync(['node', 'submit', '--file', path, '--xdr-file', path]);
+      expect(errorSpy).toHaveBeenCalledWith(
+        '❌ Input error:',
+        'Provide only one of --file or --xdr-file.',
+      );
+      expect(process.exitCode).toBe(1);
+
+      process.exitCode = undefined;
+      errorSpy.mockClear();
+      await submitCommand.parseAsync(['node', 'submit', '--file', path, '--json']);
+      expect(process.exitCode).toBeUndefined();
+
+      process.exitCode = undefined;
+      errorSpy.mockClear();
+      await submitCommand.parseAsync(['node', 'submit', '--json']);
+      const missing = JSON.parse(String(errorSpy.mock.calls[0][0]));
+      expect(missing.error).toContain('No input provided');
+      expect(missing.hint).toEqual([]);
+      expect(process.exitCode).toBe(1);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('redacts Stellar secret seeds from error output', async () => {
+    const secret = Keypair.random().secret();
+    state.submitMock.mockRejectedValueOnce(new Error(`network failed with ${secret}`));
+    const xdrStr = makeSignedXdr(Networks.TESTNET);
+
+    await submitCommand.parseAsync(['node', 'submit', xdrStr, '-n', 'testnet']);
+    const printed = errorSpy.mock.calls
+      .map((call: unknown[]) => call.map((arg) => String(arg)).join(' '))
+      .join('\n');
+    expect(printed).not.toContain(secret);
+    expect(printed).toContain('[REDACTED_SECRET]');
+    expect(process.exitCode).toBe(1);
   });
 });
