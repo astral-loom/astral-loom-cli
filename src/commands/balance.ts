@@ -6,6 +6,7 @@ import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
+import { withSpinner } from '../ui/spinner.js';
 
 function truncateIssuer(issuer: string): string {
   if (issuer.length <= 12) return issuer;
@@ -43,7 +44,11 @@ export const balanceCommand = new Command('balance')
           console.log(`Querying ${netConfig.name} for account: ${publicKey}\n`);
         }
 
-        const account = await server.accounts().accountId(publicKey).call();
+        const account = await withSpinner(
+          `Fetching balances on ${netConfig.name}...`,
+          () => server.accounts().accountId(publicKey).call(),
+          { json: options.json },
+        );
 
         if (options.json) {
           console.log(
