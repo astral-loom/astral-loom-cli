@@ -13,6 +13,8 @@ import {
 import { readConfig } from './config.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
+import { redactSecrets, sanitizeError } from '../security/redact.js';
+import { errorSafe } from '../utils/logger.js';
 
 function formatBigIntSafe(value: unknown): string {
   return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
@@ -95,11 +97,11 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
     ) => {
       try {
         if (!StrKey.isValidContract(contractId)) {
-          const message = `❌ Invalid Soroban contract ID: "${contractId}"`;
+          const message = redactSecrets(`❌ Invalid Soroban contract ID: "${contractId}"`);
           if (options.json) {
-            console.error(JSON.stringify({ error: message, hint: [] }));
+            errorSafe(JSON.stringify({ error: message, hint: [] }));
           } else {
-            console.error(message);
+            errorSafe(message);
           }
           process.exitCode = 1;
           return;
@@ -133,12 +135,15 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
         const simResult = await server.simulateTransaction(tx);
 
         if (rpc.Api.isSimulationError(simResult)) {
+          const simError = redactSecrets(simResult.error);
           if (options.json) {
-            console.error(
-              JSON.stringify({ error: simResult.error, hint: getErrorHints(simResult.error) }),
+            errorSafe(
+              JSON.stringify(
+                sanitizeError({ error: simError, hint: getErrorHints(simResult.error) }),
+              ),
             );
           } else {
-            console.error('❌ Simulation Error:', simResult.error);
+            errorSafe('❌ Simulation Error:', simError);
             printErrorHints(simResult.error);
           }
           process.exitCode = 1;
@@ -192,19 +197,19 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
         } else {
           const message = 'Simulation failed or incomplete';
           if (options.json) {
-            console.error(JSON.stringify({ error: message, hint: getErrorHints(message) }));
+            errorSafe(JSON.stringify({ error: message, hint: getErrorHints(message) }));
           } else {
-            console.error(`❌ ${message}`);
+            errorSafe(`❌ ${message}`);
             printErrorHints(message);
           }
           process.exitCode = 1;
         }
       } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = redactSecrets(error instanceof Error ? error.message : String(error));
         if (options.json) {
-          console.error(JSON.stringify({ error: message, hint: getErrorHints(error) }));
+          errorSafe(JSON.stringify(sanitizeError({ error: message, hint: getErrorHints(error) })));
         } else {
-          console.error('❌ Error:', message);
+          errorSafe('❌ Error:', message);
           printErrorHints(error);
         }
         process.exitCode = 1;

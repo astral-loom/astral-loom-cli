@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `loom local <status|config|fund <publicKey>>` helper for Stellar Quickstart standalone Docker environments, with endpoint validation that permits plain HTTP only for localhost/127.0.0.1 and saves a discovered `local` profile in `~/.loomrc.json` (closes #132).
+- Secret-key redaction (`src/security/redact.ts`) for Stellar secret seeds, 12/24-word mnemonics, and bearer tokens, wired into CLI error paths and the sanitized logger (closes #133).
+- Mainnet confirmation guard (`src/security/mainnet-guard.ts`) with interactive y/N prompt, `--yes`, and `LOOM_CONFIRM_MAINNET=true` for `loom submit` (closes #134).
+- Secure text input helper (`src/io/input.ts`) and `--file`/`--xdr-file`/`--stdin`/`-` input support for `loom xdr decode` and `loom submit`, with trimming and 1 MiB size limits (closes #135).
 - Smart error hint engine (`src/errors/hints.ts`) mapping Horizon result codes, Soroban simulation/restore failures, and HTTP 404/429/504 failures to plain explanations and concrete next-step `loom` commands. Wired into `loom submit`, `loom soroban-invoke`, and `loom balance`, which also gained `--json` output with hints embedded under a `hint` field (closes #160).
 
 ## [1.0.0] - 2026-12-06
