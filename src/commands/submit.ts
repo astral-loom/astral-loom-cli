@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { Horizon, TransactionBuilder } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
 import { resolveNetwork } from '../network.js';
+import { withSpinner } from '../ui/spinner.js';
 
 export const submitCommand = new Command('submit')
   .description('Submit a signed transaction envelope (XDR) to the network')
@@ -20,7 +21,9 @@ export const submitCommand = new Command('submit')
       console.log(`Submitting transaction to ${netConfig.name}...\n`);
 
       const transaction = TransactionBuilder.fromXDR(xdrInput, netConfig.networkPassphrase);
-      const response = await server.submitTransaction(transaction);
+      const response = await withSpinner(`Submitting transaction to ${netConfig.name}...`, () =>
+        server.submitTransaction(transaction),
+      );
 
       console.log('✅ Transaction submitted successfully!\n');
       console.log(`Hash: ${response.hash}`);

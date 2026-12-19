@@ -12,6 +12,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import { withSpinner } from '../ui/spinner.js';
 
 function formatBigIntSafe(value: unknown): string {
   return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
@@ -121,7 +122,9 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
           .setTimeout(30)
           .build();
 
-        const simResult = await server.simulateTransaction(tx);
+        const simResult = await withSpinner(`Simulating ${method} on ${netConfig.name}...`, () =>
+          server.simulateTransaction(tx),
+        );
 
         if (rpc.Api.isSimulationError(simResult)) {
           console.error('❌ Simulation Error:', simResult.error);
