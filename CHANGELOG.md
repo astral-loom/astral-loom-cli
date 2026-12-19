@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Smart error hint engine (`src/errors/hints.ts`) mapping Horizon result codes, Soroban simulation/restore failures, and HTTP 404/429/504 failures to plain explanations and concrete next-step `loom` commands. Wired into `loom submit`, `loom soroban-invoke`, and `loom balance`, which also gained `--json` output with hints embedded under a `hint` field (closes #160).
+
 ## [1.0.0] - 2026-12-06
 
 ### Added
