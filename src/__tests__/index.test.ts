@@ -22,6 +22,7 @@ describe('CLI entry point', () => {
       'soroban-invoke',
       'config',
       'contract',
+      'sac',
     ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');
