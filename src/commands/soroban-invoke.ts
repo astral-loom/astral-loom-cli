@@ -12,6 +12,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import { getErrorHints, printErrorHints } from '../errors/hints.js';
 
 function formatBigIntSafe(value: unknown): string {
   return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
@@ -83,17 +84,23 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
     'Source account address used for simulation',
     SIMULATION_SOURCE_ACCOUNT,
   )
+  .option('--json', 'Output result as JSON, with error hints under a hint field')
   .action(
     async (
       contractId: string,
       method: string,
       args: string[],
-      options: { network: string; rpcUrl?: string; source: string },
+      options: { network: string; rpcUrl?: string; source: string; json?: boolean },
       command: Command,
     ) => {
       try {
         if (!StrKey.isValidContract(contractId)) {
-          console.error(`❌ Invalid Soroban contract ID: "${contractId}"`);
+          const message = `❌ Invalid Soroban contract ID: "${contractId}"`;
+          if (options.json) {
+            console.error(JSON.stringify({ error: message, hint: [] }));
+          } else {
+            console.error(message);
+          }
           process.exitCode = 1;
           return;
         }
@@ -110,7 +117,9 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
         const contract = new Contract(contractId);
         const scValArgs = args.map((argStr) => parseCliScValArg(argStr));
 
-        console.log(`Simulating ${method} on contract ${contractId} (${netConfig.name})...`);
+        if (!options.json) {
+          console.log(`Simulating ${method} on contract ${contractId} (${netConfig.name})...`);
+        }
 
         const account = new Account(options.source, '0');
         const tx = new TransactionBuilder(account, {
@@ -124,36 +133,80 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
         const simResult = await server.simulateTransaction(tx);
 
         if (rpc.Api.isSimulationError(simResult)) {
-          console.error('❌ Simulation Error:', simResult.error);
+          if (options.json) {
+            console.error(
+              JSON.stringify({ error: simResult.error, hint: getErrorHints(simResult.error) }),
+            );
+          } else {
+            console.error('❌ Simulation Error:', simResult.error);
+            printErrorHints(simResult.error);
+          }
           process.exitCode = 1;
           return;
         }
 
         if (rpc.Api.isSimulationRestore(simResult)) {
-          console.error('⚠️  Simulation requires state restoration before invocation.');
-          console.error(
-            'Restore Min Resource Fee:',
-            simResult.restorePreamble.minResourceFee,
-            'stroops',
-          );
+          if (options.json) {
+            console.error(
+              JSON.stringify({
+                error: 'RESTORE_REQUIRED',
+                restoreMinResourceFee: simResult.restorePreamble.minResourceFee,
+                hint: getErrorHints('RESTORE_REQUIRED'),
+              }),
+            );
+          } else {
+            console.error('⚠️  Simulation requires state restoration before invocation.');
+            console.error(
+              'Restore Min Resource Fee:',
+              simResult.restorePreamble.minResourceFee,
+              'stroops',
+            );
+            printErrorHints('RESTORE_REQUIRED');
+          }
           process.exitCode = 1;
           return;
         }
 
         if (rpc.Api.isSimulationSuccess(simResult)) {
+          const decoded = simResult.result?.retval ? scValToNative(simResult.result.retval) : null;
+          if (options.json) {
+            console.log(
+              JSON.stringify(
+                {
+                  contractId,
+                  method,
+                  network: netConfig.name,
+                  minResourceFee: simResult.minResourceFee,
+                  returnValue: decoded,
+                },
+                (_key, val) => (typeof val === 'bigint' ? val.toString() : val),
+              ),
+            );
+            return;
+          }
           console.log('✅ Simulation Success!');
           console.log('Min Resource Fee:', `${simResult.minResourceFee} stroops`);
           if (simResult.result?.retval) {
-            const decoded = scValToNative(simResult.result.retval);
             console.log('Return Value:', formatBigIntSafe(decoded));
           }
         } else {
-          console.error('❌ Simulation failed or incomplete');
+          const message = 'Simulation failed or incomplete';
+          if (options.json) {
+            console.error(JSON.stringify({ error: message, hint: getErrorHints(message) }));
+          } else {
+            console.error(`❌ ${message}`);
+            printErrorHints(message);
+          }
           process.exitCode = 1;
         }
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
-        console.error('❌ Error:', message);
+        if (options.json) {
+          console.error(JSON.stringify({ error: message, hint: getErrorHints(error) }));
+        } else {
+          console.error('❌ Error:', message);
+          printErrorHints(error);
+        }
         process.exitCode = 1;
       }
     },

@@ -169,4 +169,112 @@ describe('soroban-invoke command', () => {
     expect(errorSpy).toHaveBeenCalledWith('❌ Error:', 'RPC timeout');
     expect(process.exitCode).toBe(1);
   });
+
+  it('prints restore and contract hints and embeds hints in --json mode', async () => {
+    state.simulateMock.mockResolvedValueOnce({
+      id: 'r2',
+      latestLedger: 500,
+      minResourceFee: '100',
+      transactionData: {},
+      restorePreamble: { minResourceFee: '777', transactionData: {} },
+    });
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', validContractId, 'archived']);
+    let printed = errorSpy.mock.calls.map((c: unknown[]) => String(c[0])).join('\n');
+    expect(printed).toContain('Hint (RESTORE_REQUIRED)');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    state.simulateMock.mockResolvedValueOnce({
+      id: 'e2',
+      latestLedger: 500,
+      error: 'HostError: Error(Contract, #3)',
+    });
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'fail',
+      '--json',
+    ]);
+    const payload = JSON.parse(String(errorSpy.mock.calls[0][0]));
+    expect(payload.error).toContain('Error(Contract, #3)');
+    expect(payload.hint[0].code).toBe('soroban_contract_error');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    state.simulateMock.mockResolvedValueOnce({
+      id: 'r3',
+      latestLedger: 500,
+      minResourceFee: '100',
+      transactionData: {},
+      restorePreamble: { minResourceFee: '888', transactionData: {} },
+    });
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'archived',
+      '--json',
+    ]);
+    const restore = JSON.parse(String(errorSpy.mock.calls[0][0]));
+    expect(restore.error).toBe('RESTORE_REQUIRED');
+    expect(restore.hint[0].code).toBe('RESTORE_REQUIRED');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', 'BAD_ID', 'hello', '--json']);
+    expect(JSON.parse(String(errorSpy.mock.calls[0][0])).hint).toEqual([]);
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    state.simulateMock.mockResolvedValueOnce({
+      id: 'ok',
+      latestLedger: 500,
+      minResourceFee: '321',
+      transactionData: {},
+      result: { retval: nativeToScVal(42n, { type: 'i128' }), auth: [] },
+    });
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'balance',
+      '--json',
+    ]);
+    const ok = JSON.parse(String(logSpy.mock.calls.at(-1)?.[0]));
+    expect(ok.minResourceFee).toBe('321');
+    expect(ok.returnValue).toBe('42');
+    expect(process.exitCode).toBeUndefined();
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    state.simulateMock.mockRejectedValueOnce({ status: 504, message: 'gateway timeout' });
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'slow',
+      '--json',
+    ]);
+    expect(JSON.parse(String(errorSpy.mock.calls[0][0])).hint[0].code).toBe('http_504');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    state.simulateMock.mockResolvedValueOnce({ id: 'inc2' });
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'weird',
+      '--json',
+    ]);
+    expect(JSON.parse(String(errorSpy.mock.calls[0][0])).hint[0].code).toBe('simulation_failed');
+    expect(process.exitCode).toBe(1);
+    printed = '';
+    expect(printed).toBe('');
+  });
 });

@@ -129,4 +129,38 @@ describe('balance command', () => {
     expect(errorSpy).toHaveBeenCalledWith('Error fetching balance:', 'raw string failure');
     expect(process.exitCode).toBe(1);
   });
+
+  it('prints a 404 hint and embeds hints in --json mode', async () => {
+    const notFound = { response: { status: 404 }, message: 'Request failed with status code 404' };
+    state.callMock.mockRejectedValueOnce(notFound);
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '-n', 'testnet']);
+    const printed = errorSpy.mock.calls.map((c: unknown[]) => String(c[0])).join('\n');
+    expect(printed).toContain('Hint (http_404)');
+    expect(printed).toContain('loom account create');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    state.callMock.mockRejectedValueOnce(notFound);
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '--json']);
+    const payload = JSON.parse(String(errorSpy.mock.calls[0][0]));
+    expect(payload.hint[0].code).toBe('http_404');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    await balanceCommand.parseAsync(['node', 'balance', 'NOT_A_VALID_KEY', '--json']);
+    expect(JSON.parse(String(errorSpy.mock.calls[0][0])).hint).toEqual([]);
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    state.callMock.mockResolvedValueOnce({
+      balances: [{ asset_type: 'native', balance: '5.0000000' }],
+    });
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '--json']);
+    const ok = JSON.parse(String(logSpy.mock.calls.at(-1)?.[0]));
+    expect(ok.account).toBe(validKey);
+    expect(ok.balances[0].balance).toBe('5.0000000');
+    expect(process.exitCode).toBeUndefined();
+  });
 });

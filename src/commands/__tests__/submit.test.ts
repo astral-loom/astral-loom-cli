@@ -130,4 +130,49 @@ describe('submit command', () => {
     expect(errorSpy).toHaveBeenCalledWith('Network offline');
     expect(process.exitCode).toBe(1);
   });
+
+  it('prints a hint under the raw result codes and embeds hints in --json mode', async () => {
+    const xdrStr = makeSignedXdr(Networks.TESTNET);
+    const failure = {
+      response: {
+        status: 400,
+        data: {
+          detail: 'tx failed',
+          extras: { result_codes: { transaction: 'tx_failed', operations: ['op_no_trust'] } },
+        },
+      },
+    };
+
+    state.submitMock.mockRejectedValueOnce(failure);
+    await submitCommand.parseAsync(['node', 'submit', xdrStr, '-n', 'testnet']);
+    expect(errorSpy).toHaveBeenCalledWith('Result Codes:', {
+      transaction: 'tx_failed',
+      operations: ['op_no_trust'],
+    });
+    const printed = errorSpy.mock.calls.map((c: unknown[]) => String(c[0])).join('\n');
+    expect(printed).toContain('Hint (op_no_trust)');
+    expect(printed).toContain('loom balance');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    state.submitMock.mockRejectedValueOnce(failure);
+    await submitCommand.parseAsync(['node', 'submit', xdrStr, '--json']);
+    const payload = JSON.parse(String(errorSpy.mock.calls[0][0]));
+    expect(payload.resultCodes.operations).toEqual(['op_no_trust']);
+    expect(payload.hint[0].code).toBe('op_no_trust');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    state.submitMock.mockResolvedValueOnce({ hash: 'jsonhash', ledger: 9 });
+    await submitCommand.parseAsync(['node', 'submit', xdrStr, '--json']);
+    expect(logSpy).toHaveBeenCalledWith(
+      JSON.stringify({
+        hash: 'jsonhash',
+        ledger: 9,
+        explorer: 'https://stellar.expert/explorer/testnet/tx/jsonhash',
+      }),
+    );
+    expect(process.exitCode).toBeUndefined();
+  });
 });

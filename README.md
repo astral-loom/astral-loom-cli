@@ -23,10 +23,10 @@
 |---|---|
 | `loom account generate [--reveal-secret] [--json]` | Generate a Stellar Ed25519 keypair offline. |
 | `loom account create [-n testnet\|futurenet] [--reveal-secret]` | Generate and fund a Testnet or Futurenet account via Friendbot. |
-| `loom balance <publicKey> [-n testnet\|mainnet\|futurenet]` | Inspect native XLM, issued assets (with issuer), and liquidity pool balances. |
+| `loom balance <publicKey> [-n testnet\|mainnet\|futurenet] [--json]` | Inspect native XLM, issued assets (with issuer), and liquidity pool balances. Failures print a smart error hint with next steps. |
 | `loom xdr decode <xdrString> [--json]` | Decode a base64 `TransactionEnvelope` XDR string (pretty or single-line JSON). |
-| `loom submit <xdrString> [-n testnet\|mainnet\|futurenet]` | Submit a signed transaction envelope to Horizon and print its Stellar Expert link. |
-| `loom soroban-invoke <contractId> <method> [args...]` | Simulate a Soroban contract call with typed arguments (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `minResourceFee`, and decoded return values. |
+| `loom submit <xdrString> [-n testnet\|mainnet\|futurenet] [--json]` | Submit a signed transaction envelope to Horizon and print its Stellar Expert link. Horizon result codes come with a smart error hint and concrete next steps. |
+| `loom soroban-invoke <contractId> <method> [args...] [--json]` | Simulate a Soroban contract call with typed arguments (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `minResourceFee`, and decoded return values. Simulation and restore failures come with a smart error hint. |
 | `loom config <set\|get\|unset\|list>` | Persist defaults (`network`, `rpcUrl`) in `~/.loomrc.json` (`0600` permissions). |
 
 ### 🌍 Ecosystem Architecture
