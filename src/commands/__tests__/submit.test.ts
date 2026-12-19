@@ -175,4 +175,43 @@ describe('submit command', () => {
     );
     expect(process.exitCode).toBeUndefined();
   });
+
+  it('validates and summarizes XDR offline with --dry-run in human and --json modes', async () => {
+    const xdrStr = makeSignedXdr(Networks.TESTNET);
+
+    await submitCommand.parseAsync(['node', 'submit', xdrStr, '-n', 'testnet', '--dry-run']);
+    expect(state.horizonUrl).toBe('');
+    expect(state.submitMock).not.toHaveBeenCalled();
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Dry Run Summary'));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Operations (1): payment'));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Signatures: 1 (signed)'));
+    expect(process.exitCode).toBeUndefined();
+
+    logSpy.mockClear();
+    await submitCommand.parseAsync([
+      'node',
+      'submit',
+      xdrStr,
+      '-n',
+      'testnet',
+      '--dry-run',
+      '--json',
+    ]);
+    expect(state.horizonUrl).toBe('');
+    expect(state.submitMock).not.toHaveBeenCalled();
+    const payload = JSON.parse(String(logSpy.mock.calls[0][0]));
+    expect(payload.dryRun).toBe(true);
+    expect(payload.network).toBe('testnet');
+    expect(payload.signed).toBe(true);
+    expect(payload.signatureCount).toBe(1);
+    expect(payload.operations).toEqual(['payment']);
+    expect(payload.xdr).toBe(xdrStr);
+    expect(process.exitCode).toBeUndefined();
+
+    errorSpy.mockClear();
+    await submitCommand.parseAsync(['node', 'submit', 'INVALID_XDR', '--dry-run']);
+    expect(state.horizonUrl).toBe('');
+    expect(state.submitMock).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+  });
 });
