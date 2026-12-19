@@ -6,6 +6,7 @@ import { balanceCommand } from './commands/balance.js';
 import { submitCommand } from './commands/submit.js';
 import { sorobanInvokeCommand } from './commands/soroban-invoke.js';
 import { configCommand } from './commands/config.js';
+import { contractCommand } from './commands/contract-trace.js';
 
 export function createProgram(): Command {
   const program = new Command();
@@ -21,6 +22,7 @@ export function createProgram(): Command {
   program.addCommand(submitCommand);
   program.addCommand(sorobanInvokeCommand);
   program.addCommand(configCommand);
+  program.addCommand(contractCommand);
 
   return program;
 }
