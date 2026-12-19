@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { Keypair } from '@stellar/stellar-sdk';
 import { resolveNetwork } from '../network.js';
+import { withSpinner } from '../ui/spinner.js';
 
 export const accountCommand = new Command('account').description('Manage Stellar accounts');
 
@@ -64,8 +65,9 @@ accountCommand
       }
       console.log(`\nFunding account on ${netConfig.name} via Friendbot...`);
 
-      const response = await fetch(
-        `${netConfig.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`,
+      const response = await withSpinner(
+        `Funding account on ${netConfig.name} via Friendbot...`,
+        () => fetch(`${netConfig.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`),
       );
 
       if (response.ok) {
