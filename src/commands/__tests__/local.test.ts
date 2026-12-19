@@ -250,15 +250,16 @@ describe('local command', () => {
     );
     await localCommand.parseAsync(['node', 'local', 'status']);
     expect(logSpy).toHaveBeenCalledWith('✅ Local Stellar Quickstart is running.');
-    expect(logSpy).toHaveBeenCalledWith(
-      expect.stringContaining(`Network passphrase: ${STANDALONE_PASSPHRASE}`),
-    );
     expect(logSpy).toHaveBeenCalledWith('Horizon version: 2.30.0');
+    const printedStatus = logSpy.mock.calls.map((call: unknown[]) => String(call[0])).join('\n');
+    expect(printedStatus).not.toContain(STANDALONE_PASSPHRASE);
     expect(process.exitCode).toBeUndefined();
 
     logSpy.mockClear();
     await localCommand.parseAsync(['node', 'local', 'status', '--json']);
-    expect(JSON.parse(String(logSpy.mock.calls[0][0]))).toMatchObject({ running: true });
+    const statusJson = JSON.parse(String(logSpy.mock.calls[0][0]));
+    expect(statusJson).toMatchObject({ running: true });
+    expect(statusJson).not.toHaveProperty('networkPassphrase');
 
     logSpy.mockClear();
     errorSpy.mockClear();
@@ -314,13 +315,12 @@ describe('local command', () => {
     state.writeConfig.mockClear();
     await localCommand.parseAsync(['node', 'local', 'config', '--json']);
     const payload = JSON.parse(String(logSpy.mock.calls[0][0]));
-    expect(payload).toMatchObject({
+    expect(payload).toEqual({
       saved: true,
       profile: {
         name: 'local',
         horizonUrl: LOCAL_HORIZON_URL,
         rpcUrl: LOCAL_RPC_URLS[0],
-        networkPassphrase: STANDALONE_PASSPHRASE,
       },
     });
   });

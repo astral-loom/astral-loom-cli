@@ -206,12 +206,12 @@ localCommand
   .action(async (options: { json?: boolean }) => {
     const status = await detectLocalQuickstart();
     if (options.json) {
-      logSafe(JSON.stringify(status, null, 2));
+      const { networkPassphrase: _networkPassphrase, ...publicStatus } = status;
+      logSafe(JSON.stringify(publicStatus, null, 2));
     } else if (status.running) {
       logSafe('✅ Local Stellar Quickstart is running.');
       logSafe(`Horizon: ${status.horizonUrl}`);
       logSafe(`Soroban RPC: ${status.rpcUrl}`);
-      logSafe(`Network passphrase: ${status.networkPassphrase}`);
       if (status.horizonVersion) logSafe(`Horizon version: ${status.horizonVersion}`);
     } else {
       errorSafe('❌ Local Stellar Quickstart node is not ready.');
@@ -262,12 +262,24 @@ localCommand
     };
     saveLocalProfile(profile);
     if (options.json) {
-      logSafe(JSON.stringify({ saved: true, profile: { name: 'local', ...profile } }, null, 2));
+      logSafe(
+        JSON.stringify(
+          {
+            saved: true,
+            profile: {
+              name: 'local',
+              horizonUrl: profile.horizonUrl,
+              rpcUrl: profile.rpcUrl,
+            },
+          },
+          null,
+          2,
+        ),
+      );
     } else {
       logSafe('✅ Saved local profile to ~/.loomrc.json');
       logSafe(`Horizon: ${profile.horizonUrl}`);
       logSafe(`Soroban RPC: ${profile.rpcUrl}`);
-      logSafe(`Network passphrase: ${profile.networkPassphrase}`);
     }
   });
 
