@@ -11,6 +11,7 @@ import {
 import { readConfig } from './config.js';
 import { parseCliScValArg } from './soroban-invoke.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
 
 export interface TraceEventNode {
   kind: 'event' | 'error';
@@ -323,6 +324,7 @@ contractCommand
   .option('--tx-hash <hash>', 'Confirmed transaction hash to trace instead of live simulation')
   .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
   .option('--rpc-url <url>', 'Custom Soroban RPC endpoint URL')
+  .option('--allow-http', 'Allow http://localhost endpoints for local development')
   .option(
     '-s, --source <address>',
     'Source account address used for live simulation',
@@ -338,6 +340,7 @@ contractCommand
         txHash?: string;
         network: string;
         rpcUrl?: string;
+        allowHttp?: boolean;
         source: string;
         json?: boolean;
       },
@@ -363,7 +366,10 @@ contractCommand
           : savedConfig.network || options.network || 'testnet';
         const netConfig = resolveNetwork(targetNetwork);
         const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
-        const server = new rpc.Server(rpcUrl);
+        validateEndpointUrl(rpcUrl, { allowHttpLocalhost: options.allowHttp === true });
+        const server = new rpc.Server(rpcUrl, {
+          allowHttp: options.allowHttp === true && rpcUrl.startsWith('http://'),
+        });
 
         let trace: TraceResult;
 

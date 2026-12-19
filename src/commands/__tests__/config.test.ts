@@ -58,7 +58,52 @@ describe('config command', () => {
 
     await configCommand.parseAsync(['node', 'config', 'set', 'network', 'bogus']);
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid network "bogus"'));
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBe(2);
+  });
+
+  it('validates endpoint config values and supports --allow-http for localhost', async () => {
+    vi.mocked(existsSync).mockReturnValue(false);
+    await configCommand.parseAsync(['node', 'config', 'set', 'rpcUrl', 'https://rpc.example.com']);
+    expect(logSpy).toHaveBeenCalledWith('Set rpcUrl = https://rpc.example.com');
+    expect(process.exitCode).toBeUndefined();
+
+    await configCommand.parseAsync(['node', 'config', 'set', 'rpcUrl', 'http://rpc.example.com']);
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Invalid configuration:',
+      expect.stringContaining('http://'),
+    );
+    expect(process.exitCode).toBe(2);
+
+    process.exitCode = undefined;
+    await configCommand.parseAsync([
+      'node',
+      'config',
+      'set',
+      'horizonUrl',
+      'http://localhost:8000',
+    ]);
+    expect(process.exitCode).toBe(2);
+
+    process.exitCode = undefined;
+    await configCommand.parseAsync([
+      'node',
+      'config',
+      'set',
+      'horizonUrl',
+      'http://localhost:8000',
+      '--allow-http',
+    ]);
+    expect(process.exitCode).toBeUndefined();
+    expect(logSpy).toHaveBeenCalledWith('Set horizonUrl = http://localhost:8000');
+
+    await configCommand.parseAsync([
+      'node',
+      'config',
+      'set',
+      'rpc_url',
+      'https://rpc2.example.com',
+    ]);
+    expect(logSpy).toHaveBeenCalledWith('Set rpc_url = https://rpc2.example.com');
   });
 
   it('gets existing keys, ignores prototype properties, and unsets keys', async () => {

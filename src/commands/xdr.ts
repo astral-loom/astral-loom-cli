@@ -1,5 +1,6 @@
 import { Command } from 'commander';
 import { xdr } from '@stellar/stellar-sdk';
+import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 
 export const xdrCommand = new Command('xdr').description('Utilities for working with XDR');
 
@@ -20,8 +21,9 @@ export const decodeXdrCommand = xdrCommand
         ),
       );
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error('Failed to decode XDR as TransactionEnvelope:', message);
-      process.exitCode = 1;
+      console.error('Failed to decode XDR as TransactionEnvelope:', errorMessage(error));
+      handleCommandError(
+        new CliError(errorMessage(error), ExitCode.VALIDATION_ERROR, { cause: error }),
+      );
     }
   });

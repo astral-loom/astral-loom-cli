@@ -4,6 +4,7 @@ import { StrKey, nativeToScVal, rpc, xdr } from '@stellar/stellar-sdk';
 const state = vi.hoisted(() => ({
   config: {} as Record<string, string>,
   rpcUrl: '',
+  rpcAllowHttp: false,
   simulateMock: vi.fn(),
   getTransactionMock: vi.fn(),
 }));
@@ -19,8 +20,9 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
     rpc: {
       ...actual.rpc,
       Server: class MockRpcServer {
-        constructor(url: string) {
+        constructor(url: string, options?: { allowHttp?: boolean }) {
           state.rpcUrl = url;
+          state.rpcAllowHttp = options?.allowHttp === true;
         }
         simulateTransaction(tx: unknown) {
           return state.simulateMock(tx);
@@ -106,6 +108,7 @@ describe('contract trace command', () => {
     vi.clearAllMocks();
     state.config = {};
     state.rpcUrl = '';
+    state.rpcAllowHttp = false;
     process.exitCode = undefined;
     logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -386,6 +389,41 @@ describe('contract trace command', () => {
 
       const output = logSpy.mock.calls[0][0] as string;
       expect(output).toContain('No diagnostic or contract events found.');
+      expect(process.exitCode).toBeUndefined();
+    });
+
+    it('validates custom RPC URLs and allows loopback only with --allow-http', async () => {
+      await contractCommand.parseAsync([
+        'node',
+        'contract',
+        'trace',
+        contractIdA,
+        'hello',
+        '--rpc-url',
+        'http://rpc.example.com',
+      ]);
+      expect(errorSpy).toHaveBeenCalledWith('❌ Error:', expect.stringContaining('http://'));
+      expect(process.exitCode).toBe(1);
+
+      process.exitCode = undefined;
+      state.simulateMock.mockResolvedValueOnce({
+        id: 'allow-http',
+        latestLedger: 100,
+        minResourceFee: '100',
+        events: [],
+      });
+      await contractCommand.parseAsync([
+        'node',
+        'contract',
+        'trace',
+        contractIdA,
+        'hello',
+        '--rpc-url',
+        'http://127.0.0.1:8545',
+        '--allow-http',
+      ]);
+      expect(state.rpcUrl).toBe('http://127.0.0.1:8545');
+      expect(state.rpcAllowHttp).toBe(true);
       expect(process.exitCode).toBeUndefined();
     });
 

@@ -1,16 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import {
-  Account,
-  Asset,
-  Keypair,
-  Networks,
-  Operation,
-  TransactionBuilder,
-} from '@stellar/stellar-sdk';
+import { Networks } from '@stellar/stellar-sdk';
+import { createSignedTransactionEnvelopeXdr } from '../../testing/fixtures.js';
 
 const state = vi.hoisted(() => ({
   config: {} as Record<string, string>,
   horizonUrl: '',
+  horizonAllowHttp: false,
   submitMock: vi.fn(),
 }));
 
@@ -25,8 +20,9 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
     Horizon: {
       ...actual.Horizon,
       Server: class MockHorizonServer {
-        constructor(url: string) {
+        constructor(url: string, options?: { allowHttp?: boolean }) {
           state.horizonUrl = url;
+          state.horizonAllowHttp = options?.allowHttp === true;
         }
         submitTransaction(tx: unknown) {
           return state.submitMock(tx);
@@ -38,25 +34,6 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
 
 import { submitCommand } from '../submit.js';
 
-function makeSignedXdr(passphrase: string): string {
-  const kp = Keypair.random();
-  const tx = new TransactionBuilder(new Account(kp.publicKey(), '1'), {
-    fee: '100',
-    networkPassphrase: passphrase,
-  })
-    .addOperation(
-      Operation.payment({
-        destination: Keypair.random().publicKey(),
-        asset: Asset.native(),
-        amount: '1',
-      }),
-    )
-    .setTimeout(180)
-    .build();
-  tx.sign(kp);
-  return tx.toXDR();
-}
-
 describe('submit command', () => {
   let logSpy: ReturnType<typeof vi.spyOn>;
   let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -65,6 +42,7 @@ describe('submit command', () => {
     vi.clearAllMocks();
     state.config = {};
     state.horizonUrl = '';
+    state.horizonAllowHttp = false;
     process.exitCode = undefined;
     logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -78,11 +56,12 @@ describe('submit command', () => {
   it('submits a real XDR envelope and prints matching explorer URL for config-resolved mainnet', async () => {
     state.config = { network: 'mainnet' };
     state.submitMock.mockResolvedValueOnce({ hash: 'txhash123', ledger: 555 });
-    const xdrStr = makeSignedXdr(Networks.PUBLIC);
+    const xdrStr = createSignedTransactionEnvelopeXdr({ networkPassphrase: Networks.PUBLIC });
 
     await submitCommand.parseAsync(['node', 'submit', xdrStr]);
 
     expect(state.horizonUrl).toBe('https://horizon.stellar.org');
+    expect(state.horizonAllowHttp).toBe(false);
     expect(logSpy).toHaveBeenCalledWith('Hash: txhash123');
     expect(logSpy).toHaveBeenCalledWith('Ledger: 555');
     expect(logSpy).toHaveBeenCalledWith(
@@ -93,7 +72,7 @@ describe('submit command', () => {
 
   it('supports futurenet via -n flag', async () => {
     state.submitMock.mockResolvedValueOnce({ hash: 'fhash' });
-    const xdrStr = makeSignedXdr(Networks.FUTURENET);
+    const xdrStr = createSignedTransactionEnvelopeXdr({ networkPassphrase: Networks.FUTURENET });
 
     await submitCommand.parseAsync(['node', 'submit', xdrStr, '-n', 'futurenet']);
     expect(state.horizonUrl).toBe('https://horizon-futurenet.stellar.org');
@@ -102,8 +81,37 @@ describe('submit command', () => {
     );
   });
 
-  it('sets exitCode 1 and logs result_codes for Horizon & SDK v17 errors', async () => {
-    const xdrStr = makeSignedXdr(Networks.TESTNET);
+  it('maps validation, auth, timeout, network, and general errors to semantic exit codes', async () => {
+    const xdrStr = createSignedTransactionEnvelopeXdr({ networkPassphrase: Networks.TESTNET });
+
+    await submitCommand.parseAsync(['node', 'submit', 'not-valid-xdr']);
+    expect(errorSpy).toHaveBeenCalledWith('❌ Error submitting transaction:');
+    expect(process.exitCode).toBe(2);
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    state.submitMock.mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: { extras: { result_codes: { transaction: 'tx_bad_auth' } } },
+      },
+    });
+    await submitCommand.parseAsync(['node', 'submit', xdrStr, '-n', 'testnet']);
+    expect(process.exitCode).toBe(6);
+
+    process.exitCode = undefined;
+    state.submitMock.mockRejectedValueOnce({ response: { status: 504 } });
+    await submitCommand.parseAsync(['node', 'submit', xdrStr, '-n', 'testnet']);
+    expect(process.exitCode).toBe(7);
+
+    process.exitCode = undefined;
+    state.submitMock.mockRejectedValueOnce({ response: { status: 503 } });
+    await submitCommand.parseAsync(['node', 'submit', xdrStr, '-n', 'testnet']);
+    expect(process.exitCode).toBe(3);
+  });
+
+  it('sets semantic exit codes and logs result_codes for Horizon & SDK v17 errors', async () => {
+    const xdrStr = createSignedTransactionEnvelopeXdr({ networkPassphrase: Networks.TESTNET });
 
     state.submitMock.mockRejectedValueOnce({
       response: { data: { extras: { result_codes: { transaction: 'tx_bad_seq' } } } },
@@ -128,11 +136,11 @@ describe('submit command', () => {
     state.submitMock.mockRejectedValueOnce(new Error('Network offline'));
     await submitCommand.parseAsync(['node', 'submit', xdrStr, '-n', 'testnet']);
     expect(errorSpy).toHaveBeenCalledWith('Network offline');
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBe(3);
   });
 
   it('prints a hint under the raw result codes and embeds hints in --json mode', async () => {
-    const xdrStr = makeSignedXdr(Networks.TESTNET);
+    const xdrStr = createSignedTransactionEnvelopeXdr({ networkPassphrase: Networks.TESTNET });
     const failure = {
       response: {
         status: 400,
@@ -173,6 +181,43 @@ describe('submit command', () => {
         explorer: 'https://stellar.expert/explorer/testnet/tx/jsonhash',
       }),
     );
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('validates custom --horizon-url and passes --allow-http for loopback endpoints', async () => {
+    const xdrStr = createSignedTransactionEnvelopeXdr({ networkPassphrase: Networks.TESTNET });
+
+    await submitCommand.parseAsync([
+      'node',
+      'submit',
+      xdrStr,
+      '--horizon-url',
+      'http://horizon.example.com',
+    ]);
+    expect(process.exitCode).toBe(2);
+
+    process.exitCode = undefined;
+    await submitCommand.parseAsync([
+      'node',
+      'submit',
+      xdrStr,
+      '--horizon-url',
+      'http://127.0.0.1:3000',
+    ]);
+    expect(process.exitCode).toBe(2);
+
+    process.exitCode = undefined;
+    state.submitMock.mockResolvedValueOnce({ hash: 'localhost-hash', ledger: 7 });
+    await submitCommand.parseAsync([
+      'node',
+      'submit',
+      xdrStr,
+      '--horizon-url',
+      'http://127.0.0.1:3000',
+      '--allow-http',
+    ]);
+    expect(state.horizonUrl).toBe('http://127.0.0.1:3000');
+    expect(state.horizonAllowHttp).toBe(true);
     expect(process.exitCode).toBeUndefined();
   });
 });

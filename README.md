@@ -23,11 +23,30 @@
 |---|---|
 | `loom account generate [--reveal-secret] [--json]` | Generate a Stellar Ed25519 keypair offline. |
 | `loom account create [-n testnet\|futurenet] [--reveal-secret]` | Generate and fund a Testnet or Futurenet account via Friendbot. |
-| `loom balance <publicKey> [-n testnet\|mainnet\|futurenet] [--json]` | Inspect native XLM, issued assets (with issuer), and liquidity pool balances. Failures print a smart error hint with next steps. |
+| `loom balance <publicKey> [-n testnet\|mainnet\|futurenet] [--horizon-url <url>] [--json]` | Inspect native XLM, issued assets (with issuer), and liquidity pool balances. Failures print a smart error hint with next steps. |
 | `loom xdr decode <xdrString> [--json]` | Decode a base64 `TransactionEnvelope` XDR string (pretty or single-line JSON). |
-| `loom submit <xdrString> [-n testnet\|mainnet\|futurenet] [--json]` | Submit a signed transaction envelope to Horizon and print its Stellar Expert link. Horizon result codes come with a smart error hint and concrete next steps. |
-| `loom soroban-invoke <contractId> <method> [args...] [--json]` | Simulate a Soroban contract call with typed arguments (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `minResourceFee`, and decoded return values. Simulation and restore failures come with a smart error hint. |
-| `loom config <set\|get\|unset\|list>` | Persist defaults (`network`, `rpcUrl`) in `~/.loomrc.json` (`0600` permissions). |
+| `loom submit <xdrString> [-n testnet\|mainnet\|futurenet] [--horizon-url <url>] [--json]` | Submit a signed transaction envelope to Horizon and print its Stellar Expert link. Horizon result codes come with a smart error hint and concrete next steps. |
+| `loom soroban-invoke <contractId> <method> [args...] [--rpc-url <url>] [--json]` | Simulate a Soroban contract call with typed arguments (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `minResourceFee`, and decoded return values. Simulation and restore failures come with a smart error hint. |
+| `loom config <set\|get\|unset\|list>` | Persist defaults (`network`, `rpcUrl`, `horizonUrl`) in `~/.loomrc.json` (`0600` permissions). |
+
+### 🔢 Exit Codes
+
+Every command exits with a stable, semantic code so scripts and CI pipelines can branch on the failure type.
+
+| Code | Constant | Meaning |
+|---|---|---|
+| `0` | `OK` | Command completed successfully. |
+| `1` | `GENERAL_ERROR` | Unclassified runtime error, including a rejected transaction without a more specific code. |
+| `2` | `VALIDATION_ERROR` | Invalid CLI input, arguments, configuration, URL, contract ID, public key, or XDR. |
+| `3` | `NETWORK_ERROR` | Horizon, Soroban RPC, Friendbot, or transport failure. |
+| `4` | `SIMULATION_ERROR` | Soroban simulation failed or returned an incomplete result. |
+| `5` | `RESTORE_REQUIRED` | Simulation requires archived contract state to be restored first. |
+| `6` | `AUTH_ERROR` | Transaction or simulation authorization failed. |
+| `7` | `TIMEOUT_ERROR` | Request or RPC operation timed out. |
+
+### 🔒 Custom Endpoint Safety
+
+Custom `--rpc-url`, `--horizon-url`, and saved `rpcUrl` / `horizonUrl` values are validated before use. HTTPS is required by default. Dangerous schemes (`file:`, `javascript:`, `data:`), cloud metadata and link-local addresses (`169.254.169.254`, `fd00:ec2::254`), and private network ranges are blocked. For local development only, `http://localhost`, `http://127.0.0.1`, and `http://[::1]` are allowed when you pass `--allow-http`.
 
 ### 🌍 Ecosystem Architecture
 

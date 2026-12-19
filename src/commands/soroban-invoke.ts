@@ -13,6 +13,14 @@ import {
 import { readConfig } from './config.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
+import {
+  CliError,
+  ExitCode,
+  errorMessage,
+  handleCommandError,
+  resolveSimulationExitCode,
+} from '../exit-codes.js';
 
 function formatBigIntSafe(value: unknown): string {
   return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
@@ -79,6 +87,7 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
   )
   .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
   .option('--rpc-url <url>', 'Custom Soroban RPC endpoint URL')
+  .option('--allow-http', 'Allow http://localhost endpoints for local development')
   .option(
     '-s, --source <address>',
     'Source account address used for simulation',
@@ -90,7 +99,13 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
       contractId: string,
       method: string,
       args: string[],
-      options: { network: string; rpcUrl?: string; source: string; json?: boolean },
+      options: {
+        network: string;
+        rpcUrl?: string;
+        allowHttp?: boolean;
+        source: string;
+        json?: boolean;
+      },
       command: Command,
     ) => {
       try {
@@ -101,7 +116,7 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
           } else {
             console.error(message);
           }
-          process.exitCode = 1;
+          handleCommandError(new CliError(message, ExitCode.VALIDATION_ERROR));
           return;
         }
 
@@ -112,10 +127,24 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
           : savedConfig.network || options.network || 'testnet';
         const netConfig = resolveNetwork(targetNetwork);
         const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+        validateEndpointUrl(rpcUrl, { allowHttpLocalhost: options.allowHttp === true });
 
-        const server = new rpc.Server(rpcUrl);
+        const server = new rpc.Server(rpcUrl, {
+          allowHttp: options.allowHttp === true && rpcUrl.startsWith('http://'),
+        });
         const contract = new Contract(contractId);
-        const scValArgs = args.map((argStr) => parseCliScValArg(argStr));
+        let scValArgs: xdr.ScVal[];
+        try {
+          scValArgs = args.map((argStr) => parseCliScValArg(argStr));
+        } catch (error) {
+          throw new CliError(
+            `Invalid argument: ${errorMessage(error)}`,
+            ExitCode.VALIDATION_ERROR,
+            {
+              cause: error,
+            },
+          );
+        }
 
         if (!options.json) {
           console.log(`Simulating ${method} on contract ${contractId} (${netConfig.name})...`);
@@ -141,7 +170,9 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
             console.error('❌ Simulation Error:', simResult.error);
             printErrorHints(simResult.error);
           }
-          process.exitCode = 1;
+          handleCommandError(
+            new CliError(simResult.error, resolveSimulationExitCode(simResult.error)),
+          );
           return;
         }
 
@@ -163,7 +194,7 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
             );
             printErrorHints('RESTORE_REQUIRED');
           }
-          process.exitCode = 1;
+          handleCommandError(new CliError('RESTORE_REQUIRED', ExitCode.RESTORE_REQUIRED));
           return;
         }
 
@@ -197,17 +228,17 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
             console.error(`❌ ${message}`);
             printErrorHints(message);
           }
-          process.exitCode = 1;
+          handleCommandError(new CliError(message, ExitCode.SIMULATION_ERROR));
         }
       } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = errorMessage(error);
         if (options.json) {
           console.error(JSON.stringify({ error: message, hint: getErrorHints(error) }));
         } else {
           console.error('❌ Error:', message);
           printErrorHints(error);
         }
-        process.exitCode = 1;
+        handleCommandError(error);
       }
     },
   );

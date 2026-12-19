@@ -4,6 +4,8 @@ import Table from 'cli-table3';
 import { readConfig } from './config.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
+import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 
 function truncateIssuer(issuer: string): string {
   if (issuer.length <= 12) return issuer;
@@ -14,9 +16,15 @@ export const balanceCommand = new Command('balance')
   .description('Check account balances and trustlines')
   .argument('<publicKey>', 'Public key of the account')
   .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--horizon-url <url>', 'Custom Horizon endpoint URL')
+  .option('--allow-http', 'Allow http://localhost endpoints for local development')
   .option('--json', 'Output result as JSON, with error hints under a hint field')
   .action(
-    async (publicKey: string, options: { network: string; json?: boolean }, command: Command) => {
+    async (
+      publicKey: string,
+      options: { network: string; horizonUrl?: string; allowHttp?: boolean; json?: boolean },
+      command: Command,
+    ) => {
       try {
         if (!StrKey.isValidEd25519PublicKey(publicKey)) {
           const message = `Invalid Stellar public key: "${publicKey}"`;
@@ -25,17 +33,22 @@ export const balanceCommand = new Command('balance')
           } else {
             console.error(message);
           }
-          process.exitCode = 1;
+          handleCommandError(new CliError(message, ExitCode.VALIDATION_ERROR));
           return;
         }
 
+        const savedConfig = readConfig();
         const isCliOption = command.getOptionValueSource('network') === 'cli';
         const targetNetwork = isCliOption
           ? options.network
-          : readConfig().network || options.network || 'testnet';
+          : savedConfig.network || options.network || 'testnet';
         const netConfig = resolveNetwork(targetNetwork);
+        const horizonUrl = options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl;
+        validateEndpointUrl(horizonUrl, { allowHttpLocalhost: options.allowHttp === true });
 
-        const server = new Horizon.Server(netConfig.horizonUrl);
+        const server = new Horizon.Server(horizonUrl, {
+          allowHttp: options.allowHttp === true && horizonUrl.startsWith('http://'),
+        });
 
         if (!options.json) {
           console.log(`Querying ${netConfig.name} for account: ${publicKey}\n`);
@@ -83,14 +96,14 @@ export const balanceCommand = new Command('balance')
 
         console.log(table.toString());
       } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = errorMessage(error);
         if (options.json) {
           console.error(JSON.stringify({ error: message, hint: getErrorHints(error) }));
         } else {
           console.error('Error fetching balance:', message);
           printErrorHints(error);
         }
-        process.exitCode = 1;
+        handleCommandError(error);
       }
     },
   );

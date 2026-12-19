@@ -2,6 +2,13 @@ import { Command } from 'commander';
 import { Keypair } from '@stellar/stellar-sdk';
 import { resolveNetwork } from '../network.js';
 import { withSpinner } from '../ui/spinner.js';
+import {
+  CliError,
+  ExitCode,
+  errorMessage,
+  exitCodeForHttpStatus,
+  handleCommandError,
+} from '../exit-codes.js';
 
 export const accountCommand = new Command('account').description('Manage Stellar accounts');
 
@@ -40,10 +47,9 @@ accountCommand
     try {
       const netConfig = resolveNetwork(options.network);
       if (!netConfig.friendbotUrl) {
-        console.error(
-          `Friendbot funding is not available on "${netConfig.name}". Use testnet or futurenet.`,
-        );
-        process.exitCode = 1;
+        const message = `Friendbot funding is not available on "${netConfig.name}". Use testnet or futurenet.`;
+        console.error(message);
+        handleCommandError(new CliError(message, ExitCode.VALIDATION_ERROR));
         return;
       }
 
@@ -82,11 +88,12 @@ accountCommand
           // Keep raw text if response is not JSON (e.g. HTML 502/503)
         }
         console.error('FAILED! Friendbot responded with an error:', detail);
-        process.exitCode = 1;
+        handleCommandError(
+          new CliError(`Friendbot error: ${detail}`, exitCodeForHttpStatus(response.status)),
+        );
       }
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error('Error creating account:', message);
-      process.exitCode = 1;
+      console.error('Error creating account:', errorMessage(error));
+      handleCommandError(error);
     }
   });
