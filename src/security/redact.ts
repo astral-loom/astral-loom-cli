@@ -24,6 +24,18 @@ export function redactSecrets(text: string): string {
     .replace(BEARER_TOKEN, `Bearer ${REDACTED_SECRET}`);
 }
 
+/**
+ * Object keys whose values are always redacted before logging, however
+ * harmless they look: a network passphrase is a public identifier, but
+ * treating anything passphrase-shaped as sensitive keeps clear-text
+ * logging scanners (and future private-network passphrases) safe.
+ */
+const SENSITIVE_KEYS = new Set(['networkpassphrase', 'network_passphrase', 'passphrase']);
+
+function isSensitiveKey(key: string): boolean {
+  return SENSITIVE_KEYS.has(key.toLowerCase());
+}
+
 function sanitizeValue(value: unknown, seen: Map<object, unknown>): unknown {
   if (typeof value === 'string') return redactSecrets(value);
   if (value === null || typeof value !== 'object') return value;
@@ -39,7 +51,9 @@ function sanitizeValue(value: unknown, seen: Map<object, unknown>): unknown {
     if ('cause' in value) safe.cause = sanitizeValue(value.cause, seen);
     for (const key of Object.keys(value)) {
       if (key === 'name' || key === 'message' || key === 'stack' || key === 'cause') continue;
-      safe[key] = sanitizeValue((value as unknown as Record<string, unknown>)[key], seen);
+      safe[key] = isSensitiveKey(key)
+        ? REDACTED_SECRET
+        : sanitizeValue((value as unknown as Record<string, unknown>)[key], seen);
     }
     return safe;
   }
@@ -54,7 +68,7 @@ function sanitizeValue(value: unknown, seen: Map<object, unknown>): unknown {
   const copy: Record<string, unknown> = {};
   seen.set(value, copy);
   for (const [key, entry] of Object.entries(value)) {
-    copy[key] = sanitizeValue(entry, seen);
+    copy[key] = isSensitiveKey(key) ? REDACTED_SECRET : sanitizeValue(entry, seen);
   }
   return copy;
 }

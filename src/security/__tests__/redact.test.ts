@@ -81,6 +81,27 @@ describe('sanitizeError', () => {
     expect(safe.meta).toEqual({ nested: [REDACTED_SECRET, 7] });
   });
 
+  it('redacts passphrase-shaped keys at any depth', () => {
+    expect(
+      sanitizeError({
+        networkPassphrase: 'Test SDF Network ; September 2015',
+        nested: { network_passphrase: 'x', passphrase: 'y', network: 'testnet' },
+      }),
+    ).toEqual({
+      networkPassphrase: REDACTED_SECRET,
+      nested: {
+        network_passphrase: REDACTED_SECRET,
+        passphrase: REDACTED_SECRET,
+        network: 'testnet',
+      },
+    });
+    const error = new Error('boom') as Error & Record<string, unknown>;
+    error.networkPassphrase = 'Test SDF Network ; September 2015';
+    expect((sanitizeError(error) as Record<string, unknown>).networkPassphrase).toBe(
+      REDACTED_SECRET,
+    );
+  });
+
   it('handles primitives, arrays, plain objects, and circular references', () => {
     const secret = Keypair.random().secret();
     expect(sanitizeError(secret)).toBe(REDACTED_SECRET);

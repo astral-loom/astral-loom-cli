@@ -31,6 +31,7 @@
 | `loom local status [--json]` | Detect a local Stellar Quickstart Docker node (`http://localhost:8000`) and its Soroban RPC endpoints. |
 | `loom local config [--json]` | Detect the local node and save its `local` profile (`local.horizonUrl`, `local.rpcUrl`, `local.networkPassphrase`) to `~/.loomrc.json`. |
 | `loom local fund <publicKey> [--json]` | Fund an account through the local Quickstart Friendbot endpoint. |
+| `loom airgap <export\|inspect\|sign\|import>` | Air-gapped offline signing: export an unsigned envelope as a versioned, SHA-256-checksummed JSON bundle, inspect/sign it offline (zero network calls, summary regenerated from the XDR, multi-signer round-trips), then import to print the ready signed XDR or `--submit` it. |
 | `loom config <set\|get\|unset\|list>` | Persist defaults (`network`, `rpcUrl`) in `~/.loomrc.json` (`0600` permissions). |
 
 All CLI error paths redact Stellar secret seeds, 12/24-word mnemonics, and bearer tokens before writing to stderr or JSON error output.
