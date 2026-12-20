@@ -23,6 +23,7 @@ describe('CLI entry point', () => {
       'config',
       'contract',
       'local',
+      'airgap',
     ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');

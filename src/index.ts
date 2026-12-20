@@ -8,6 +8,7 @@ import { sorobanInvokeCommand } from './commands/soroban-invoke.js';
 import { configCommand } from './commands/config.js';
 import { contractCommand } from './commands/contract-trace.js';
 import { localCommand } from './commands/local.js';
+import { airgapCommand } from './commands/airgap.js';
 
 export function createProgram(): Command {
   const program = new Command();
@@ -25,6 +26,7 @@ export function createProgram(): Command {
   program.addCommand(configCommand);
   program.addCommand(contractCommand);
   program.addCommand(localCommand);
+  program.addCommand(airgapCommand);
 
   return program;
 }
