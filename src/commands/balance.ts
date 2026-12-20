@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { Horizon, StrKey } from '@stellar/stellar-sdk';
 import Table from 'cli-table3';
 import { readConfig } from './config.js';
+import { loadResolvedConfig } from '../config/loader.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
@@ -32,12 +33,18 @@ export const balanceCommand = new Command('balance')
         }
 
         const isCliOption = command.getOptionValueSource('network') === 'cli';
-        const targetNetwork = isCliOption
-          ? options.network
-          : readConfig().network || options.network || 'testnet';
+        const resolved = loadResolvedConfig({
+          cli: { network: isCliOption ? options.network : undefined },
+          globalConfig: readConfig(),
+        });
+        const targetNetwork = resolved.values.network || options.network || 'testnet';
         const netConfig = resolveNetwork(targetNetwork);
+        const horizonUrl =
+          resolved.sources.horizonUrl?.source !== 'default'
+            ? resolved.values.horizonUrl
+            : netConfig.horizonUrl;
 
-        const server = new Horizon.Server(netConfig.horizonUrl);
+        const server = new Horizon.Server(horizonUrl);
 
         if (!options.json) {
           console.log(`Querying ${netConfig.name} for account: ${publicKey}\n`);

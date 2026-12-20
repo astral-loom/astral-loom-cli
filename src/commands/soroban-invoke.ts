@@ -11,6 +11,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
+import { loadResolvedConfig } from '../config/loader.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
@@ -109,11 +110,17 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
 
         const savedConfig = readConfig();
         const isCliNetwork = command.getOptionValueSource('network') === 'cli';
-        const targetNetwork = isCliNetwork
-          ? options.network
-          : savedConfig.network || options.network || 'testnet';
+        const resolved = loadResolvedConfig({
+          cli: {
+            network: isCliNetwork ? options.network : undefined,
+            rpcUrl: options.rpcUrl,
+          },
+          globalConfig: savedConfig,
+        });
+        const targetNetwork = resolved.values.network || options.network || 'testnet';
         const netConfig = resolveNetwork(targetNetwork);
-        const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+        const rpcUrl =
+          resolved.sources.rpcUrl?.source !== 'default' ? resolved.values.rpcUrl : netConfig.rpcUrl;
 
         const server = new rpc.Server(rpcUrl);
         const contract = new Contract(contractId);

@@ -4,6 +4,7 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { VALID_NETWORK_NAMES } from '../network.js';
 import { errorSafe } from '../utils/logger.js';
+import { loadResolvedConfig } from '../config/loader.js';
 
 export const CONFIG_PATH = join(homedir(), '.loomrc.json');
 
@@ -76,13 +77,51 @@ configCommand
 configCommand
   .command('list')
   .description('List all configuration values')
-  .action(() => {
+  .option(
+    '--sources',
+    'Show the resolved source layer (cli, env, project, global, default) for each key',
+  )
+  .option('--json', 'Output configuration values as JSON')
+  .action((options: { sources?: boolean; json?: boolean }) => {
+    if (options.sources) {
+      const resolved = loadResolvedConfig();
+      if (options.json) {
+        console.log(JSON.stringify(resolved, null, 2));
+        return;
+      }
+      for (const entry of Object.values(resolved.sources)) {
+        const location = entry.filePath ? ` (${entry.filePath})` : '';
+        console.log(`${entry.key} = ${entry.value} [${entry.source}${location}]`);
+      }
+      return;
+    }
+
     const config = readConfig();
+    if (options.json) {
+      console.log(JSON.stringify(config, null, 2));
+      return;
+    }
     if (Object.keys(config).length === 0) {
       console.log('No configuration values set.');
     } else {
       for (const [k, v] of Object.entries(config)) {
         console.log(`${k} = ${v}`);
       }
+    }
+  });
+
+configCommand
+  .command('where')
+  .description('Show effective configuration values and their originating layer')
+  .option('--json', 'Output resolved config sources as JSON')
+  .action((options: { json?: boolean }) => {
+    const resolved = loadResolvedConfig();
+    if (options.json) {
+      console.log(JSON.stringify(resolved, null, 2));
+      return;
+    }
+    for (const entry of Object.values(resolved.sources)) {
+      const location = entry.filePath ? ` (${entry.filePath})` : '';
+      console.log(`${entry.key} = ${entry.value} [${entry.source}${location}]`);
     }
   });
