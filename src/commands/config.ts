@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 import { VALID_NETWORK_NAMES } from '../network.js';
+import { errorSafe } from '../utils/logger.js';
 
 export const CONFIG_PATH = join(homedir(), '.loomrc.json');
 
@@ -36,7 +37,7 @@ configCommand
   .description('Set a configuration value (e.g., config set network testnet)')
   .action((key: string, value: string) => {
     if (key === 'network' && !(VALID_NETWORK_NAMES as string[]).includes(value)) {
-      console.error(`Invalid network "${value}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`);
+      errorSafe(`Invalid network "${value}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`);
       process.exitCode = 1;
       return;
     }

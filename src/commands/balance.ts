@@ -4,6 +4,8 @@ import Table from 'cli-table3';
 import { readConfig } from './config.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
+import { redactSecrets, sanitizeError } from '../security/redact.js';
+import { errorSafe } from '../utils/logger.js';
 
 function truncateIssuer(issuer: string): string {
   if (issuer.length <= 12) return issuer;
@@ -19,11 +21,11 @@ export const balanceCommand = new Command('balance')
     async (publicKey: string, options: { network: string; json?: boolean }, command: Command) => {
       try {
         if (!StrKey.isValidEd25519PublicKey(publicKey)) {
-          const message = `Invalid Stellar public key: "${publicKey}"`;
+          const message = redactSecrets(`Invalid Stellar public key: "${publicKey}"`);
           if (options.json) {
-            console.error(JSON.stringify({ error: message, hint: [] }));
+            errorSafe(JSON.stringify({ error: message, hint: [] }));
           } else {
-            console.error(message);
+            errorSafe(message);
           }
           process.exitCode = 1;
           return;
@@ -83,11 +85,11 @@ export const balanceCommand = new Command('balance')
 
         console.log(table.toString());
       } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = redactSecrets(error instanceof Error ? error.message : String(error));
         if (options.json) {
-          console.error(JSON.stringify({ error: message, hint: getErrorHints(error) }));
+          errorSafe(JSON.stringify(sanitizeError({ error: message, hint: getErrorHints(error) })));
         } else {
-          console.error('Error fetching balance:', message);
+          errorSafe('Error fetching balance:', message);
           printErrorHints(error);
         }
         process.exitCode = 1;

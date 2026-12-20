@@ -11,6 +11,8 @@ import {
 import { readConfig } from './config.js';
 import { parseCliScValArg } from './soroban-invoke.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import { redactSecrets } from '../security/redact.js';
+import { errorSafe } from '../utils/logger.js';
 
 export interface TraceEventNode {
   kind: 'event' | 'error';
@@ -48,18 +50,20 @@ export interface TraceResult {
  * JSON serializer that safely converts BigInt and Buffer/Uint8Array values.
  */
 export function formatJsonSafe(value: unknown, indent = 2): string {
-  return JSON.stringify(
-    value,
-    (_key, val: unknown) => {
-      if (typeof val === 'bigint') {
-        return val.toString();
-      }
-      if (val instanceof Uint8Array || Buffer.isBuffer(val)) {
-        return Buffer.from(val).toString('hex');
-      }
-      return val;
-    },
-    indent,
+  return redactSecrets(
+    JSON.stringify(
+      value,
+      (_key, val: unknown) => {
+        if (typeof val === 'bigint') {
+          return val.toString();
+        }
+        if (val instanceof Uint8Array || Buffer.isBuffer(val)) {
+          return Buffer.from(val).toString('hex');
+        }
+        return val;
+      },
+      indent,
+    ),
   );
 }
 
@@ -415,7 +419,7 @@ contractCommand
             source: 'simulation',
             network: netConfig.name,
             status: isError ? 'error' : 'success',
-            error: isError ? simResult.error : undefined,
+            error: isError ? redactSecrets(simResult.error) : undefined,
             frames,
             rootEvents,
           };
@@ -431,8 +435,8 @@ contractCommand
           process.exitCode = 1;
         }
       } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error('❌ Error:', message);
+        const message = redactSecrets(error instanceof Error ? error.message : String(error));
+        errorSafe('❌ Error:', message);
         process.exitCode = 1;
       }
     },
