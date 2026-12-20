@@ -13,7 +13,8 @@ import {
 import { readConfig } from './config.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
-import { addPrintXdrOption } from '../utils/dry-run.js';
+import { redactSecrets, sanitizeError } from '../security/redact.js';
+import { errorSafe } from '../utils/logger.js';
 
 function formatBigIntSafe(value: unknown): string {
   return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
@@ -70,44 +71,40 @@ export function parseCliScValArg(argStr: string): xdr.ScVal {
   }
 }
 
-export const sorobanInvokeCommand = addPrintXdrOption(
-  new Command('soroban-invoke')
-    .description('Simulate a Soroban smart contract invocation')
-    .argument('<contractId>', 'Contract ID (C...)')
-    .argument('<method>', 'Method name')
-    .argument(
-      '[args...]',
-      'Arguments (JSON values or typed prefixes like address:G..., u32:1, i128:100)',
-    )
-    .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
-    .option('--rpc-url <url>', 'Custom Soroban RPC endpoint URL')
-    .option(
-      '-s, --source <address>',
-      'Source account address used for simulation',
-      SIMULATION_SOURCE_ACCOUNT,
-    )
-    .option('--json', 'Output result as JSON, with error hints under a hint field'),
-).action(
-  async (
-    contractId: string,
-    method: string,
-    args: string[],
-    options: {
-      network: string;
-      rpcUrl?: string;
-      source: string;
-      json?: boolean;
-      printXdr?: boolean;
-    },
-    command: Command,
-  ) => {
-    try {
-      if (!StrKey.isValidContract(contractId)) {
-        const message = `❌ Invalid Soroban contract ID: "${contractId}"`;
-        if (options.json) {
-          console.error(JSON.stringify({ error: message, hint: [] }));
-        } else {
-          console.error(message);
+export const sorobanInvokeCommand = new Command('soroban-invoke')
+  .description('Simulate a Soroban smart contract invocation')
+  .argument('<contractId>', 'Contract ID (C...)')
+  .argument('<method>', 'Method name')
+  .argument(
+    '[args...]',
+    'Arguments (JSON values or typed prefixes like address:G..., u32:1, i128:100)',
+  )
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--rpc-url <url>', 'Custom Soroban RPC endpoint URL')
+  .option(
+    '-s, --source <address>',
+    'Source account address used for simulation',
+    SIMULATION_SOURCE_ACCOUNT,
+  )
+  .option('--json', 'Output result as JSON, with error hints under a hint field')
+  .action(
+    async (
+      contractId: string,
+      method: string,
+      args: string[],
+      options: { network: string; rpcUrl?: string; source: string; json?: boolean },
+      command: Command,
+    ) => {
+      try {
+        if (!StrKey.isValidContract(contractId)) {
+          const message = redactSecrets(`❌ Invalid Soroban contract ID: "${contractId}"`);
+          if (options.json) {
+            errorSafe(JSON.stringify({ error: message, hint: [] }));
+          } else {
+            errorSafe(message);
+          }
+          process.exitCode = 1;
+          return;
         }
         process.exitCode = 1;
         return;
@@ -156,7 +153,21 @@ export const sorobanInvokeCommand = addPrintXdrOption(
         console.log(`Simulating ${method} on contract ${contractId} (${netConfig.name})...`);
       }
 
-      const simResult = await server.simulateTransaction(tx);
+        if (rpc.Api.isSimulationError(simResult)) {
+          const simError = redactSecrets(simResult.error);
+          if (options.json) {
+            errorSafe(
+              JSON.stringify(
+                sanitizeError({ error: simError, hint: getErrorHints(simResult.error) }),
+              ),
+            );
+          } else {
+            errorSafe('❌ Simulation Error:', simError);
+            printErrorHints(simResult.error);
+          }
+          process.exitCode = 1;
+          return;
+        }
 
       if (rpc.Api.isSimulationError(simResult)) {
         if (options.json) {
@@ -181,47 +192,22 @@ export const sorobanInvokeCommand = addPrintXdrOption(
             }),
           );
         } else {
-          console.error('⚠️  Simulation requires state restoration before invocation.');
-          console.error(
-            'Restore Min Resource Fee:',
-            simResult.restorePreamble.minResourceFee,
-            'stroops',
-          );
-          printErrorHints('RESTORE_REQUIRED');
+          const message = 'Simulation failed or incomplete';
+          if (options.json) {
+            errorSafe(JSON.stringify({ error: message, hint: getErrorHints(message) }));
+          } else {
+            errorSafe(`❌ ${message}`);
+            printErrorHints(message);
+          }
+          process.exitCode = 1;
         }
-        process.exitCode = 1;
-        return;
-      }
-
-      if (rpc.Api.isSimulationSuccess(simResult)) {
-        const decoded = simResult.result?.retval ? scValToNative(simResult.result.retval) : null;
+      } catch (error: unknown) {
+        const message = redactSecrets(error instanceof Error ? error.message : String(error));
         if (options.json) {
-          console.log(
-            JSON.stringify(
-              {
-                contractId,
-                method,
-                network: netConfig.name,
-                minResourceFee: simResult.minResourceFee,
-                returnValue: decoded,
-              },
-              (_key, val) => (typeof val === 'bigint' ? val.toString() : val),
-            ),
-          );
-          return;
-        }
-        console.log('✅ Simulation Success!');
-        console.log('Min Resource Fee:', `${simResult.minResourceFee} stroops`);
-        if (simResult.result?.retval) {
-          console.log('Return Value:', formatBigIntSafe(decoded));
-        }
-      } else {
-        const message = 'Simulation failed or incomplete';
-        if (options.json) {
-          console.error(JSON.stringify({ error: message, hint: getErrorHints(message) }));
+          errorSafe(JSON.stringify(sanitizeError({ error: message, hint: getErrorHints(error) })));
         } else {
-          console.error(`❌ ${message}`);
-          printErrorHints(message);
+          errorSafe('❌ Error:', message);
+          printErrorHints(error);
         }
         process.exitCode = 1;
       }

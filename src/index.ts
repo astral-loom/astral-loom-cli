@@ -7,6 +7,8 @@ import { submitCommand } from './commands/submit.js';
 import { sorobanInvokeCommand } from './commands/soroban-invoke.js';
 import { configCommand } from './commands/config.js';
 import { contractCommand } from './commands/contract-trace.js';
+import { contractFootprintCommand } from './commands/contract-footprint.js';
+import { localCommand } from './commands/local.js';
 
 export function createProgram(): Command {
   const program = new Command();
@@ -22,7 +24,11 @@ export function createProgram(): Command {
   program.addCommand(submitCommand);
   program.addCommand(sorobanInvokeCommand);
   program.addCommand(configCommand);
+  if (!contractCommand.commands.some((c) => c.name() === contractFootprintCommand.name())) {
+    contractCommand.addCommand(contractFootprintCommand);
+  }
   program.addCommand(contractCommand);
+  program.addCommand(localCommand);
 
   return program;
 }
