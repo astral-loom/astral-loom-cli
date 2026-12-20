@@ -2,13 +2,8 @@ import { Command } from 'commander';
 import { Keypair } from '@stellar/stellar-sdk';
 import { resolveNetwork } from '../network.js';
 import { withSpinner } from '../ui/spinner.js';
-import {
-  CliError,
-  ExitCode,
-  errorMessage,
-  exitCodeForHttpStatus,
-  handleCommandError,
-} from '../exit-codes.js';
+import { redactSecrets } from '../security/redact.js';
+import { errorSafe } from '../utils/logger.js';
 
 export const accountCommand = new Command('account').description('Manage Stellar accounts');
 
@@ -87,13 +82,12 @@ accountCommand
         } catch {
           // Keep raw text if response is not JSON (e.g. HTML 502/503)
         }
-        console.error('FAILED! Friendbot responded with an error:', detail);
-        handleCommandError(
-          new CliError(`Friendbot error: ${detail}`, exitCodeForHttpStatus(response.status)),
-        );
+        errorSafe('FAILED! Friendbot responded with an error:', redactSecrets(detail));
+        process.exitCode = 1;
       }
     } catch (error: unknown) {
-      console.error('Error creating account:', errorMessage(error));
-      handleCommandError(error);
+      const message = redactSecrets(error instanceof Error ? error.message : String(error));
+      errorSafe('Error creating account:', message);
+      process.exitCode = 1;
     }
   });

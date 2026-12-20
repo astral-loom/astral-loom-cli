@@ -3,8 +3,7 @@ import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 import { VALID_NETWORK_NAMES } from '../network.js';
-import { validateEndpointUrl } from '../security/url-guard.js';
-import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
+import { errorSafe } from '../utils/logger.js';
 
 export const CONFIG_PATH = join(homedir(), '.loomrc.json');
 
@@ -38,25 +37,11 @@ export const configCommand = new Command('config').description('Manage loom CLI 
 configCommand
   .command('set <key> <value>')
   .description('Set a configuration value (e.g., config set network testnet)')
-  .option('--allow-http', 'Allow http://localhost endpoints for local development')
-  .action((key: string, value: string, options: { allowHttp?: boolean }) => {
-    try {
-      if (key === 'network' && !(VALID_NETWORK_NAMES as string[]).includes(value)) {
-        const message = `Invalid network "${value}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`;
-        console.error(message);
-        handleCommandError(new CliError(message, ExitCode.VALIDATION_ERROR));
-        return;
-      }
-      if (ENDPOINT_CONFIG_KEYS.has(key)) {
-        validateEndpointUrl(value, { allowHttpLocalhost: options.allowHttp === true });
-      }
-      const config = readConfig();
-      config[key] = value;
-      writeConfig(config);
-      console.log(`Set ${key} = ${value}`);
-    } catch (error: unknown) {
-      console.error('Invalid configuration:', errorMessage(error));
-      handleCommandError(error);
+  .action((key: string, value: string) => {
+    if (key === 'network' && !(VALID_NETWORK_NAMES as string[]).includes(value)) {
+      errorSafe(`Invalid network "${value}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`);
+      process.exitCode = 1;
+      return;
     }
   });
 

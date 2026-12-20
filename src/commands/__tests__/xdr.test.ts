@@ -1,5 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createSignedTransactionEnvelopeXdr } from '../../testing/fixtures.js';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import {
+  Account,
+  Asset,
+  Keypair,
+  Networks,
+  Operation,
+  TransactionBuilder,
+} from '@stellar/stellar-sdk';
 import { xdrCommand } from '../xdr.js';
 
 describe('xdr decode command', () => {
@@ -46,5 +57,90 @@ describe('xdr decode command', () => {
       expect.any(String),
     );
     expect(process.exitCode).toBe(2);
+  });
+
+  it('reads XDR from files and stdin while preserving positional support', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'loom-xdr-'));
+    try {
+      const validXdr = makeValidXdr();
+      const path = join(directory, 'tx.xdr');
+      await writeFile(path, `  ${validXdr}\n`);
+
+      await xdrCommand.parseAsync(['node', 'xdr', 'decode', '--file', path]);
+      expect(() => JSON.parse(String(logSpy.mock.calls[0][0]))).not.toThrow();
+
+      logSpy.mockClear();
+      await xdrCommand.parseAsync(['node', 'xdr', 'decode', '--xdr-file', path]);
+      expect(() => JSON.parse(String(logSpy.mock.calls[0][0]))).not.toThrow();
+
+      logSpy.mockClear();
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(
+        Readable.from([validXdr]) as unknown as typeof process.stdin,
+      );
+      await xdrCommand.parseAsync(['node', 'xdr', 'decode', '-']);
+      expect(() => JSON.parse(String(logSpy.mock.calls[0][0]))).not.toThrow();
+
+      logSpy.mockClear();
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(
+        Readable.from([validXdr]) as unknown as typeof process.stdin,
+      );
+      await xdrCommand.parseAsync(['node', 'xdr', 'decode', '--stdin']);
+      expect(() => JSON.parse(String(logSpy.mock.calls[0][0]))).not.toThrow();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('reports missing, conflicting, empty, and unreadable input with exitCode 1', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'loom-xdr-'));
+    try {
+      const path = join(directory, 'tx.xdr');
+      await writeFile(path, makeValidXdr());
+
+      await xdrCommand.parseAsync(['node', 'xdr', 'decode']);
+      expect(errorSpy).toHaveBeenCalledWith(
+        '❌ Input error:',
+        expect.stringContaining('No input provided'),
+      );
+      expect(process.exitCode).toBe(1);
+
+      process.exitCode = undefined;
+      errorSpy.mockClear();
+      await xdrCommand.parseAsync(['node', 'xdr', 'decode', '--file', path, '--xdr-file', path]);
+      expect(errorSpy).toHaveBeenCalledWith(
+        '❌ Input error:',
+        'Provide only one of --file or --xdr-file.',
+      );
+      expect(process.exitCode).toBe(1);
+
+      process.exitCode = undefined;
+      errorSpy.mockClear();
+      await xdrCommand.parseAsync([
+        'node',
+        'xdr',
+        'decode',
+        '--file',
+        join(directory, 'missing.xdr'),
+      ]);
+      expect(errorSpy).toHaveBeenCalledWith(
+        '❌ Input error:',
+        expect.stringContaining('Unable to read input file'),
+      );
+      expect(process.exitCode).toBe(1);
+
+      process.exitCode = undefined;
+      errorSpy.mockClear();
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(
+        Readable.from([]) as unknown as typeof process.stdin,
+      );
+      await xdrCommand.parseAsync(['node', 'xdr', 'decode', '-']);
+      expect(errorSpy).toHaveBeenCalledWith(
+        '❌ Input error:',
+        expect.stringContaining('Input is empty'),
+      );
+      expect(process.exitCode).toBe(1);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 });
