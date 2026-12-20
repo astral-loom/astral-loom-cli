@@ -6,6 +6,7 @@ import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
+import { resolveAddressOrAlias } from '../config/aliases.js';
 
 function truncateIssuer(issuer: string): string {
   if (issuer.length <= 12) return issuer;
@@ -18,8 +19,18 @@ export const balanceCommand = new Command('balance')
   .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
   .option('--json', 'Output result as JSON, with error hints under a hint field')
   .action(
-    async (publicKey: string, options: { network: string; json?: boolean }, command: Command) => {
+    async (
+      publicKeyArg: string,
+      options: { network: string; json?: boolean },
+      command: Command,
+    ) => {
       try {
+        const isCliOption = command.getOptionValueSource('network') === 'cli';
+        const targetNetwork = isCliOption
+          ? options.network
+          : readConfig().network || options.network || 'testnet';
+        const publicKey = resolveAddressOrAlias(publicKeyArg, targetNetwork);
+
         if (!StrKey.isValidEd25519PublicKey(publicKey)) {
           const message = redactSecrets(`Invalid Stellar public key: "${publicKey}"`);
           if (options.json) {
@@ -31,10 +42,6 @@ export const balanceCommand = new Command('balance')
           return;
         }
 
-        const isCliOption = command.getOptionValueSource('network') === 'cli';
-        const targetNetwork = isCliOption
-          ? options.network
-          : readConfig().network || options.network || 'testnet';
         const netConfig = resolveNetwork(targetNetwork);
 
         const server = new Horizon.Server(netConfig.horizonUrl);

@@ -15,6 +15,7 @@ import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
+import { resolveAddressOrAlias } from '../config/aliases.js';
 
 function formatBigIntSafe(value: unknown): string {
   return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
@@ -89,13 +90,20 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
   .option('--json', 'Output result as JSON, with error hints under a hint field')
   .action(
     async (
-      contractId: string,
+      contractIdArg: string,
       method: string,
       args: string[],
       options: { network: string; rpcUrl?: string; source: string; json?: boolean },
       command: Command,
     ) => {
       try {
+        const savedConfig = readConfig();
+        const isCliNetwork = command.getOptionValueSource('network') === 'cli';
+        const targetNetwork = isCliNetwork
+          ? options.network
+          : savedConfig.network || options.network || 'testnet';
+        const contractId = resolveAddressOrAlias(contractIdArg, targetNetwork);
+
         if (!StrKey.isValidContract(contractId)) {
           const message = redactSecrets(`❌ Invalid Soroban contract ID: "${contractId}"`);
           if (options.json) {
@@ -107,13 +115,10 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
           return;
         }
 
-        const savedConfig = readConfig();
-        const isCliNetwork = command.getOptionValueSource('network') === 'cli';
-        const targetNetwork = isCliNetwork
-          ? options.network
-          : savedConfig.network || options.network || 'testnet';
         const netConfig = resolveNetwork(targetNetwork);
         const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+        const resolvedSource = resolveAddressOrAlias(options.source, targetNetwork);
+        options.source = resolvedSource;
 
         const server = new rpc.Server(rpcUrl);
         const contract = new Contract(contractId);
