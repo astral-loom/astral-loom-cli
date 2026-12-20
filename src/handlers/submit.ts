@@ -1,20 +1,66 @@
 import type { Command } from 'commander';
 import { Horizon, TransactionBuilder } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
+import type { SubmitOptions } from '../commands/submit.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
+import { InputError, readTextInput } from '../io/input.js';
+import { confirmMainnetAction, isMainnetPassphrase } from '../security/mainnet-guard.js';
+import { redactSecrets, sanitizeError } from '../security/redact.js';
+import { errorSafe } from '../utils/logger.js';
 
 export async function runSubmit(
-  xdrInput: string,
-  options: { network: string; json?: boolean },
+  xdrArg: string | undefined,
+  options: SubmitOptions,
   command: Command,
 ): Promise<void> {
+  let xdrInput: string;
+  try {
+    if (options.file !== undefined && options.xdrFile !== undefined) {
+      throw new InputError('Provide only one of --file or --xdr-file.');
+    }
+    xdrInput = await readTextInput({
+      positional: xdrArg,
+      filePath: options.file ?? options.xdrFile,
+      stdin: options.stdin,
+    });
+  } catch (error: unknown) {
+    process.exitCode = 1;
+    const message = redactSecrets(error instanceof Error ? error.message : String(error));
+    if (options.json) {
+      errorSafe(JSON.stringify({ error: message, hint: [] }));
+    } else {
+      errorSafe('❌ Input error:', message);
+    }
+    return;
+  }
+
   try {
     const isCliOption = command.getOptionValueSource('network') === 'cli';
     const targetNetwork = isCliOption
       ? options.network
       : readConfig().network || options.network || 'testnet';
     const netConfig = resolveNetwork(targetNetwork);
+
+    if (isMainnetPassphrase(netConfig.networkPassphrase)) {
+      const confirmed = await confirmMainnetAction({
+        action: 'submit a transaction',
+        details: `network ${netConfig.name}`,
+        yes: options.yes,
+        interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+        ...(options.json
+          ? {
+              write: (line: string) => {
+                errorSafe(JSON.stringify({ error: line.trim(), hint: [] }));
+              },
+            }
+          : {}),
+      });
+      if (!confirmed) {
+        process.exitCode = 1;
+        return;
+      }
+    }
 
     const server = new Horizon.Server(netConfig.horizonUrl);
 
@@ -52,16 +98,18 @@ export async function runSubmit(
     const horizonCodes = maybeSdkErr?.response?.data?.extras?.result_codes;
 
     const resultCodes = sdkCodes || horizonCodes || null;
-    const detail = maybeSdkErr?.response?.data?.detail || err.message;
+    const detail = redactSecrets(String(maybeSdkErr?.response?.data?.detail || err.message));
     if (options.json) {
-      console.error(JSON.stringify({ error: detail, resultCodes, hint: getErrorHints(error) }));
+      errorSafe(
+        JSON.stringify(sanitizeError({ error: detail, resultCodes, hint: getErrorHints(error) })),
+      );
       return;
     }
-    console.error('❌ Error submitting transaction:');
+    errorSafe('❌ Error submitting transaction:');
     if (resultCodes) {
-      console.error('Result Codes:', resultCodes);
+      errorSafe('Result Codes:', resultCodes);
     } else {
-      console.error(detail);
+      errorSafe(detail);
     }
     printErrorHints(error);
   }

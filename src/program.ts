@@ -7,6 +7,7 @@ import { sorobanInvokeCommand } from './commands/soroban-invoke.js';
 import { configCommand } from './commands/config.js';
 import { contractCommand } from './commands/contract-trace.js';
 import { replCommand } from './commands/repl.js';
+import { localCommand } from './commands/local.js';
 
 /**
  * Builds the `loom` program synchronously from lightweight command metadata.
@@ -32,6 +33,7 @@ export function createProgram(): Command {
   program.addCommand(configCommand);
   program.addCommand(contractCommand);
   program.addCommand(replCommand);
+  program.addCommand(localCommand);
 
   return program;
 }

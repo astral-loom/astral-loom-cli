@@ -4,6 +4,7 @@ import { checkFilePermissions, writeFileAtomic } from '../io/atomic-write.js';
 import { homeFile } from '../io/paths.js';
 import { readTextFile } from '../io/text.js';
 import { VALID_NETWORK_NAMES } from '../network.js';
+import { errorSafe } from '../utils/logger.js';
 
 export const CONFIG_PATH = homeFile('.loomrc.json');
 
@@ -49,7 +50,7 @@ configCommand
   .description('Set a configuration value (e.g., config set network testnet)')
   .action((key: string, value: string) => {
     if (key === 'network' && !(VALID_NETWORK_NAMES as string[]).includes(value)) {
-      console.error(`Invalid network "${value}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`);
+      errorSafe(`Invalid network "${value}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`);
       process.exitCode = 1;
       return;
     }
