@@ -24,6 +24,7 @@ describe('CLI entry point', () => {
       'contract',
       'local',
       'airgap',
+      'completion',
     ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');
