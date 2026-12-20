@@ -9,6 +9,7 @@ import { configCommand } from './commands/config.js';
 import { contractCommand } from './commands/contract-trace.js';
 import { contractFootprintCommand } from './commands/contract-footprint.js';
 import { localCommand } from './commands/local.js';
+import { airgapCommand } from './commands/airgap.js';
 
 export function createProgram(): Command {
   const program = new Command();
@@ -29,6 +30,7 @@ export function createProgram(): Command {
   }
   program.addCommand(contractCommand);
   program.addCommand(localCommand);
+  program.addCommand(airgapCommand);
 
   return program;
 }
