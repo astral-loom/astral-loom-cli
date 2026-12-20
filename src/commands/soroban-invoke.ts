@@ -15,9 +15,10 @@ import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
+import { serializeBigIntSafe } from '../formatters/index.js';
 
 function formatBigIntSafe(value: unknown): string {
-  return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
+  return serializeBigIntSafe(value, { pretty: true });
 }
 
 /**

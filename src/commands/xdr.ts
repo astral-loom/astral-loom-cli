@@ -3,6 +3,7 @@ import { xdr } from '@stellar/stellar-sdk';
 import { InputError, readTextInput } from '../io/input.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
+import { formatOutput } from '../formatters/index.js';
 
 interface DecodeOptions {
   json?: boolean;
@@ -41,14 +42,7 @@ export const decodeXdrCommand = xdrCommand
 
     try {
       const envelope = xdr.TransactionEnvelope.fromXDR(xdrInput, 'base64');
-      const spacing = options.json ? undefined : 2;
-      logSafe(
-        JSON.stringify(
-          envelope,
-          (_key, value) => (typeof value === 'bigint' ? value.toString() : value),
-          spacing,
-        ),
-      );
+      logSafe(formatOutput(envelope, options.json ? 'compact-json' : 'json'));
     } catch (error: unknown) {
       const message = redactSecrets(error instanceof Error ? error.message : String(error));
       errorSafe('Failed to decode XDR as TransactionEnvelope:', message);
