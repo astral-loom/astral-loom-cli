@@ -117,9 +117,10 @@ loom soroban-invoke C... transfer address:G_FROM... address:G_TO... i128:1000000
 
 ---
 
-## 💡 Examples
+## 💡 Examples & Cookbook
 
-See [examples/usage-walkthrough.md](examples/usage-walkthrough.md) for a step-by-step terminal walkthrough.
+- **Production Cookbook**: See [docs/COOKBOOK.md](docs/COOKBOOK.md) for end-to-end recipes covering GitHub Actions CI smoke tests, `jq` / PowerShell `--json` piping, custom RPC configuration, Soroban typed arguments (`parseCliScValArg`), multi-sig coordination, and exit-code handling.
+- **Usage Walkthrough**: See [examples/usage-walkthrough.md](examples/usage-walkthrough.md) for a step-by-step terminal walkthrough.
 
 ---
 
