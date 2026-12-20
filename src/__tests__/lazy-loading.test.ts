@@ -30,6 +30,9 @@ describe('lazy command loading', () => {
       ['balance', '--help'],
       ['account', 'create', '-h'],
       ['contract', 'trace', '--help'],
+      ['contract', 'footprint-analyze', '--help'],
+      ['airgap', 'export', '--help'],
+      ['airgap', 'sign', '-h'],
     ]) {
       await expect(quiet(createProgram()).parseAsync(['node', 'loom', ...argv])).rejects.toThrow();
     }

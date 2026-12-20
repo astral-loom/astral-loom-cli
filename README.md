@@ -27,7 +27,11 @@
 | `loom xdr decode [xdrString\|-] [--file <path>] [--json]` | Decode a base64 `TransactionEnvelope` XDR string from an argument, `--file`/`--xdr-file`, or stdin (`-`/`--stdin`). |
 | `loom submit [xdrString\|-] [--file <path>] [-n testnet\|mainnet\|futurenet] [--yes] [--json]` | Submit a signed transaction envelope from an argument, file, or stdin. Mainnet submissions require interactive confirmation, `--yes`, or `LOOM_CONFIRM_MAINNET=true`. Horizon result codes come with a smart error hint and concrete next steps. |
 | `loom soroban-invoke <contractId> <method> [args...] [--json]` | Simulate a Soroban contract call with typed arguments (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `minResourceFee`, and decoded return values. Simulation and restore failures come with a smart error hint. |
-| `loom local <status\|config\|fund <publicKey>> [--json]` | Detect a local Stellar Quickstart Docker node (`http://localhost:8000`), save its `local` profile (`local.horizonUrl`, `local.rpcUrl`, `local.networkPassphrase`) to `~/.loomrc.json`, and fund accounts through local Friendbot. |
+| `loom contract footprint-analyze <contractId> <method> [args...] [--json]` or `--xdr <assembledXdr>` | Audit a Soroban invocation footprint from a live simulation or offline XDR (assembled envelope, `SorobanTransactionData`, or `LedgerFootprint`): read-only/read-write ledger-key counts and serialized bytes by type (ContractCode, ContractData instance/persistent/temporary, Account, Trustline), oversized/redundant key flags, and threshold warnings as counts approach resource ceilings (overridable via `--max-read-entries`, `--max-write-entries`, `--max-key-bytes`, `--warn-ratio`). |
+| `loom local status [--json]` | Detect a local Stellar Quickstart Docker node (`http://localhost:8000`) and its Soroban RPC endpoints. |
+| `loom local config [--json]` | Detect the local node and save its `local` profile (`local.horizonUrl`, `local.rpcUrl`, `local.networkPassphrase`) to `~/.loomrc.json`. |
+| `loom local fund <publicKey> [--json]` | Fund an account through the local Quickstart Friendbot endpoint. |
+| `loom airgap <export\|inspect\|sign\|import>` | Air-gapped offline signing: export an unsigned envelope as a versioned, SHA-256-checksummed JSON bundle, inspect/sign it offline (zero network calls, summary regenerated from the XDR, multi-signer round-trips), then import to print the ready signed XDR or `--submit` it. |
 | `loom config <set\|get\|unset\|list>` | Persist defaults (`network`, `rpcUrl`) in `~/.loomrc.json` (`0600` permissions, written atomically). |
 | `loom repl [-n network] [--rpc-url url] [--no-history]` | Interactive session that keeps the network, RPC URL, `@aliases` and `$last` between commands. |
 
@@ -150,9 +154,10 @@ never written. Pass `--no-history` to disable it.
 
 ---
 
-## 💡 Examples
+## 💡 Examples & Cookbook
 
-See [examples/usage-walkthrough.md](examples/usage-walkthrough.md) for a step-by-step terminal walkthrough.
+- **Production Cookbook**: See [docs/COOKBOOK.md](docs/COOKBOOK.md) for end-to-end recipes covering GitHub Actions CI smoke tests, `jq` / PowerShell `--json` piping, custom RPC configuration, Soroban typed arguments (`parseCliScValArg`), multi-sig coordination, and exit-code handling.
+- **Usage Walkthrough**: See [examples/usage-walkthrough.md](examples/usage-walkthrough.md) for a step-by-step terminal walkthrough.
 
 ---
 

@@ -8,6 +8,9 @@ import { configCommand } from './commands/config.js';
 import { contractCommand } from './commands/contract-trace.js';
 import { replCommand } from './commands/repl.js';
 import { localCommand } from './commands/local.js';
+// Added on main after lazy loading (#143); these two still import the SDK when the module loads.
+import { contractFootprintCommand } from './commands/contract-footprint.js';
+import { airgapCommand } from './commands/airgap.js';
 
 /**
  * Builds the `loom` program synchronously from lightweight command metadata.
@@ -31,9 +34,13 @@ export function createProgram(): Command {
   program.addCommand(submitCommand);
   program.addCommand(sorobanInvokeCommand);
   program.addCommand(configCommand);
+  if (!contractCommand.commands.some((c) => c.name() === contractFootprintCommand.name())) {
+    contractCommand.addCommand(contractFootprintCommand);
+  }
   program.addCommand(contractCommand);
   program.addCommand(replCommand);
   program.addCommand(localCommand);
+  program.addCommand(airgapCommand);
 
   return program;
 }
