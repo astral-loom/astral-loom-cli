@@ -1,4 +1,5 @@
-import { Networks } from '@stellar/stellar-sdk';
+import { Horizon, Networks, rpc } from '@stellar/stellar-sdk';
+import { resolveCustomHeaders, type TransportOptions } from './http/transport.js';
 
 export type CliNetworkName = 'mainnet' | 'testnet' | 'futurenet';
 
@@ -52,4 +53,43 @@ export function resolveNetwork(name: string): CliNetworkConfig {
     throw new Error(`Unknown network "${name}". Valid networks: ${VALID_NETWORK_NAMES.join(', ')}`);
   }
   return config;
+}
+
+export interface ClientFactoryOptions extends Pick<TransportOptions, 'timeoutMs' | 'headers'> {
+  cliHeaders?: string[];
+  horizonUrl?: string;
+  rpcUrl?: string;
+  allowHttp?: boolean;
+}
+
+export function createHorizonServer(
+  networkName: string,
+  options: ClientFactoryOptions = {},
+): Horizon.Server {
+  const net = resolveNetwork(networkName);
+  const url = options.horizonUrl ?? net.horizonUrl;
+  const headers = {
+    ...resolveCustomHeaders(options.cliHeaders),
+    ...options.headers,
+  };
+  return new Horizon.Server(url, {
+    allowHttp: options.allowHttp ?? url.startsWith('http://'),
+    headers: Object.keys(headers).length > 0 ? headers : undefined,
+  });
+}
+
+export function createSorobanRpcServer(
+  networkName: string,
+  options: ClientFactoryOptions = {},
+): rpc.Server {
+  const net = resolveNetwork(networkName);
+  const url = options.rpcUrl ?? net.rpcUrl;
+  const headers = {
+    ...resolveCustomHeaders(options.cliHeaders),
+    ...options.headers,
+  };
+  return new rpc.Server(url, {
+    allowHttp: options.allowHttp ?? url.startsWith('http://'),
+    headers: Object.keys(headers).length > 0 ? headers : undefined,
+  });
 }

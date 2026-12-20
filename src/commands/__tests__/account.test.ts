@@ -48,6 +48,7 @@ describe('account command', () => {
 
       expect(fetchSpy).toHaveBeenCalledWith(
         expect.stringContaining('https://friendbot.stellar.org?addr=G'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
       expect(logSpy).toHaveBeenCalledWith(expect.stringMatching(/^Secret Key: S/));
       expect(logSpy).toHaveBeenCalledWith('SUCCESS! Account funded successfully.');
@@ -62,6 +63,7 @@ describe('account command', () => {
       await accountCommand.parseAsync(['node', 'account', 'create', '-n', 'futurenet']);
       expect(fetchSpy).toHaveBeenCalledWith(
         expect.stringContaining('https://friendbot-futurenet.stellar.org?addr=G'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
       expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('[hidden]'));
     });
@@ -95,7 +97,7 @@ describe('account command', () => {
         text: async () => '<html>503</html>',
       } as Response);
 
-      await accountCommand.parseAsync(['node', 'account', 'create']);
+      await accountCommand.parseAsync(['node', 'account', 'create', '--retries', '0']);
       expect(errorSpy).toHaveBeenCalledWith(
         'FAILED! Friendbot responded with an error:',
         '<html>503</html>',
@@ -104,10 +106,20 @@ describe('account command', () => {
 
       process.exitCode = undefined;
       vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('network down'));
-      await accountCommand.parseAsync(['node', 'account', 'create']);
+      await accountCommand.parseAsync([
+        'node',
+        'account',
+        'create',
+        '--retries',
+        '0',
+        '--timeout',
+        '5000',
+        '--header',
+        'X-Custom-Key: super-secret-token',
+      ]);
       process.exitCode = undefined;
       vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce('string error');
-      await accountCommand.parseAsync(['node', 'account', 'create']);
+      await accountCommand.parseAsync(['node', 'account', 'create', '--retries', '0']);
       expect(errorSpy).toHaveBeenCalledWith('Error creating account:', 'string error');
       expect(process.exitCode).toBe(1);
     });
