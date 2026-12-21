@@ -36,11 +36,19 @@ describe('CLI entry point', () => {
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');
     const contract = program.commands.find((c) => c.name() === 'contract');
-    expect(contract?.commands.map((c) => c.name())).toEqual(['trace', 'footprint-analyze']);
-    // Rebuilding the program must not duplicate the footprint subcommand.
+    expect(contract?.commands.map((c) => c.name())).toEqual([
+      'trace',
+      'footprint-analyze',
+      'state-diff',
+    ]);
+    // Rebuilding the program must not duplicate contract subcommands.
     const rebuilt = createProgram();
     const rebuiltContract = rebuilt.commands.find((c) => c.name() === 'contract');
-    expect(rebuiltContract?.commands.map((c) => c.name())).toEqual(['trace', 'footprint-analyze']);
+    expect(rebuiltContract?.commands.map((c) => c.name())).toEqual([
+      'trace',
+      'footprint-analyze',
+      'state-diff',
+    ]);
   });
 
   it('wires the config list command cleanly', async () => {

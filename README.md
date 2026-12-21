@@ -28,6 +28,7 @@
 | `loom submit [xdrString\|-] [--file <path>] [-n testnet\|mainnet\|futurenet] [--yes] [--json]` | Submit a signed transaction envelope from an argument, file, or stdin. Mainnet submissions require interactive confirmation, `--yes`, or `LOOM_CONFIRM_MAINNET=true`. Horizon result codes come with a smart error hint and concrete next steps. |
 | `loom soroban-tx-status <txHash> [--watch] [--poll-interval <ms>] [--max-attempts <n>] [-n testnet\|mainnet\|futurenet] [--rpc-url <url>] [--json]` | Poll and decode a Soroban RPC transaction receipt: status, decoded return value, diagnostic and contract events, and ledger footprint changes. |
 | `loom soroban-invoke <contractId> <method> [args...] [--json]` | Simulate a Soroban contract call with typed arguments (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `minResourceFee`, and decoded return values. Simulation and restore failures come with a smart error hint. |
+| `loom contract state-diff <contractId> <method> [args...] [--json]` | Preview read-only/read-write ledger keys and created, updated, or deleted entries before signing a Soroban transaction. Accepts `--xdr <txXdr>` to simulate an existing transaction envelope. |
 | `loom contract footprint-analyze <contractId> <method> [args...] [--json]` or `--xdr <assembledXdr>` | Audit a Soroban invocation footprint from a live simulation or offline XDR (assembled envelope, `SorobanTransactionData`, or `LedgerFootprint`): read-only/read-write ledger-key counts and serialized bytes by type (ContractCode, ContractData instance/persistent/temporary, Account, Trustline), oversized/redundant key flags, and threshold warnings as counts approach resource ceilings (overridable via `--max-read-entries`, `--max-write-entries`, `--max-key-bytes`, `--warn-ratio`). |
 | `loom local status [--json]` | Detect a local Stellar Quickstart Docker node (`http://localhost:8000`) and its Soroban RPC endpoints. |
 | `loom local config [--json]` | Detect the local node and save its `local` profile (`local.horizonUrl`, `local.rpcUrl`, `local.networkPassphrase`) to `~/.loomrc.json`. |
@@ -118,6 +119,10 @@ loom submit <signedXdr> --network testnet
 # Simulate a Soroban contract call with typed args and custom RPC URL
 loom soroban-invoke C... balance address:G... --network testnet
 loom soroban-invoke C... transfer address:G_FROM... address:G_TO... i128:1000000 --rpc-url https://soroban-testnet.stellar.org
+
+# Preview the footprint and ledger mutations of an invocation
+loom contract state-diff C... set_limit address:G... i128:5000000 --json
+loom contract state-diff --xdr <assembledTransactionXdr> --network testnet
 ```
 
 ---

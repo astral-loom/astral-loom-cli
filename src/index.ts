@@ -15,6 +15,7 @@ import { configCommand } from './commands/config.js';
 import { keysCommand } from './commands/keys.js';
 import { contractCommand } from './commands/contract-trace.js';
 import { contractFootprintCommand } from './commands/contract-footprint.js';
+import { contractStateDiffCommand } from './commands/contract-state-diff.js';
 import { localCommand } from './commands/local.js';
 import { airgapCommand } from './commands/airgap.js';
 import { helpExportCommand } from './commands/help-export.js';
@@ -42,6 +43,9 @@ export function createProgram(): Command {
   program.addCommand(keysCommand);
   if (!contractCommand.commands.some((c) => c.name() === contractFootprintCommand.name())) {
     contractCommand.addCommand(contractFootprintCommand);
+  }
+  if (!contractCommand.commands.some((c) => c.name() === contractStateDiffCommand.name())) {
+    contractCommand.addCommand(contractStateDiffCommand);
   }
   program.addCommand(contractCommand);
   program.addCommand(localCommand);
