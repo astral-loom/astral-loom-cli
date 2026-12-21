@@ -646,6 +646,44 @@ describe('JSON output contract tests', () => {
       expectInvalid('balance', { ...success, account: 'not-a-public-key' });
       expectInvalid('balance', { error: 'boom', hint: 'nope' });
     });
+
+    it('validates --all-networks --json output and rejects schema drift', async () => {
+      // Requests start in network order: testnet, mainnet, futurenet.
+      state.horizonAccountMock
+        .mockResolvedValueOnce({ balances: [{ asset_type: 'native', balance: '100.0000000' }] })
+        .mockRejectedValueOnce({ response: { status: 404 } })
+        .mockRejectedValueOnce(
+          Object.assign(new Error('Request failed with status code 504'), {
+            response: { status: 504 },
+          }),
+        );
+      await balanceCommand.parseAsync(['node', 'balance', account, '--all-networks', '--json']);
+      const comparison = lastJson(logSpy) as { account: string; networks: unknown[] };
+      expect(comparison.networks).toHaveLength(3);
+      expectValid('balance', comparison);
+
+      state.horizonAccountMock.mockRejectedValue(new Error(''));
+      await balanceCommand.parseAsync(['node', 'balance', account, '--all-networks', '--json']);
+      const allFailed = lastJson(logSpy);
+      expectValid('balance', allFailed);
+      state.horizonAccountMock.mockReset();
+
+      const [funded, notFunded, failed] = comparison.networks;
+      expectInvalid('balance', { account, networks: {} });
+      expectInvalid('balance', { ...comparison, network: 'testnet' });
+      expectInvalid('balance', { account, networks: [{ network: 'testnet', status: 'unknown' }] });
+      expectInvalid('balance', {
+        account,
+        networks: [{ ...(notFunded as object), network: 'local' }],
+      });
+      expectInvalid('balance', { account, networks: [{ network: 'mainnet', status: 'funded' }] });
+      expectInvalid('balance', { account, networks: [{ ...(funded as object), error: 'boom' }] });
+      expectInvalid('balance', {
+        account,
+        networks: [{ ...(failed as object), error: '' }],
+      });
+      expectInvalid('balance', { account, networks: [{ network: 'futurenet', status: 'error' }] });
+    });
   });
 
   describe('submit', () => {

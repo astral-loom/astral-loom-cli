@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Keypair } from '@stellar/stellar-sdk';
+import { Keypair, NotFoundError } from '@stellar/stellar-sdk';
 
 const state = vi.hoisted(() => ({
   config: {} as Record<string, string>,
   horizonUrl: '',
+  horizonUrls: [] as string[],
   callMock: vi.fn(),
 }));
 
@@ -18,13 +19,17 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
     Horizon: {
       ...actual.Horizon,
       Server: class MockHorizonServer {
+        private readonly url: string;
         constructor(url: string) {
           state.horizonUrl = url;
+          state.horizonUrls.push(url);
+          this.url = url;
         }
         accounts() {
+          const url = this.url;
           return {
             accountId: () => ({
-              call: state.callMock,
+              call: () => state.callMock(url),
             }),
           };
         }
@@ -46,6 +51,7 @@ describe('balance command', () => {
     vi.clearAllMocks();
     state.config = {};
     state.horizonUrl = '';
+    state.horizonUrls = [];
     process.exitCode = undefined;
     logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -162,5 +168,180 @@ describe('balance command', () => {
     expect(ok.account).toBe(validKey);
     expect(ok.balances[0].balance).toBe('5.0000000');
     expect(process.exitCode).toBeUndefined();
+  });
+});
+
+describe('balance --all-networks', () => {
+  const urls = {
+    testnet: 'https://horizon-testnet.stellar.org',
+    mainnet: 'https://horizon.stellar.org',
+    futurenet: 'https://horizon-futurenet.stellar.org',
+  };
+  const notFound = () => new NotFoundError('Not Found', { status: 404 });
+  const gatewayTimeout = () =>
+    Object.assign(new Error('Request failed with status code 504'), {
+      response: { status: 504 },
+    });
+
+  let logSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: ReturnType<typeof vi.spyOn>;
+
+  // cli-table3 colours its borders; strip ANSI codes so rows can be matched.
+  // eslint-disable-next-line no-control-regex
+  const plain = (text: string) => text.replace(/\u001b\[[0-9;]*m/g, '');
+  const stdout = () => plain(logSpy.mock.calls.map((c: unknown[]) => String(c[0])).join('\n'));
+  const stderr = () => errorSpy.mock.calls.map((c: unknown[]) => String(c[0])).join('\n');
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.config = {};
+    state.horizonUrl = '';
+    state.horizonUrls = [];
+    process.exitCode = undefined;
+    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
+  });
+
+  it('queries all three networks in parallel and shows funded, unfunded and error rows', async () => {
+    const pending: Record<
+      string,
+      { resolve: (value: unknown) => void; reject: (reason: unknown) => void }
+    > = {};
+    state.callMock.mockImplementation(
+      (url: string) =>
+        new Promise((resolve, reject) => {
+          pending[url] = { resolve, reject };
+        }),
+    );
+
+    const run = balanceCommand.parseAsync(['node', 'balance', validKey, '--all-networks']);
+    // Every request is in flight before any of them answers.
+    await vi.waitFor(() => expect(state.callMock).toHaveBeenCalledTimes(3));
+    expect(state.horizonUrls).toEqual([urls.testnet, urls.mainnet, urls.futurenet]);
+
+    pending[urls.testnet].resolve({
+      balances: [
+        { asset_type: 'native', balance: '100.0000000' },
+        {
+          asset_type: 'credit_alphanum4',
+          asset_code: 'USDC',
+          asset_issuer: validIssuer,
+          balance: '25.0000000',
+          limit: '1000.0000000',
+        },
+      ],
+    });
+    pending[urls.mainnet].reject(notFound());
+    pending[urls.futurenet].reject(new Error('connect ECONNREFUSED'));
+    await run;
+
+    const output = stdout();
+    expect(output).toContain(`Querying testnet, mainnet, futurenet for account: ${validKey}`);
+    expect(output).toContain('Network');
+    expect(output).toMatch(/testnet\s*│\s*Funded\s*│\s*XLM/);
+    expect(output).toMatch(/testnet\s*│\s*Funded\s*│\s*USDC/);
+    expect(output).toMatch(/mainnet\s*│\s*Not funded \(404\)/);
+    expect(output).toMatch(/futurenet\s*│\s*Error: connect ECONNREFUSED/);
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('prints one structured JSON result with a status per network', async () => {
+    state.callMock.mockImplementation(async (url: string) => {
+      if (url === urls.testnet)
+        return { balances: [{ asset_type: 'native', balance: '5.0000000' }] };
+      if (url === urls.mainnet) {
+        throw { response: { status: 404 }, message: 'Request failed with status code 404' };
+      }
+      throw gatewayTimeout();
+    });
+
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '--all-networks', '--json']);
+
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    const payload = JSON.parse(String(logSpy.mock.calls[0][0]));
+    expect(payload.account).toBe(validKey);
+    expect(payload.networks).toEqual([
+      {
+        network: 'testnet',
+        status: 'funded',
+        balances: [{ asset_type: 'native', balance: '5.0000000' }],
+      },
+      { network: 'mainnet', status: 'not_funded' },
+      {
+        network: 'futurenet',
+        status: 'error',
+        error: 'Request failed with status code 504',
+        hint: [expect.objectContaining({ code: 'http_504' })],
+      },
+    ]);
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('exits with code 1 only when every network request fails', async () => {
+    state.callMock.mockRejectedValue(gatewayTimeout());
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '--all-networks']);
+    expect(stdout()).toMatch(/mainnet\s*│\s*Error: Request failed with status code 504/);
+    expect(stderr()).toContain('testnet: 💡 Hint (http_504)');
+    expect(stderr()).toContain('futurenet: 💡 Hint (http_504)');
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    logSpy.mockClear();
+    state.callMock.mockRejectedValue('socket hang up');
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '--all-networks', '--json']);
+    const payload = JSON.parse(String(logSpy.mock.calls[0][0]));
+    expect(payload.networks).toEqual(
+      ['testnet', 'mainnet', 'futurenet'].map((network) => ({
+        network,
+        status: 'error',
+        error: 'socket hang up',
+        hint: [],
+      })),
+    );
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('does not fail when the account is unfunded everywhere', async () => {
+    state.callMock.mockRejectedValue(notFound());
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '--all-networks']);
+    const output = stdout();
+    for (const network of ['testnet', 'mainnet', 'futurenet']) {
+      expect(output).toMatch(new RegExp(`${network}\\s*│\\s*Not funded \\(404\\)`));
+    }
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('ignores the saved network and refuses an explicit --network', async () => {
+    state.config = { network: 'mainnet' };
+    state.callMock.mockRejectedValue(notFound());
+    await balanceCommand.parseAsync(['node', 'balance', validKey, '--all-networks']);
+    expect(state.horizonUrls).toEqual([urls.testnet, urls.mainnet, urls.futurenet]);
+
+    state.callMock.mockClear();
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`process.exit(${code})`);
+    }) as never);
+    const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    await expect(
+      balanceCommand.parseAsync(['node', 'balance', validKey, '--all-networks', '-n', 'mainnet']),
+    ).rejects.toThrow('process.exit(1)');
+    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(stderrSpy).toHaveBeenCalledWith(
+      expect.stringContaining("option '--all-networks' cannot be used with option '-n, --network"),
+    );
+    expect(state.callMock).not.toHaveBeenCalled();
+  });
+
+  it('still rejects an invalid public key before querying', async () => {
+    await balanceCommand.parseAsync(['node', 'balance', 'NOT_A_VALID_KEY', '--all-networks']);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid Stellar public key'));
+    expect(state.callMock).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
   });
 });

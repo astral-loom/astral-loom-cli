@@ -345,6 +345,7 @@ loom balance [options] <publicKey>
 | Option | Description | Default |
 | --- | --- | --- |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--all-networks` | Query testnet, mainnet, and futurenet in parallel and compare the results | — |
 | `--json` | Output result as JSON, with error hints under a hint field | — |
 
 **Examples**
