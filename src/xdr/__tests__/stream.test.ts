@@ -128,7 +128,7 @@ describe('streamDecodeXdr', () => {
     const decoder = vi.spyOn(codec, 'decodeXdr');
     decoder.mockImplementationOnce(() => ({
       type: 'ScVal',
-      value: { u64: 9007199254740993n } as unknown as import('@stellar/stellar-sdk').xdr.JsonValue,
+      value: { u64: 9007199254740993n } as unknown as xdr.JsonValue,
     }));
     const bigintOutput = captureOutput();
     await streamDecodeXdr({
