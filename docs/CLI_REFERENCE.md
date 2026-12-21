@@ -100,6 +100,8 @@ loom --help
 
 Manage Stellar accounts
 
+**Aliases:** `acc`
+
 **Usage**
 
 ```sh
@@ -328,6 +330,8 @@ loom airgap sign --help
 
 Check account balances and trustlines
 
+**Aliases:** `bal`
+
 **Usage**
 
 ```sh
@@ -359,6 +363,8 @@ loom balance --help
 ### loom config
 
 Manage loom CLI configuration
+
+**Aliases:** `cfg`
 
 **Usage**
 
@@ -1096,6 +1102,8 @@ loom soroban-install --help
 
 Simulate a Soroban smart contract invocation
 
+**Aliases:** `invoke`, `inv`
+
 **Usage**
 
 ```sh
@@ -1166,6 +1174,8 @@ loom soroban-tx-status --help
 ### loom submit
 
 Submit a signed transaction envelope (XDR) to the network
+
+**Aliases:** `sub`
 
 **Usage**
 

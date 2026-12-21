@@ -42,6 +42,18 @@
 
 All CLI error paths redact Stellar secret seeds, 12/24-word mnemonics, and bearer tokens before writing to stderr or JSON error output.
 
+### ⌨️ Command Aliases
+
+Short aliases for the most used commands. An alias takes the same arguments and options and reads the same saved config as the full command, so `loom bal G... --json` is the same as `loom balance G... --json`. `loom --help` lists them under `Aliases:`.
+
+| Alias | Command |
+|---|---|
+| `loom acc` | `loom account` |
+| `loom bal` | `loom balance` |
+| `loom sub` | `loom submit` |
+| `loom invoke`, `loom inv` | `loom soroban-invoke` |
+| `loom cfg` | `loom config` |
+
 ### 🌍 Ecosystem Architecture
 
 Astral Loom is a modular suite of three independently installable tools built on `@stellar/stellar-sdk`:

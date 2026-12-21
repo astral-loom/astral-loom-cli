@@ -137,6 +137,7 @@ async function runAllNetworks(publicKey: string, json: boolean | undefined): Pro
 }
 
 export const balanceCommand = new Command('balance')
+  .alias('bal')
   .description('Check account balances and trustlines')
   .argument('<publicKey>', 'Public key of the account')
   .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')

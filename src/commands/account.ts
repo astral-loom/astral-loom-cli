@@ -5,7 +5,9 @@ import { withSpinner } from '../ui/spinner.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
 
-export const accountCommand = new Command('account').description('Manage Stellar accounts');
+export const accountCommand = new Command('account')
+  .alias('acc')
+  .description('Manage Stellar accounts');
 
 accountCommand
   .command('generate')
