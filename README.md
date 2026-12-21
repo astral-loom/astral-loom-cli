@@ -25,6 +25,7 @@
 | `loom account create [-n testnet\|futurenet] [--reveal-secret]` | Generate and fund a Testnet or Futurenet account via Friendbot. |
 | `loom balance <publicKey> [-n testnet\|mainnet\|futurenet] [--json]` | Inspect native XLM, issued assets (with issuer), and liquidity pool balances. Failures print a smart error hint with next steps. |
 | `loom xdr decode [xdrString\|-] [--file <path>] [--json]` | Decode a base64 `TransactionEnvelope` XDR string from an argument, `--file`/`--xdr-file`, or stdin (`-`/`--stdin`). |
+| `loom xdr verify-sig <xdrString> [--signer <G...>] [--check-thresholds] [-n testnet\|mainnet\|futurenet] [--json]` | Verify which public keys signed an envelope against repeatable `--signer` keys, and with `--check-thresholds` fetch the source account signers and thresholds from Horizon to test cumulative weights. |
 | `loom submit [xdrString\|-] [--file <path>] [-n testnet\|mainnet\|futurenet] [--yes] [--json]` | Submit a signed transaction envelope from an argument, file, or stdin. Mainnet submissions require interactive confirmation, `--yes`, or `LOOM_CONFIRM_MAINNET=true`. Horizon result codes come with a smart error hint and concrete next steps. |
 | `loom soroban-tx-status <txHash> [--watch] [--poll-interval <ms>] [--max-attempts <n>] [-n testnet\|mainnet\|futurenet] [--rpc-url <url>] [--json]` | Poll and decode a Soroban RPC transaction receipt: status, decoded return value, diagnostic and contract events, and ledger footprint changes. |
 | `loom soroban-invoke <contractId> <method> [args...] [--json]` | Simulate a Soroban contract call with typed arguments (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `minResourceFee`, and decoded return values. Simulation and restore failures come with a smart error hint. |
@@ -112,6 +113,10 @@ loom balance G... --network testnet
 # Decode a base64 TransactionEnvelope XDR (use --json for jq piping)
 loom xdr decode <base64Xdr>
 loom xdr decode <base64Xdr> --json | jq '.tx.tx.fee'
+
+# Verify envelope signatures offline or against live account thresholds
+loom xdr verify-sig <signedXdr> --signer G... --signer G...
+loom xdr verify-sig <signedXdr> --check-thresholds --network testnet
 
 # Submit a signed transaction envelope
 loom submit <signedXdr> --network testnet

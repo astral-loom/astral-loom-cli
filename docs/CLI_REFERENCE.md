@@ -50,6 +50,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom xdr](#loom-xdr)
     - [loom xdr decode](#loom-xdr-decode)
     - [loom xdr encode](#loom-xdr-encode)
+    - [loom xdr verify-sig](#loom-xdr-verify-sig)
 
 ## loom
 
@@ -1185,6 +1186,7 @@ loom xdr --help
 
 - [`loom xdr decode`](#loom-xdr-decode) — Decode a base64 XDR string into JSON
 - [`loom xdr encode`](#loom-xdr-encode) — Encode JSON into a canonical base64 XDR string
+- [`loom xdr verify-sig`](#loom-xdr-verify-sig) — Verify which public keys signed an envelope and whether weights meet thresholds
 
 #### loom xdr decode
 
@@ -1251,4 +1253,37 @@ loom xdr encode [options] [jsonString]
 loom xdr encode
 loom xdr encode --json
 loom xdr encode --help
+```
+
+#### loom xdr verify-sig
+
+Verify which public keys signed an envelope and whether weights meet thresholds
+
+**Usage**
+
+```sh
+loom xdr verify-sig [options] <xdrString>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrString>` | Yes | Base64 encoded TransactionEnvelope XDR string | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--signer <G...>` | Signer public key to check (repeatable) | `[]` |
+| `--check-thresholds` | Fetch source account signers and thresholds from Horizon and check operation weights | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output verification result as JSON | — |
+
+**Examples**
+
+```sh
+loom xdr verify-sig <xdrString>
+loom xdr verify-sig <xdrString> --json
+loom xdr verify-sig --help
 ```
