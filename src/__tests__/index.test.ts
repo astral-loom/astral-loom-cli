@@ -20,6 +20,7 @@ describe('CLI entry point', () => {
       'balance',
       'submit',
       'soroban-invoke',
+      'soroban-deploy',
       'soroban-events',
       'soroban-install',
       'soroban-bindings',
