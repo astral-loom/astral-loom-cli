@@ -11,6 +11,7 @@ import { sorobanInstallCommand } from './commands/soroban-install.js';
 import { sorobanBindingsCommand } from './commands/soroban-bindings.js';
 import { sorobanBudgetCommand } from './commands/soroban-budget.js';
 import { configCommand } from './commands/config.js';
+import { keysCommand } from './commands/keys.js';
 import { contractCommand } from './commands/contract-trace.js';
 import { contractFootprintCommand } from './commands/contract-footprint.js';
 import { localCommand } from './commands/local.js';
@@ -36,6 +37,7 @@ export function createProgram(): Command {
   program.addCommand(sorobanBindingsCommand);
   program.addCommand(sorobanBudgetCommand);
   program.addCommand(configCommand);
+  program.addCommand(keysCommand);
   if (!contractCommand.commands.some((c) => c.name() === contractFootprintCommand.name())) {
     contractCommand.addCommand(contractFootprintCommand);
   }

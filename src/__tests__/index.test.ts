@@ -26,6 +26,7 @@ describe('CLI entry point', () => {
       'soroban-bindings',
       'soroban-budget',
       'config',
+      'keys',
       'contract',
       'local',
       'airgap',
