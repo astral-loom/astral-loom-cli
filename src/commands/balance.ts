@@ -5,6 +5,8 @@ import { readConfig } from './config.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
+import { CliError, ExitCode, handleCommandError } from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
 
 function truncateIssuer(issuer: string): string {

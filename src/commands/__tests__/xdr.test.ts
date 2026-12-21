@@ -11,7 +11,26 @@ import {
   Operation,
   TransactionBuilder,
 } from '@stellar/stellar-sdk';
+import { createSignedTransactionEnvelopeXdr } from '../../testing/fixtures.js';
 import { xdrCommand } from '../xdr.js';
+
+function makeValidXdr(): string {
+  const source = Keypair.random();
+  return new TransactionBuilder(new Account(source.publicKey(), '42'), {
+    fee: '100',
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(
+      Operation.payment({
+        destination: Keypair.random().publicKey(),
+        asset: Asset.native(),
+        amount: '10',
+      }),
+    )
+    .setTimeout(180)
+    .build()
+    .toXDR();
+}
 
 describe('xdr decode command', () => {
   let logSpy: ReturnType<typeof vi.spyOn>;

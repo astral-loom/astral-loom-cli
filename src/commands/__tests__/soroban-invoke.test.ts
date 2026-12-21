@@ -318,4 +318,65 @@ describe('soroban-invoke command', () => {
     expect(() => xdr.TransactionEnvelope.fromXDR(payload.xdr, 'base64')).not.toThrow();
     expect(process.exitCode).toBeUndefined();
   });
+
+  it('maps auth, network, invalid-argument, and --allow-http endpoint cases', async () => {
+    state.simulateMock.mockResolvedValueOnce({
+      id: 'auth',
+      latestLedger: 500,
+      error: 'HostError: Error(Auth, InvalidAction)',
+    });
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', validContractId, 'gated']);
+    expect(process.exitCode).toBe(6);
+
+    process.exitCode = undefined;
+    state.simulateMock.mockRejectedValueOnce({ status: 503, message: 'service unavailable' });
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', validContractId, 'down']);
+    expect(process.exitCode).toBe(3);
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'ping',
+      '--rpc-url',
+      'http://rpc.example.com',
+    ]);
+    expect(process.exitCode).toBe(2);
+    expect(errorSpy).toHaveBeenCalledWith('❌ Error:', expect.stringContaining('http://'));
+
+    process.exitCode = undefined;
+    state.simulateMock.mockResolvedValueOnce({
+      id: 'allow-http',
+      latestLedger: 500,
+      minResourceFee: '100',
+      transactionData: {},
+      result: { retval: xdr.ScVal.scvU32(1), auth: [] },
+    });
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'ping',
+      '--rpc-url',
+      'http://127.0.0.1:8545',
+      '--allow-http',
+    ]);
+    expect(state.rpcUrl).toBe('http://127.0.0.1:8545');
+    expect(state.rpcAllowHttp).toBe(true);
+    expect(process.exitCode).toBeUndefined();
+
+    process.exitCode = undefined;
+    errorSpy.mockClear();
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'badarg',
+      'address:not-an-address',
+    ]);
+    expect(process.exitCode).toBe(2);
+    expect(errorSpy).toHaveBeenCalledWith('❌ Error:', expect.stringContaining('Invalid argument'));
+  });
 });

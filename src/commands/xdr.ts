@@ -1,5 +1,6 @@
 import { Command } from 'commander';
 import { xdr } from '@stellar/stellar-sdk';
+import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 import { InputError, readTextInput } from '../io/input.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
@@ -33,7 +34,7 @@ export const decodeXdrCommand = xdrCommand
         stdin: options.stdin,
       });
     } catch (error: unknown) {
-      const message = redactSecrets(error instanceof Error ? error.message : String(error));
+      const message = redactSecrets(errorMessage(error));
       errorSafe('❌ Input error:', message);
       process.exitCode = 1;
       return;
@@ -50,8 +51,14 @@ export const decodeXdrCommand = xdrCommand
         ),
       );
     } catch (error: unknown) {
-      const message = redactSecrets(error instanceof Error ? error.message : String(error));
+      const message = redactSecrets(errorMessage(error));
       errorSafe('Failed to decode XDR as TransactionEnvelope:', message);
-      process.exitCode = 1;
+      handleCommandError(
+        new CliError(
+          'Failed to decode XDR as TransactionEnvelope: ' + errorMessage(error),
+          ExitCode.VALIDATION_ERROR,
+          { cause: error },
+        ),
+      );
     }
   });

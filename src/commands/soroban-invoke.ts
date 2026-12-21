@@ -14,6 +14,14 @@ import { readConfig } from './config.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
+import {
+  CliError,
+  ExitCode,
+  errorMessage,
+  handleCommandError,
+  resolveSimulationExitCode,
+} from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
 import { addPrintXdrOption } from '../utils/dry-run.js';
 
@@ -83,6 +91,7 @@ export const sorobanInvokeCommand = addPrintXdrOption(
     )
     .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
     .option('--rpc-url <url>', 'Custom Soroban RPC endpoint URL')
+    .option('--allow-http', 'Allow http://localhost endpoints for local development')
     .option(
       '-s, --source <address>',
       'Source account address used for simulation',
@@ -97,6 +106,7 @@ export const sorobanInvokeCommand = addPrintXdrOption(
     options: {
       network: string;
       rpcUrl?: string;
+      allowHttp?: boolean;
       source: string;
       json?: boolean;
       printXdr?: boolean;
@@ -111,7 +121,7 @@ export const sorobanInvokeCommand = addPrintXdrOption(
         } else {
           errorSafe(message);
         }
-        process.exitCode = 1;
+        handleCommandError(new CliError(message, ExitCode.VALIDATION_ERROR));
         return;
       }
 
@@ -124,7 +134,14 @@ export const sorobanInvokeCommand = addPrintXdrOption(
       const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
 
       const contract = new Contract(contractId);
-      const scValArgs = args.map((argStr) => parseCliScValArg(argStr));
+      let scValArgs: xdr.ScVal[];
+      try {
+        scValArgs = args.map((argStr) => parseCliScValArg(argStr));
+      } catch (error) {
+        throw new CliError(`Invalid argument: ${errorMessage(error)}`, ExitCode.VALIDATION_ERROR, {
+          cause: error,
+        });
+      }
 
       const account = new Account(options.source, '0');
       const tx = new TransactionBuilder(account, {
@@ -152,7 +169,10 @@ export const sorobanInvokeCommand = addPrintXdrOption(
         return;
       }
 
-      const server = new rpc.Server(rpcUrl);
+      validateEndpointUrl(rpcUrl, { allowHttpLocalhost: options.allowHttp === true });
+      const server = new rpc.Server(rpcUrl, {
+        allowHttp: options.allowHttp === true && rpcUrl.startsWith('http://'),
+      });
 
       if (!options.json) {
         console.log(`Simulating ${method} on contract ${contractId} (${netConfig.name})...`);
@@ -172,13 +192,15 @@ export const sorobanInvokeCommand = addPrintXdrOption(
           errorSafe('❌ Simulation Error:', simError);
           printErrorHints(simResult.error);
         }
-        process.exitCode = 1;
+        handleCommandError(
+          new CliError(simResult.error, resolveSimulationExitCode(simResult.error)),
+        );
         return;
       }
 
       if (rpc.Api.isSimulationRestore(simResult)) {
         if (options.json) {
-          console.error(
+          errorSafe(
             JSON.stringify({
               error: 'RESTORE_REQUIRED',
               restoreMinResourceFee: simResult.restorePreamble.minResourceFee,
@@ -186,15 +208,15 @@ export const sorobanInvokeCommand = addPrintXdrOption(
             }),
           );
         } else {
-          console.error('⚠️  Simulation requires state restoration before invocation.');
-          console.error(
+          errorSafe('⚠️  Simulation requires state restoration before invocation.');
+          errorSafe(
             'Restore Min Resource Fee:',
             simResult.restorePreamble.minResourceFee,
             'stroops',
           );
           printErrorHints('RESTORE_REQUIRED');
         }
-        process.exitCode = 1;
+        handleCommandError(new CliError('RESTORE_REQUIRED', ExitCode.RESTORE_REQUIRED));
         return;
       }
 
@@ -228,17 +250,17 @@ export const sorobanInvokeCommand = addPrintXdrOption(
           errorSafe(`❌ ${message}`);
           printErrorHints(message);
         }
-        handleCommandError(error);
+        handleCommandError(new CliError(message, ExitCode.SIMULATION_ERROR));
       }
     } catch (error: unknown) {
-      const message = redactSecrets(error instanceof Error ? error.message : String(error));
+      const message = redactSecrets(errorMessage(error));
       if (options.json) {
         errorSafe(JSON.stringify(sanitizeError({ error: message, hint: getErrorHints(error) })));
       } else {
         errorSafe('❌ Error:', message);
         printErrorHints(error);
       }
-      process.exitCode = 1;
+      handleCommandError(error);
     }
   },
 );

@@ -6,10 +6,14 @@ import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { InputError, readTextInput } from '../io/input.js';
 import { confirmMainnetAction, isMainnetPassphrase } from '../security/mainnet-guard.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
+import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
 
 interface SubmitOptions {
   network: string;
+  horizonUrl?: string;
+  allowHttp?: boolean;
   json?: boolean;
   yes?: boolean;
   file?: string;
@@ -21,6 +25,8 @@ export const submitCommand = new Command('submit')
   .description('Submit a signed transaction envelope (XDR) to the network')
   .argument('[xdr]', 'Base64 encoded signed transaction XDR (or - to read from stdin)')
   .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--horizon-url <url>', 'Custom Horizon endpoint URL')
+  .option('--allow-http', 'Allow http://localhost endpoints for local development')
   .option('--file <path>', 'Read signed transaction XDR from a file')
   .option('--xdr-file <path>', 'Alias for --file <path>')
   .option('--stdin', 'Read signed transaction XDR from stdin')
@@ -39,7 +45,7 @@ export const submitCommand = new Command('submit')
       });
     } catch (error: unknown) {
       process.exitCode = 1;
-      const message = redactSecrets(error instanceof Error ? error.message : String(error));
+      const message = redactSecrets(errorMessage(error));
       if (options.json) {
         errorSafe(JSON.stringify({ error: message, hint: [] }));
       } else {
@@ -49,11 +55,14 @@ export const submitCommand = new Command('submit')
     }
 
     try {
+      const savedConfig = readConfig();
       const isCliOption = command.getOptionValueSource('network') === 'cli';
       const targetNetwork = isCliOption
         ? options.network
-        : readConfig().network || options.network || 'testnet';
+        : savedConfig.network || options.network || 'testnet';
       const netConfig = resolveNetwork(targetNetwork);
+      const horizonUrl = options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl;
+      validateEndpointUrl(horizonUrl, { allowHttpLocalhost: options.allowHttp === true });
 
       if (isMainnetPassphrase(netConfig.networkPassphrase)) {
         const confirmed = await confirmMainnetAction({
@@ -75,13 +84,26 @@ export const submitCommand = new Command('submit')
         }
       }
 
-      const server = new Horizon.Server(netConfig.horizonUrl);
+      const server = new Horizon.Server(horizonUrl, {
+        allowHttp: options.allowHttp === true && horizonUrl.startsWith('http://'),
+      });
 
       if (!options.json) {
         console.log(`Submitting transaction to ${netConfig.name}...\n`);
       }
 
-      const transaction = TransactionBuilder.fromXDR(xdrInput, netConfig.networkPassphrase);
+      let transaction;
+      try {
+        transaction = TransactionBuilder.fromXDR(xdrInput, netConfig.networkPassphrase);
+      } catch (error) {
+        throw new CliError(
+          `Invalid transaction XDR: ${errorMessage(error)}`,
+          ExitCode.VALIDATION_ERROR,
+          {
+            cause: error,
+          },
+        );
+      }
       const response = await server.submitTransaction(transaction);
 
       const explorer = `${netConfig.explorerBase}/tx/${response.hash}`;
@@ -98,7 +120,7 @@ export const submitCommand = new Command('submit')
       }
       console.log(`Explorer: ${explorer}`);
     } catch (error: unknown) {
-      process.exitCode = 1;
+      handleCommandError(error);
 
       const err = error instanceof Error ? error : new Error(String(error));
       const maybeSdkErr = error as {

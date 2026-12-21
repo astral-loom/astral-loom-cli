@@ -11,6 +11,7 @@ import {
   Operation,
   TransactionBuilder,
 } from '@stellar/stellar-sdk';
+import { createSignedTransactionEnvelopeXdr } from '../../testing/fixtures.js';
 
 const state = vi.hoisted(() => ({
   config: {} as Record<string, string>,
@@ -43,6 +44,25 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
 });
 
 import { submitCommand } from '../submit.js';
+
+function makeSignedXdr(passphrase: string): string {
+  const kp = Keypair.random();
+  const tx = new TransactionBuilder(new Account(kp.publicKey(), '1'), {
+    fee: '100',
+    networkPassphrase: passphrase,
+  })
+    .addOperation(
+      Operation.payment({
+        destination: Keypair.random().publicKey(),
+        asset: Asset.native(),
+        amount: '1',
+      }),
+    )
+    .setTimeout(180)
+    .build();
+  tx.sign(kp);
+  return tx.toXDR();
+}
 
 describe('submit command', () => {
   let logSpy: ReturnType<typeof vi.spyOn>;
@@ -299,6 +319,43 @@ describe('submit command', () => {
       .join('\n');
     expect(printed).not.toContain(secret);
     expect(printed).toContain('[REDACTED_SECRET]');
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBe(3);
+  });
+
+  it('validates custom --horizon-url and passes --allow-http for loopback endpoints', async () => {
+    const xdrStr = createSignedTransactionEnvelopeXdr({ networkPassphrase: Networks.TESTNET });
+
+    await submitCommand.parseAsync([
+      'node',
+      'submit',
+      xdrStr,
+      '--horizon-url',
+      'http://horizon.example.com',
+    ]);
+    expect(process.exitCode).toBe(2);
+
+    process.exitCode = undefined;
+    await submitCommand.parseAsync([
+      'node',
+      'submit',
+      xdrStr,
+      '--horizon-url',
+      'http://127.0.0.1:3000',
+    ]);
+    expect(process.exitCode).toBe(2);
+
+    process.exitCode = undefined;
+    state.submitMock.mockResolvedValueOnce({ hash: 'localhost-hash', ledger: 7 });
+    await submitCommand.parseAsync([
+      'node',
+      'submit',
+      xdrStr,
+      '--horizon-url',
+      'http://127.0.0.1:3000',
+      '--allow-http',
+    ]);
+    expect(state.horizonUrl).toBe('http://127.0.0.1:3000');
+    expect(state.horizonAllowHttp).toBe(true);
+    expect(process.exitCode).toBeUndefined();
   });
 });

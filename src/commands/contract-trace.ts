@@ -12,6 +12,7 @@ import { readConfig } from './config.js';
 import { parseCliScValArg } from './soroban-invoke.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { redactSecrets } from '../security/redact.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
 import { errorSafe } from '../utils/logger.js';
 
 export interface TraceEventNode {
