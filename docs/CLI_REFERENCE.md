@@ -18,6 +18,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom airgap import](#loom-airgap-import)
     - [loom airgap inspect](#loom-airgap-inspect)
     - [loom airgap sign](#loom-airgap-sign)
+  - [loom asset](#loom-asset)
+    - [loom asset info](#loom-asset-info)
   - [loom balance](#loom-balance)
   - [loom config](#loom-config)
     - [loom config get](#loom-config-get)
@@ -80,6 +82,7 @@ loom --help
 
 - [`loom account`](#loom-account) — Manage Stellar accounts
 - [`loom airgap`](#loom-airgap) — Air-gapped offline signing bundles (export, inspect, sign, import)
+- [`loom asset`](#loom-asset) — Inspect Stellar assets
 - [`loom balance`](#loom-balance) — Check account balances and trustlines
 - [`loom config`](#loom-config) — Manage loom CLI configuration
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
@@ -324,6 +327,58 @@ loom airgap sign [options] [bundle]
 ```sh
 loom airgap sign
 loom airgap sign --help
+```
+
+### loom asset
+
+Inspect Stellar assets
+
+**Usage**
+
+```sh
+loom asset [options] [command]
+```
+
+**Examples**
+
+```sh
+loom asset --help
+```
+
+**Subcommands**
+
+- [`loom asset info`](#loom-asset-info) — Combine Horizon asset metrics with SEP-0001 stellar.toml metadata
+
+#### loom asset info
+
+Combine Horizon asset metrics with SEP-0001 stellar.toml metadata
+
+**Usage**
+
+```sh
+loom asset info [options] <CODE:ISSUER>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<CODE:ISSUER>` | Yes | Issued asset in CODE:ISSUER format | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--no-toml` | Do not fetch stellar.toml metadata | — |
+| `--json` | Output result as JSON | — |
+
+**Examples**
+
+```sh
+loom asset info <CODE:ISSUER>
+loom asset info <CODE:ISSUER> --json
+loom asset info --help
 ```
 
 ### loom balance
