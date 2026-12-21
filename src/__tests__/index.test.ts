@@ -21,10 +21,15 @@ describe('CLI entry point', () => {
       'submit',
       'soroban-invoke',
       'soroban-deploy',
+      'soroban-events',
+      'soroban-install',
+      'soroban-bindings',
+      'soroban-budget',
       'config',
       'contract',
       'local',
       'airgap',
+      'help-export',
     ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');
