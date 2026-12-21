@@ -40,6 +40,9 @@ describe('CLI entry point', () => {
       'help-export',
       'contract-batch',
       'self-check',
+      'alias',
+      'soroban',
+      'snapshot',
     ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');

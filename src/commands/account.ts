@@ -71,3 +71,13 @@ accountCommand
     const { runAccountMultisigSetup } = await import('../handlers/account.js');
     await runAccountMultisigSetup(sourcePublicKey, options, command);
   });
+
+accountCommand
+  .command('resolve <addressOrAlias>')
+  .description('Resolve an @alias or pass through a Stellar address')
+  .option('-n, --network <network>', 'Network scope for alias lookup', 'testnet')
+  .option('--json', 'Output result as JSON')
+  .action(async (addressOrAlias: string, options: { network: string; json?: boolean }) => {
+    const { runAccountResolve } = await import('../handlers/account.js');
+    runAccountResolve(addressOrAlias, options);
+  });

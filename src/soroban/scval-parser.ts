@@ -1,4 +1,5 @@
 import { Address, StrKey, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { resolveAddressOrAlias } from '../config/aliases.js';
 
 /**
  * Typed prefixes `parseCliScValArg` understands, e.g. `u32:42` or
@@ -133,20 +134,20 @@ function isAddress(text: string): boolean {
  * other strings stay strings. Numbers, booleans, null, arrays and objects map
  * to their natural ScVal (array -> vec, object -> map).
  */
-function jsonToScVal(value: unknown, depth: number): xdr.ScVal {
+function jsonToScVal(value: unknown, depth: number, network?: string): xdr.ScVal {
   if (depth > MAX_SCVAL_DEPTH) {
     throw new Error(`Value nests deeper than ${MAX_SCVAL_DEPTH} levels`);
   }
   if (typeof value === 'string') {
-    if (PREFIX_PATTERN.test(value)) return parseTyped(value, depth);
+    if (PREFIX_PATTERN.test(value)) return parseTyped(value, depth, network);
     if (isAddress(value)) return new Address(value).toScVal();
     return nativeToScVal(value, { type: 'string' });
   }
   if (Array.isArray(value)) {
-    return xdr.ScVal.scvVec(value.map((item) => jsonToScVal(item, depth + 1)));
+    return xdr.ScVal.scvVec(value.map((item) => jsonToScVal(item, depth + 1, network)));
   }
   if (value !== null && typeof value === 'object') {
-    return objectToMap(value as Record<string, unknown>, 'map', depth);
+    return objectToMap(value as Record<string, unknown>, 'map', depth, network);
   }
   if (typeof value === 'number' && !Number.isSafeInteger(value)) {
     throw new Error(
@@ -160,10 +161,14 @@ function objectToMap(
   object: Record<string, unknown>,
   kind: 'map' | 'struct',
   depth: number,
+  network?: string,
 ): xdr.ScVal {
   const pairs = Object.entries(object).map(([key, value]) => ({
-    key: kind === 'struct' ? nativeToScVal(key, { type: 'symbol' }) : jsonToScVal(key, depth + 1),
-    val: jsonToScVal(value, depth + 1),
+    key:
+      kind === 'struct'
+        ? nativeToScVal(key, { type: 'symbol' })
+        : jsonToScVal(key, depth + 1, network),
+    val: jsonToScVal(value, depth + 1, network),
   }));
   pairs.sort((a, b) => compareScVal(a.key, b.key));
   for (let i = 1; i < pairs.length; i += 1) {
@@ -239,7 +244,7 @@ export function compareScVal(left: xdr.ScVal, right: xdr.ScVal): number {
   return Buffer.compare(left.toXDR(), right.toXDR());
 }
 
-function parseTyped(argStr: string, depth: number): xdr.ScVal {
+function parseTyped(argStr: string, depth: number, network?: string): xdr.ScVal {
   const match = argStr.match(PREFIX_PATTERN);
   /* c8 ignore next */
   if (!match) throw new Error(`Not a typed argument: "${argStr}"`);
@@ -248,7 +253,7 @@ function parseTyped(argStr: string, depth: number): xdr.ScVal {
 
   switch (type) {
     case 'address':
-      return new Address(rawValue).toScVal();
+      return new Address(resolveAddressOrAlias(rawValue, network)).toScVal();
     case 'void':
       return xdr.ScVal.scvVoid();
     case 'bool':
@@ -273,7 +278,7 @@ function parseTyped(argStr: string, depth: number): xdr.ScVal {
       if (!Array.isArray(parsed)) {
         throw new Error(`Invalid vec value: expected a JSON array, got "${rawValue}"`);
       }
-      return jsonToScVal(parsed, depth);
+      return jsonToScVal(parsed, depth, network);
     }
     case 'map':
     case 'struct': {
@@ -281,7 +286,7 @@ function parseTyped(argStr: string, depth: number): xdr.ScVal {
       if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
         throw new Error(`Invalid ${type} value: expected a JSON object, got "${rawValue}"`);
       }
-      return objectToMap(parsed as Record<string, unknown>, type, depth);
+      return objectToMap(parsed as Record<string, unknown>, type, depth, network);
     }
     case 'option': {
       if (rawValue === 'none') return xdr.ScVal.scvVoid();
@@ -293,7 +298,7 @@ function parseTyped(argStr: string, depth: number): xdr.ScVal {
           `Invalid option value "${rawValue}": expected "none" or a typed value such as "u32:1"`,
         );
       }
-      return parseTyped(rawValue, depth + 1);
+      return parseTyped(rawValue, depth + 1, network);
     }
   }
 }
@@ -305,15 +310,17 @@ function parseTyped(argStr: string, depth: number): xdr.ScVal {
  * `u32:`, `i32:`, `u64:`, `i64:`, `u128:`, `i128:`, `u256:`, `i256:`, `void:`,
  * `bytes:<hex|base64>`, `vec:<json array>`, `map:<json object>`,
  * `struct:<json object>`, `option:<typed value|none>`), automatic Stellar G/C
- * address detection, and JSON fallback. Integer prefixes are range-checked.
+ * address detection (including `@alias` lookup), and JSON fallback. Integer
+ * prefixes are range-checked.
  */
-export function parseCliScValArg(argStr: string): xdr.ScVal {
+export function parseCliScValArg(argStr: string, network?: string): xdr.ScVal {
   if (PREFIX_PATTERN.test(argStr)) {
-    return parseTyped(argStr, 0);
+    return parseTyped(argStr, 0, network);
   }
 
-  if (isAddress(argStr)) {
-    return new Address(argStr).toScVal();
+  const maybeResolved = argStr.startsWith('@') ? resolveAddressOrAlias(argStr, network) : argStr;
+  if (isAddress(maybeResolved)) {
+    return new Address(maybeResolved).toScVal();
   }
 
   try {
