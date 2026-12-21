@@ -186,7 +186,6 @@ export const hashXdrCommand = xdrCommand
     }
   });
 
-
 interface Sep7Options {
   fromXdr?: string;
   parse?: string;
@@ -215,13 +214,19 @@ function renderSep7Table(
       ['Source', result.transaction.source],
       ['Sequence', result.transaction.sequence],
       ['Fee (stroops)', result.transaction.fee],
-      ['Operations', result.transaction.operationCount + ': ' + result.transaction.operationTypes.join(', ')],
+      [
+        'Operations',
+        result.transaction.operationCount + ': ' + result.transaction.operationTypes.join(', '),
+      ],
     );
   }
   if (result.signature !== null) {
     table.push(
       ['Signature present', String(result.signature.present)],
-      ['Signature verified', result.signature.verified === null ? 'not checked' : String(result.signature.verified)],
+      [
+        'Signature verified',
+        result.signature.verified === null ? 'not checked' : String(result.signature.verified),
+      ],
       ['Signing public key', result.signature.publicKey ?? 'not supplied'],
     );
   }
@@ -236,10 +241,19 @@ export const sep7XdrCommand = xdrCommand
   .description('Create and inspect SEP-0007 Stellar URI requests')
   .option('--from-xdr <base64>', 'Create a web+stellar:tx URI from a base64 TransactionEnvelope')
   .option('--parse <uri>', 'Parse and validate a web+stellar:tx or web+stellar:pay URI')
-  .option('--callback <callback>', 'Optional SEP-0007 callback, for example url:https://example.com/callback')
+  .option(
+    '--callback <callback>',
+    'Optional SEP-0007 callback, for example url:https://example.com/callback',
+  )
   .option('--msg <message>', 'Optional message shown to the wallet user (maximum 300 characters)')
-  .option('--origin-domain <domain>', 'Originating fully qualified domain name (requires a signing key)')
-  .option('--network-passphrase <passphrase>', 'Network passphrase used for the embedded transaction')
+  .option(
+    '--origin-domain <domain>',
+    'Originating fully qualified domain name (requires a signing key)',
+  )
+  .option(
+    '--network-passphrase <passphrase>',
+    'Network passphrase used for the embedded transaction',
+  )
   .option('--signing-key-file <path>', 'Read the Ed25519 URI signing secret from a protected file')
   .option('--verify-key <G...>', 'Verify a parsed URI signature against this Ed25519 public key')
   .option('--json', 'Output decoded parameters and transaction summary as JSON')
@@ -303,7 +317,10 @@ export const sep7XdrCommand = xdrCommand
     } catch (error: unknown) {
       const message = formatRedactedError(error);
       const inputError = message === 'Provide exactly one of --from-xdr or --parse.';
-      errorSafe(inputError ? '❌ SEP-0007 input error:' : 'Failed to process SEP-0007 URI:', message);
+      errorSafe(
+        inputError ? '❌ SEP-0007 input error:' : 'Failed to process SEP-0007 URI:',
+        message,
+      );
       process.exitCode = 1;
     }
   });

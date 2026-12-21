@@ -51,7 +51,9 @@ describe('SEP-0007 URI helpers', () => {
     expect(parsed.protocol).toBe('web+stellar:');
     expect(parsed.pathname).toBe('tx');
     expect(parsed.searchParams.get('xdr')).toBe(xdr);
-    expect(parsed.searchParams.get('callback')).toBe('url:https://sign.example.com/callback?ref=123');
+    expect(parsed.searchParams.get('callback')).toBe(
+      'url:https://sign.example.com/callback?ref=123',
+    );
     expect(parsed.searchParams.get('msg')).toBe('invoice #42 & payment');
     expect(parsed.searchParams.get('network_passphrase')).toBe(Networks.TESTNET);
     expect(result.transaction?.operationCount).toBe(1);
@@ -65,7 +67,9 @@ describe('SEP-0007 URI helpers', () => {
   });
 
   it('rejects invalid XDR before creating a URI', () => {
-    expect(() => buildSep7TransactionUri('not-valid-xdr')).toThrow(/Invalid TransactionEnvelope XDR/);
+    expect(() => buildSep7TransactionUri('not-valid-xdr')).toThrow(
+      /Invalid TransactionEnvelope XDR/,
+    );
   });
 
   it('requires origin_domain and a signing key together', () => {
@@ -102,7 +106,9 @@ describe('SEP-0007 URI helpers', () => {
       verified: true,
       publicKey: Keypair.fromSecret(SEP7_PRIVATE_KEY).publicKey(),
     });
-    expect(result.uri.endsWith('signature=' + encodeURIComponent(result.parameters.signature))).toBe(true);
+    expect(
+      result.uri.endsWith('signature=' + encodeURIComponent(result.parameters.signature)),
+    ).toBe(true);
   });
 
   it('rejects invalid domain names and callback URLs', () => {
@@ -234,26 +240,31 @@ describe('SEP-0007 URI helpers', () => {
 
     expect(parsed.signature).toEqual({ present: true, verified: true, publicKey });
     const tampered = uri.replace('wallet.example.com', 'attacker.example.com');
-    expect(() => parseSep7Uri(tampered, { verifyPublicKey: publicKey })).toThrow(/verification failed/);
+    expect(() => parseSep7Uri(tampered, { verifyPublicKey: publicKey })).toThrow(
+      /verification failed/,
+    );
   });
 
-  it('requires origin_domain and signature as a pair and supports an unverified parse state', () => {
-    const destination = Keypair.random().publicKey();
-    expect(() =>
-      parseSep7Uri('web+stellar:pay?destination=' + destination + '&origin_domain=example.com'),
-    ).toThrow(/must be supplied together/);
+  it(
+    'requires origin_domain and signature as a pair and supports an unverified parse state',
+    () => {
+      const destination = Keypair.random().publicKey();
+      expect(() =>
+        parseSep7Uri('web+stellar:pay?destination=' + destination + '&origin_domain=example.com'),
+      ).toThrow(/must be supplied together/);
 
-    const signed = buildSep7TransactionUri(makeXdr(), {
-      originDomain: 'wallet.example.com',
-      signingSecret: SEP7_PRIVATE_KEY,
-    }).uri;
-    const unverified = parseSep7Uri(signed);
-    expect(unverified.signature?.verified).toBeNull();
-    expect(unverified.warnings.join(' ')).toContain('has not been verified');
-    expect(() =>
-      parseSep7Uri(signed, { verifyPublicKey: Keypair.random().publicKey() }),
-    ).toThrow(/verification failed/);
-  });
+      const signed = buildSep7TransactionUri(makeXdr(), {
+        originDomain: 'wallet.example.com',
+        signingSecret: SEP7_PRIVATE_KEY,
+      }).uri;
+      const unverified = parseSep7Uri(signed);
+      expect(unverified.signature?.verified).toBeNull();
+      expect(unverified.warnings.join(' ')).toContain('has not been verified');
+      expect(() =>
+        parseSep7Uri(signed, { verifyPublicKey: Keypair.random().publicKey() }),
+      ).toThrow(/verification failed/);
+    },
+  );
 
   it('warns when a URI exceeds the practical 2048-character compatibility threshold', () => {
     const destination = Keypair.random().publicKey();
