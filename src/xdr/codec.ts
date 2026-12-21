@@ -60,6 +60,8 @@ interface BigIntSpec {
 
 const XDR_CODECS: Record<SupportedXdrType, XdrTypeCodec> = {
   TransactionEnvelope: xdr.TransactionEnvelope as unknown as XdrTypeCodec,
+  TransactionResult: xdr.TransactionResult as unknown as XdrTypeCodec,
+  TransactionMeta: xdr.TransactionMeta as unknown as XdrTypeCodec,
   ScVal: xdr.ScVal as unknown as XdrTypeCodec,
   LedgerKey: xdr.LedgerKey as unknown as XdrTypeCodec,
   Memo: xdr.Memo as unknown as XdrTypeCodec,

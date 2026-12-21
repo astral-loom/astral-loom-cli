@@ -9,6 +9,7 @@ import type {
   EncodeOptions,
   FeeBumpOptions,
   InspectMetaOptions,
+  StreamOptions,
   VerifySigOptions,
 } from '../handlers/xdr.js';
 
@@ -92,4 +93,16 @@ export const feeBumpCommand = xdrCommand
   .action(async (innerXdr: string, options: FeeBumpOptions, command: Command) => {
     const { runFeeBump } = await import('../handlers/xdr.js');
     runFeeBump(innerXdr, options, command);
+  });
+
+
+export const streamXdrCommand = xdrCommand
+  .command('stream')
+  .description('Decode line-delimited base64 XDR values from stdin as NDJSON')
+  .option('-t, --type <type>', TYPE_OPTION_DESCRIPTION, DEFAULT_XDR_TYPE)
+  .option('--continue-on-error', 'Emit { line, error } NDJSON records and keep processing')
+  .option('--select <fieldPath>', 'Output only a dot-separated field path from each decoded value')
+  .action(async (options: StreamOptions) => {
+    const { runStreamXdr } = await import('../handlers/xdr.js');
+    await runStreamXdr(options);
   });
