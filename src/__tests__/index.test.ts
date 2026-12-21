@@ -32,6 +32,7 @@ describe('CLI entry point', () => {
       'local',
       'airgap',
       'help-export',
+      'contract-batch',
     ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');

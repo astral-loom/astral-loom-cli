@@ -28,6 +28,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom contract footprint-analyze](#loom-contract-footprint-analyze)
     - [loom contract state-diff](#loom-contract-state-diff)
     - [loom contract trace](#loom-contract-trace)
+  - [loom contract-batch](#loom-contract-batch)
   - [loom help-export](#loom-help-export)
   - [loom keys](#loom-keys)
     - [loom keys add](#loom-keys-add)
@@ -81,6 +82,7 @@ loom --help
 - [`loom balance`](#loom-balance) — Check account balances and trustlines
 - [`loom config`](#loom-config) — Manage loom CLI configuration
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
+- [`loom contract-batch`](#loom-contract-batch) — Run bounded parallel read-only Soroban contract simulations from a JSON manifest
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
@@ -595,6 +597,35 @@ loom contract trace [options] [contractId] [method] [args...]
 loom contract trace
 loom contract trace --json
 loom contract trace --help
+```
+
+### loom contract-batch
+
+Run bounded parallel read-only Soroban contract simulations from a JSON manifest
+
+**Usage**
+
+```sh
+loom contract-batch [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--file <calls.json>` | JSON array of contract calls to simulate Required. | — |
+| `--concurrency <n>` | Maximum number of concurrent simulations | `5` |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--json` | Output the ordered result array as JSON | — |
+| `--allow-partial` | Return success when one or more calls fail | — |
+
+**Examples**
+
+```sh
+loom contract-batch
+loom contract-batch --json
+loom contract-batch --help
 ```
 
 ### loom help-export
