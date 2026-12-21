@@ -95,7 +95,6 @@ export const feeBumpCommand = xdrCommand
     runFeeBump(innerXdr, options, command);
   });
 
-
 export const streamXdrCommand = xdrCommand
   .command('stream')
   .description('Decode line-delimited base64 XDR values from stdin as NDJSON')

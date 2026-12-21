@@ -47,7 +47,7 @@ function parseFieldPath(path: string): string[] {
     )
   ) {
     throw new Error(
-      'Invalid --select field path "' + path + '". Use dot-separated property names or array indexes.',
+      `Invalid --select field path "${path}". Use dot-separated property names or array indexes.`,
     );
   }
   return segments;

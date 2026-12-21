@@ -1,5 +1,6 @@
 import { Readable, Writable } from 'node:stream';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as codec from '../codec.js';
 import {
   Account,
   Asset,
@@ -93,6 +94,64 @@ describe('streamDecodeXdr', () => {
     });
 
     expect(output.read()).toBe('2\n');
+  });
+
+  it('projects string lengths and rejects traversal through primitive values', async () => {
+    const stringOutput = captureOutput();
+    const stringValue = xdr.ScVal.scvString('hello').toXdr('base64');
+    await streamDecodeXdr({
+      input: Readable.from([stringValue + '\n']),
+      output: stringOutput.stream,
+      errorOutput: captureOutput().stream,
+      type: 'ScVal',
+      select: 'string.length',
+    });
+    expect(stringOutput.read()).toBe('5\n');
+
+    const primitiveOutput = captureOutput();
+    const numberValue = xdr.ScVal.scvU32(7).toXdr('base64');
+    await streamDecodeXdr({
+      input: Readable.from([numberValue + '\n']),
+      output: primitiveOutput.stream,
+      errorOutput: captureOutput().stream,
+      type: 'ScVal',
+      select: 'u32.next',
+      continueOnError: true,
+    });
+    expect(JSON.parse(primitiveOutput.read())).toEqual({
+      line: 1,
+      error: expect.stringContaining('cannot be resolved'),
+    });
+  });
+
+  it('serializes BigInt values and handles non-Error decoder failures safely', async () => {
+    const decoder = vi.spyOn(codec, 'decodeXdr');
+    decoder.mockImplementationOnce(() => ({
+      type: 'ScVal',
+      value: { u64: 9007199254740993n } as unknown as import('@stellar/stellar-sdk').xdr.JsonValue,
+    }));
+    const bigintOutput = captureOutput();
+    await streamDecodeXdr({
+      input: Readable.from(['placeholder\n']),
+      output: bigintOutput.stream,
+      errorOutput: captureOutput().stream,
+      type: 'ScVal',
+    });
+    expect(bigintOutput.read()).toBe('{"u64":"9007199254740993"}\n');
+
+    decoder.mockImplementationOnce(() => {
+      throw 'decoder failure';
+    });
+    const errorOutput = captureOutput();
+    await streamDecodeXdr({
+      input: Readable.from(['placeholder\n']),
+      output: errorOutput.stream,
+      errorOutput: captureOutput().stream,
+      type: 'ScVal',
+      continueOnError: true,
+    });
+    expect(JSON.parse(errorOutput.read())).toEqual({ line: 1, error: 'decoder failure' });
+    decoder.mockRestore();
   });
 
   it('emits structured errors and continues processing later lines', async () => {
