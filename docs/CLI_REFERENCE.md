@@ -40,6 +40,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
     - [loom local status](#loom-local-status)
+  - [loom network-benchmark](#loom-network-benchmark)
   - [loom soroban-bindings](#loom-soroban-bindings)
   - [loom soroban-budget](#loom-soroban-budget)
   - [loom soroban-deploy](#loom-soroban-deploy)
@@ -87,6 +88,7 @@ loom --help
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
+- [`loom network-benchmark`](#loom-network-benchmark) — Benchmark Stellar Horizon and Soroban RPC endpoints
 - [`loom soroban-bindings`](#loom-soroban-bindings) — Generate typed TypeScript client bindings from a Soroban contract spec
 - [`loom soroban-budget`](#loom-soroban-budget) — Profile CPU, memory, footprint, events, and fees for a Soroban invocation
 - [`loom soroban-deploy`](#loom-soroban-deploy) — Deploy a Soroban smart contract from a compiled .wasm artifact
@@ -925,6 +927,35 @@ loom local status [options]
 loom local status
 loom local status --json
 loom local status --help
+```
+
+### loom network-benchmark
+
+Benchmark Stellar Horizon and Soroban RPC endpoints
+
+**Usage**
+
+```sh
+loom network-benchmark [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc <url>` | Soroban RPC endpoint (repeatable) | `[]` |
+| `--horizon <url>` | Horizon endpoint (repeatable) | `[]` |
+| `--runs <n>` | Number of probes per endpoint | `5` |
+| `--timeout <ms>` | Timeout per probe in milliseconds | `5000` |
+| `--json` | Output benchmark metrics as JSON | — |
+
+**Examples**
+
+```sh
+loom network-benchmark
+loom network-benchmark --json
+loom network-benchmark --help
 ```
 
 ### loom soroban-bindings
