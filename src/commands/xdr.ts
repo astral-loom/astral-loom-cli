@@ -1,5 +1,7 @@
 import { Command } from 'commander';
+import { StrKey, TransactionBuilder } from '@stellar/stellar-sdk';
 import { InputError, readTextInput } from '../io/input.js';
+import { resolveNetwork } from '../network.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
 import {
@@ -24,6 +26,13 @@ interface EncodeOptions {
   json?: boolean;
   file?: string;
   stdin?: boolean;
+}
+
+interface HashOptions {
+  network: string;
+  networkPassphrase?: string;
+  signatureBase?: boolean;
+  json?: boolean;
 }
 
 const TYPE_OPTION_DESCRIPTION = `XDR type (${SUPPORTED_XDR_TYPES.join('|')})`;
@@ -119,6 +128,57 @@ export const encodeXdrCommand = xdrCommand
       }
     } catch (error: unknown) {
       errorSafe(`Failed to encode XDR as ${xdrType}:`, formatRedactedError(error));
+      process.exitCode = 1;
+    }
+  });
+
+export const hashXdrCommand = xdrCommand
+  .command('hash')
+  .description('Compute a Stellar transaction hash and pre-authorized transaction signer')
+  .argument('[xdrString]', 'Base64 encoded transaction envelope XDR (or - to read from stdin)')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--network-passphrase <passphrase>', 'Custom network passphrase (overrides --network)')
+  .option('--signature-base', 'Include the raw signature-base bytes as hexadecimal')
+  .option('--json', 'Output the result as compact JSON')
+  .action(async (xdrArg: string | undefined, options: HashOptions) => {
+    let xdrInput: string;
+    try {
+      xdrInput = await readTextInput({ positional: xdrArg });
+    } catch (error: unknown) {
+      errorSafe('❌ Input error:', formatRedactedError(error));
+      process.exitCode = 1;
+      return;
+    }
+
+    try {
+      const network = resolveNetwork(options.network);
+      const networkPassphrase = options.networkPassphrase ?? network.networkPassphrase;
+      if (networkPassphrase.length === 0) {
+        throw new Error('Network passphrase must not be empty.');
+      }
+
+      const transaction = TransactionBuilder.fromXdr(xdrInput, networkPassphrase);
+      const hashBytes = transaction.hash();
+      const result = {
+        hash: Buffer.from(hashBytes).toString('hex'),
+        preAuthTxSigner: StrKey.encodePreAuthTx(hashBytes),
+        ...(options.signatureBase
+          ? { signatureBase: Buffer.from(transaction.signatureBase()).toString('hex') }
+          : {}),
+      };
+
+      if (options.json) {
+        logSafe(JSON.stringify(result));
+        return;
+      }
+
+      logSafe('Transaction hash: ' + result.hash);
+      logSafe('Pre-auth transaction signer: ' + result.preAuthTxSigner);
+      if (result.signatureBase !== undefined) {
+        logSafe('Signature base: ' + result.signatureBase);
+      }
+    } catch (error: unknown) {
+      errorSafe('Failed to compute transaction hash:', formatRedactedError(error));
       process.exitCode = 1;
     }
   });
