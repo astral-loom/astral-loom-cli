@@ -52,6 +52,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom xdr](#loom-xdr)
     - [loom xdr decode](#loom-xdr-decode)
     - [loom xdr encode](#loom-xdr-encode)
+    - [loom xdr fee-bump](#loom-xdr-fee-bump)
     - [loom xdr verify-sig](#loom-xdr-verify-sig)
 
 ## loom
@@ -1253,6 +1254,7 @@ loom xdr --help
 
 - [`loom xdr decode`](#loom-xdr-decode) — Decode a base64 XDR string into JSON
 - [`loom xdr encode`](#loom-xdr-encode) — Encode JSON into a canonical base64 XDR string
+- [`loom xdr fee-bump`](#loom-xdr-fee-bump) — Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source
 - [`loom xdr verify-sig`](#loom-xdr-verify-sig) — Verify which public keys signed an envelope and whether weights meet thresholds
 
 #### loom xdr decode
@@ -1320,6 +1322,40 @@ loom xdr encode [options] [jsonString]
 loom xdr encode
 loom xdr encode --json
 loom xdr encode --help
+```
+
+#### loom xdr fee-bump
+
+Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source
+
+**Usage**
+
+```sh
+loom xdr fee-bump [options] <innerXdr>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<innerXdr>` | Yes | Base64 encoded signed TransactionEnvelope XDR to wrap | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--fee-source <publicKey>` | Public key (G...) of the account that pays the fee Required. | — |
+| `--max-fee <stroops>` | Per-operation fee in stroops the fee source will pay (at least the inner per-operation fee) Required. | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--sign-env <ENV_VAR>` | Sign the fee-bump envelope with the secret seed in this environment variable | — |
+| `--json` | Output the fee-bump envelope and hashes as JSON | — |
+
+**Examples**
+
+```sh
+loom xdr fee-bump <innerXdr>
+loom xdr fee-bump <innerXdr> --json
+loom xdr fee-bump --help
 ```
 
 #### loom xdr verify-sig
