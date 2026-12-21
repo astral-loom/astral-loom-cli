@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `loom xdr verify-sig <xdrString>` verifies every decorated envelope signature against repeatable `--signer` public keys, and with `--check-thresholds` fetches the source account signers and thresholds from Horizon to report cumulative signature weight against the low/med/high and highest operation thresholds. Detection covers valid, tampered, and unmatched signatures, table and `--json` output, and a non-zero exit code when verification fails (closes #71).
 - `loom local <status|config|fund <publicKey>>` helper for Stellar Quickstart standalone Docker environments, with endpoint validation that permits plain HTTP only for localhost/127.0.0.1 and saves a discovered `local` profile in `~/.loomrc.json` (closes #132).
 - Secret-key redaction (`src/security/redact.ts`) for Stellar secret seeds, 12/24-word mnemonics, and bearer tokens, wired into CLI error paths and the sanitized logger (closes #133).
 - Mainnet confirmation guard (`src/security/mainnet-guard.ts`) with interactive y/N prompt, `--yes`, and `LOOM_CONFIRM_MAINNET=true` for `loom submit` (closes #134).
