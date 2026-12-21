@@ -89,7 +89,6 @@ function mockAccount(account: unknown): void {
   } as never);
 }
 
-
 describe('xdr decode command', () => {
   let logSpy: ReturnType<typeof vi.spyOn>;
   let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -853,4 +852,3 @@ describe('xdr verify-sig command', () => {
     expect(process.exitCode).toBe(1);
   });
 });
-
