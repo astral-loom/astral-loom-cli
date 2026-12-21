@@ -34,6 +34,7 @@
 | `loom local fund <publicKey> [--json]` | Fund an account through the local Quickstart Friendbot endpoint. |
 | `loom airgap <export\|inspect\|sign\|import>` | Air-gapped offline signing: export an unsigned envelope as a versioned, SHA-256-checksummed JSON bundle, inspect/sign it offline (zero network calls, summary regenerated from the XDR, multi-signer round-trips), then import to print the ready signed XDR or `--submit` it. |
 | `loom config <set\|get\|unset\|list>` | Persist defaults (`network`, `rpcUrl`) in `~/.loomrc.json` (`0600` permissions). |
+| `loom keys <add\|generate\|list\|address\|remove> [name]` | Encrypted local keystore in `~/.loom/keys` (scrypt + AES-256-GCM, `0600` files). `add`/`generate` take a passphrase via `--password-env <ENV_VAR>` or a hidden prompt (`add` also accepts `--secret-env <ENV_VAR>`) and never store plaintext; `list`/`address` never decrypt and support `--json`. |
 
 All CLI error paths redact Stellar secret seeds, 12/24-word mnemonics, and bearer tokens before writing to stderr or JSON error output.
 

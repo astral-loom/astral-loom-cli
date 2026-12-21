@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Encrypted local keystore (`src/keystore/store.ts`) and `loom keys <add|generate|list|address|remove>` commands: scrypt key derivation with AES-256-GCM, random salt and IV, `0600` files in `~/.loom/keys`, alias names sanitised against path traversal, passphrase via `--password-env` or a hidden prompt, and `list`/`address` that never decrypt secret keys (closes #77).
 - `loom local <status|config|fund <publicKey>>` helper for Stellar Quickstart standalone Docker environments, with endpoint validation that permits plain HTTP only for localhost/127.0.0.1 and saves a discovered `local` profile in `~/.loomrc.json` (closes #132).
 - Secret-key redaction (`src/security/redact.ts`) for Stellar secret seeds, 12/24-word mnemonics, and bearer tokens, wired into CLI error paths and the sanitized logger (closes #133).
 - Mainnet confirmation guard (`src/security/mainnet-guard.ts`) with interactive y/N prompt, `--yes`, and `LOOM_CONFIRM_MAINNET=true` for `loom submit` (closes #134).
