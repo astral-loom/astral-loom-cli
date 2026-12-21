@@ -43,6 +43,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-bindings](#loom-soroban-bindings)
   - [loom soroban-budget](#loom-soroban-budget)
   - [loom soroban-deploy](#loom-soroban-deploy)
+  - [loom soroban-diff](#loom-soroban-diff)
   - [loom soroban-events](#loom-soroban-events)
   - [loom soroban-install](#loom-soroban-install)
   - [loom soroban-invoke](#loom-soroban-invoke)
@@ -89,6 +90,7 @@ loom --help
 - [`loom soroban-bindings`](#loom-soroban-bindings) — Generate typed TypeScript client bindings from a Soroban contract spec
 - [`loom soroban-budget`](#loom-soroban-budget) — Profile CPU, memory, footprint, events, and fees for a Soroban invocation
 - [`loom soroban-deploy`](#loom-soroban-deploy) — Deploy a Soroban smart contract from a compiled .wasm artifact
+- [`loom soroban-diff`](#loom-soroban-diff) — Compare the exported specs of two Soroban contracts or WASM files
 - [`loom soroban-events`](#loom-soroban-events) — Inspect emitted Soroban contract events from a Stellar RPC endpoint
 - [`loom soroban-install`](#loom-soroban-install) — Upload Soroban WASM bytecode to the network with deduplication checks
 - [`loom soroban-invoke`](#loom-soroban-invoke) — Simulate a Soroban smart contract invocation
@@ -1025,6 +1027,40 @@ loom soroban-deploy [options]
 loom soroban-deploy
 loom soroban-deploy --json
 loom soroban-deploy --help
+```
+
+### loom soroban-diff
+
+Compare the exported specs of two Soroban contracts or WASM files
+
+**Usage**
+
+```sh
+loom soroban-diff [options] <sourceA> <sourceB>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<sourceA>` | Yes | First target: contract ID (C..., optional @testnet/@mainnet) or .wasm path | — |
+| `<sourceB>` | Yes | Second target: contract ID (C..., optional @testnet/@mainnet) or .wasm path | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Default network for contract IDs without a suffix (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL for contract targets | — |
+| `--json` | Output the diff as deterministic JSON | — |
+| `--exit-code` | Exit with code 1 when differences exist | — |
+
+**Examples**
+
+```sh
+loom soroban-diff <sourceA> <sourceB>
+loom soroban-diff <sourceA> <sourceB> --json
+loom soroban-diff --help
 ```
 
 ### loom soroban-events
