@@ -4,6 +4,7 @@ import { readConfig } from '../commands/config.js';
 import type { SubmitOptions } from '../commands/submit.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
+import { withSpinner } from '../ui/spinner.js';
 import { InputError, readTextInput } from '../io/input.js';
 import { confirmMainnetAction, isMainnetPassphrase } from '../security/mainnet-guard.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
@@ -69,7 +70,11 @@ export async function runSubmit(
     }
 
     const transaction = TransactionBuilder.fromXDR(xdrInput, netConfig.networkPassphrase);
-    const response = await server.submitTransaction(transaction);
+    const response = await withSpinner(
+      `Submitting transaction to ${netConfig.name}...`,
+      () => server.submitTransaction(transaction),
+      { json: options.json },
+    );
 
     const explorer = `${netConfig.explorerBase}/tx/${response.hash}`;
     if (options.json) {

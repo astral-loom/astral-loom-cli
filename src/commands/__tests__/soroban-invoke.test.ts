@@ -278,4 +278,42 @@ describe('soroban-invoke command', () => {
     printed = '';
     expect(printed).toBe('');
   });
+
+  it('prints unsigned base64 transaction XDR cleanly with --print-xdr in human and --json modes without calling RPC', async () => {
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'balance',
+      `address:${validAccount}`,
+      '--print-xdr',
+    ]);
+
+    expect(state.rpcUrl).toBe('');
+    expect(state.simulateMock).not.toHaveBeenCalled();
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    const printedXdr = String(logSpy.mock.calls[0][0]);
+    expect(() => xdr.TransactionEnvelope.fromXDR(printedXdr, 'base64')).not.toThrow();
+    expect(process.exitCode).toBeUndefined();
+
+    logSpy.mockClear();
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      validContractId,
+      'balance',
+      `address:${validAccount}`,
+      '--print-xdr',
+      '--json',
+    ]);
+
+    expect(state.rpcUrl).toBe('');
+    expect(state.simulateMock).not.toHaveBeenCalled();
+    const payload = JSON.parse(String(logSpy.mock.calls[0][0]));
+    expect(payload.contractId).toBe(validContractId);
+    expect(payload.method).toBe('balance');
+    expect(payload.network).toBe('testnet');
+    expect(() => xdr.TransactionEnvelope.fromXDR(payload.xdr, 'base64')).not.toThrow();
+    expect(process.exitCode).toBeUndefined();
+  });
 });

@@ -21,12 +21,21 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
     SIMULATION_SOURCE_ACCOUNT,
   )
   .option('--json', 'Output result as JSON, with error hints under a hint field')
+  // Same flag as addPrintXdrOption() in utils/dry-run.ts, declared inline because that
+  // module loads the Stellar SDK and this file must stay SDK-free for fast --help.
+  .option('--print-xdr', 'Print the unsigned base64 transaction XDR envelope')
   .action(
     async (
       contractId: string,
       method: string,
       args: string[],
-      options: { network: string; rpcUrl?: string; source: string; json?: boolean },
+      options: {
+        network: string;
+        rpcUrl?: string;
+        source: string;
+        json?: boolean;
+        printXdr?: boolean;
+      },
       command: Command,
     ) => {
       const { runSorobanInvoke } = await import('../handlers/soroban-invoke.js');

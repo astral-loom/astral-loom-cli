@@ -3,6 +3,7 @@ import { Horizon, StrKey } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
+import { withSpinner } from '../ui/spinner.js';
 import { renderTable } from '../ui/table.js';
 
 function truncateIssuer(issuer: string): string {
@@ -39,7 +40,11 @@ export async function runBalance(
       console.log(`Querying ${netConfig.name} for account: ${publicKey}\n`);
     }
 
-    const account = await server.accounts().accountId(publicKey).call();
+    const account = await withSpinner(
+      `Fetching balances on ${netConfig.name}...`,
+      () => server.accounts().accountId(publicKey).call(),
+      { json: options.json },
+    );
 
     if (options.json) {
       console.log(

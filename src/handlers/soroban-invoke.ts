@@ -13,6 +13,7 @@ import {
 import { readConfig } from '../commands/config.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
+import { withSpinner } from '../ui/spinner.js';
 
 function formatBigIntSafe(value: unknown): string {
   return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
@@ -73,7 +74,13 @@ export async function runSorobanInvoke(
   contractId: string,
   method: string,
   args: string[],
-  options: { network: string; rpcUrl?: string; source: string; json?: boolean },
+  options: {
+    network: string;
+    rpcUrl?: string;
+    source: string;
+    json?: boolean;
+    printXdr?: boolean;
+  },
   command: Command,
 ): Promise<void> {
   try {
@@ -96,13 +103,8 @@ export async function runSorobanInvoke(
     const netConfig = resolveNetwork(targetNetwork);
     const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
 
-    const server = new rpc.Server(rpcUrl);
     const contract = new Contract(contractId);
     const scValArgs = args.map((argStr) => parseCliScValArg(argStr));
-
-    if (!options.json) {
-      console.log(`Simulating ${method} on contract ${contractId} (${netConfig.name})...`);
-    }
 
     const account = new Account(options.source, '0');
     const tx = new TransactionBuilder(account, {
@@ -113,7 +115,34 @@ export async function runSorobanInvoke(
       .setTimeout(30)
       .build();
 
-    const simResult = await server.simulateTransaction(tx);
+    if (options.printXdr) {
+      const txXdr = tx.toXDR();
+      if (options.json) {
+        console.log(
+          JSON.stringify({
+            contractId,
+            method,
+            network: netConfig.name,
+            xdr: txXdr,
+          }),
+        );
+      } else {
+        console.log(txXdr);
+      }
+      return;
+    }
+
+    const server = new rpc.Server(rpcUrl);
+
+    if (!options.json) {
+      console.log(`Simulating ${method} on contract ${contractId} (${netConfig.name})...`);
+    }
+
+    const simResult = await withSpinner(
+      `Simulating ${method} on ${netConfig.name}...`,
+      () => server.simulateTransaction(tx),
+      { json: options.json },
+    );
 
     if (rpc.Api.isSimulationError(simResult)) {
       if (options.json) {
