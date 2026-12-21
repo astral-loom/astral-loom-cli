@@ -6,6 +6,7 @@ import {
   Networks,
   StrKey,
   TransactionBuilder,
+  nativeToScVal,
   rpc,
   xdr,
 } from '@stellar/stellar-sdk';
@@ -62,16 +63,20 @@ function ledgerEntry(value: bigint): xdr.LedgerEntry {
   return {
     data: {
       type: 'contractData',
-      contractData: { val: xdr.ScVal.scvI128(value) },
+      contractData: { val: nativeToScVal(value, { type: 'i128' }) },
     },
-    toXDR: () => Buffer.from('entry'),
+    toXDR: (format?: string) =>
+      format === 'base64' ? Buffer.from('entry').toString('base64') : Buffer.from('entry'),
   } as unknown as xdr.LedgerEntry;
 }
 
 function accountEntry(): xdr.LedgerEntry {
   return {
     data: { type: 'account' },
-    toXDR: () => Buffer.from('account-entry'),
+    toXDR: (format?: string) =>
+      format === 'base64'
+        ? Buffer.from('account-entry').toString('base64')
+        : Buffer.from('account-entry'),
   } as unknown as xdr.LedgerEntry;
 }
 
@@ -185,7 +190,7 @@ describe('contract state-diff command', () => {
   });
 
   it('does not claim zero mutations when the RPC omits stateChanges', async () => {
-    state.simulateMock.mockResolvedValueOnce(response('success', undefined));
+    state.simulateMock.mockResolvedValueOnce({ ...response('success'), stateChanges: undefined });
     await contractStateDiffCommand.parseAsync([
       'node',
       'state-diff',
@@ -199,25 +204,13 @@ describe('contract state-diff command', () => {
 
   it('handles restoration and simulation errors with non-zero exit status', async () => {
     state.simulateMock.mockResolvedValueOnce(response('restore'));
-    await contractStateDiffCommand.parseAsync([
-      'node',
-      'state-diff',
-      contractId,
-      'read',
-      '--json',
-    ]);
+    await contractStateDiffCommand.parseAsync(['node', 'state-diff', contractId, 'read', '--json']);
     expect(JSON.parse(String(logSpy.mock.calls[0][0])).status).toBe('restore');
     expect(process.exitCode).toBe(1);
 
     process.exitCode = undefined;
     state.simulateMock.mockResolvedValueOnce(response('error'));
-    await contractStateDiffCommand.parseAsync([
-      'node',
-      'state-diff',
-      contractId,
-      'read',
-      '--json',
-    ]);
+    await contractStateDiffCommand.parseAsync(['node', 'state-diff', contractId, 'read', '--json']);
     expect(JSON.parse(String(logSpy.mock.calls[1][0])).error).toContain('HostError');
     expect(process.exitCode).toBe(1);
   });

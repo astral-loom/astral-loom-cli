@@ -227,9 +227,7 @@ export const contractStateDiffCommand = new Command('state-diff')
     ) => {
       try {
         if (
-          options.xdr
-            ? contractId !== undefined || method !== undefined
-            : !contractId || !method
+          options.xdr ? contractId !== undefined || method !== undefined : !contractId || !method
         ) {
           throw new Error('Provide either --xdr <txXdr> or <contractId> <method> [args...].');
         }
