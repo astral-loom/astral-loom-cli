@@ -40,6 +40,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
     - [loom local status](#loom-local-status)
+  - [loom sep10](#loom-sep10)
+    - [loom sep10 auth](#loom-sep10-auth)
   - [loom soroban-bindings](#loom-soroban-bindings)
   - [loom soroban-budget](#loom-soroban-budget)
   - [loom soroban-deploy](#loom-soroban-deploy)
@@ -87,6 +89,7 @@ loom --help
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
+- [`loom sep10`](#loom-sep10) — Run SEP-10 Stellar Web Authentication flows
 - [`loom soroban-bindings`](#loom-soroban-bindings) — Generate typed TypeScript client bindings from a Soroban contract spec
 - [`loom soroban-budget`](#loom-soroban-budget) — Profile CPU, memory, footprint, events, and fees for a Soroban invocation
 - [`loom soroban-deploy`](#loom-soroban-deploy) — Deploy a Soroban smart contract from a compiled .wasm artifact
@@ -925,6 +928,66 @@ loom local status [options]
 loom local status
 loom local status --json
 loom local status --help
+```
+
+### loom sep10
+
+Run SEP-10 Stellar Web Authentication flows
+
+**Usage**
+
+```sh
+loom sep10 [options] [command]
+```
+
+**Examples**
+
+```sh
+loom sep10 --help
+```
+
+**Subcommands**
+
+- [`loom sep10 auth`](#loom-sep10-auth) — Authenticate to a Stellar anchor and obtain a JWT
+
+#### loom sep10 auth
+
+Authenticate to a Stellar anchor and obtain a JWT
+
+**Usage**
+
+```sh
+loom sep10 auth [options] <domain>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<domain>` | Yes | Anchor home domain | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--account <account>` | Stellar account public key Required. | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--secret-env <envVar>` | Read the signing secret from this environment variable | — |
+| `--key-alias <alias>` | Read and decrypt a signing key from the local keystore | — |
+| `--keystore <alias>` | Alias for --key-alias | — |
+| `--key <alias>` | Alias for --key-alias | — |
+| `--password-env <envVar>` | Read the keystore passphrase from this environment variable | — |
+| `--web-auth-endpoint <url>` | Override WEB_AUTH_ENDPOINT | — |
+| `--signing-key <signingKey>` | Override the anchor signing key | — |
+| `--token-only` | Print only the raw JWT | — |
+| `--json` | Output authentication result as JSON | — |
+
+**Examples**
+
+```sh
+loom sep10 auth <domain>
+loom sep10 auth <domain> --json
+loom sep10 auth --help
 ```
 
 ### loom soroban-bindings
