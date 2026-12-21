@@ -41,6 +41,8 @@
     "format:check": "prettier --check \"src/**/*.ts\"",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "docs:generate": "tsx scripts/generate-cli-docs.ts",
+    "docs:check": "tsx scripts/generate-cli-docs.ts --check",
     "prepublishOnly": "npm run lint && npm run format:check && npm run typecheck && npm run test:coverage && npm run build"
   },
   "dependencies": {
