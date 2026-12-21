@@ -198,17 +198,12 @@ registerStepHandler('xdr.validate', async (step) => {
 });
 registerStepHandler('assert', async (step, context) => {
   const expected = interpolate(step.expected, context as Record<string, unknown>);
-  const actualPath = typeof step.actual === 'string' ? step.actual : '';
-  const actual = actualPath.startsWith('${')
-    ? interpolateString(actualPath, context as Record<string, unknown>)
-    : resolvePath(context, actualPath.replace(/^\$\{|\}$/g, ''));
-  // simpler: if step.actual is dotted path
-  let actualValue = step.actual;
-  if (typeof step.actual === 'string' && !step.actual.includes('${')) {
-    actualValue = resolvePath(context, step.actual);
-  }
-  if (String(actualValue) !== String(expected) && actual !== expected) {
-    // fallback equality
+  // Resolve dotted paths against context when possible; otherwise treat the
+  // (already interpolated) value as a literal.
+  let actualValue: unknown = step.actual;
+  if (typeof step.actual === 'string') {
+    const resolved = resolvePath(context, step.actual);
+    if (resolved !== undefined) actualValue = resolved;
   }
   const ok = String(actualValue) === String(expected);
   if (!ok)
