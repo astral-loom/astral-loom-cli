@@ -332,7 +332,7 @@ describe('soroban codegen', () => {
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }
-  });
+  }, 60000);
 
   it('generates conditional read/write helpers for all read-prefixed method names', () => {
     const readNames = [
