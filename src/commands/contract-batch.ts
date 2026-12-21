@@ -51,10 +51,7 @@ function validateManifest(value: unknown): ContractCall[] {
       throw new Error(`Call at index ${index} must be an object`);
     }
     const candidate = call as Record<string, unknown>;
-    if (
-      typeof candidate.contractId !== 'string' ||
-      !StrKey.isValidContract(candidate.contractId)
-    ) {
+    if (typeof candidate.contractId !== 'string' || !StrKey.isValidContract(candidate.contractId)) {
       throw new Error(`Call at index ${index} has an invalid contractId`);
     }
     if (typeof candidate.method !== 'string' || candidate.method.length === 0) {

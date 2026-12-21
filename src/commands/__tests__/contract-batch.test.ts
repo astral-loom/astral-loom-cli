@@ -83,7 +83,10 @@ describe('contract-batch command', () => {
 
   it('bounds active work and keeps the original result ordering', async () => {
     const calls = Array.from({ length: 5 }, (_, index) => ({
-      id: String(index), contractId, method: `call${index}`, args: [],
+      id: String(index),
+      contractId,
+      method: `call${index}`,
+      args: [],
     }));
     let active = 0;
     let maximum = 0;
@@ -97,7 +100,13 @@ describe('contract-batch command', () => {
     });
     const path = await manifest(calls);
     await contractBatchCommand.parseAsync([
-      'node', 'contract-batch', '--file', path, '--concurrency', '2', '--json',
+      'node',
+      'contract-batch',
+      '--file',
+      path,
+      '--concurrency',
+      '2',
+      '--json',
     ]);
     const results = JSON.parse(String(logSpy.mock.calls[0][0])) as Array<{ id: string }>;
     expect(maximum).toBe(2);
@@ -118,7 +127,12 @@ describe('contract-batch command', () => {
       .mockResolvedValueOnce({ kind: 'restore', restorePreamble: { minResourceFee: '77' } })
       .mockResolvedValueOnce({ kind: 'unknown' });
     await contractBatchCommand.parseAsync([
-      'node', 'contract-batch', '--file', await manifest(calls), '--json', '--allow-partial',
+      'node',
+      'contract-batch',
+      '--file',
+      await manifest(calls),
+      '--json',
+      '--allow-partial',
     ]);
     const results = JSON.parse(String(logSpy.mock.calls[0][0])) as Array<{ status: string }>;
     expect(results.map((result) => result.status)).toEqual([
@@ -134,7 +148,11 @@ describe('contract-batch command', () => {
     state.simulateMock.mockReset();
     state.simulateMock.mockResolvedValueOnce({ kind: 'error', error: 'bad call' });
     await contractBatchCommand.parseAsync([
-      'node', 'contract-batch', '--file', await manifest([calls[1]]), '--json',
+      'node',
+      'contract-batch',
+      '--file',
+      await manifest([calls[1]]),
+      '--json',
     ]);
     expect(process.exitCode).toBe(1);
   });
@@ -143,8 +161,12 @@ describe('contract-batch command', () => {
     state.config = { network: 'mainnet', rpcUrl: 'https://saved.example' };
     state.simulateMock.mockResolvedValueOnce(success());
     await contractBatchCommand.parseAsync([
-      'node', 'contract-batch', '--file', await manifest([{ contractId, method: 'balance' }]),
-      '--rpc-url', 'https://custom.example',
+      'node',
+      'contract-batch',
+      '--file',
+      await manifest([{ contractId, method: 'balance' }]),
+      '--rpc-url',
+      'https://custom.example',
     ]);
     expect(state.rpcUrl).toBe('https://custom.example');
     expect(String(logSpy.mock.calls[0][0])).toContain('Min Resource Fee');
@@ -165,15 +187,16 @@ describe('contract-batch command', () => {
     expect(process.exitCode).toBe(1);
   });
 
-  it.each([
-    ['not-json', 'Unexpected token'],
-  ])('rejects malformed input (%s)', async (contents, _message) => {
-    const path = join(directory, 'invalid.json');
-    await writeFile(path, contents);
-    await contractBatchCommand.parseAsync(['node', 'contract-batch', '--file', path, '--json']);
-    expect(errorSpy).toHaveBeenCalled();
-    expect(process.exitCode).toBe(1);
-  });
+  it.each([['not-json', 'Unexpected token']])(
+    'rejects malformed input (%s)',
+    async (contents, _message) => {
+      const path = join(directory, 'invalid.json');
+      await writeFile(path, contents);
+      await contractBatchCommand.parseAsync(['node', 'contract-batch', '--file', path, '--json']);
+      expect(errorSpy).toHaveBeenCalled();
+      expect(process.exitCode).toBe(1);
+    },
+  );
 
   it('rejects non-object calls and non-string contract IDs', async () => {
     for (const value of [
@@ -203,7 +226,12 @@ describe('contract-batch command', () => {
 
   it('rejects non-positive concurrency before reading calls', async () => {
     await contractBatchCommand.parseAsync([
-      'node', 'contract-batch', '--file', join(directory, 'missing.json'), '--concurrency', '0',
+      'node',
+      'contract-batch',
+      '--file',
+      join(directory, 'missing.json'),
+      '--concurrency',
+      '0',
     ]);
     expect(process.exitCode).toBe(1);
   });
