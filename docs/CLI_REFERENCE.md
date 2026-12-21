@@ -26,8 +26,15 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom config unset](#loom-config-unset)
   - [loom contract](#loom-contract)
     - [loom contract footprint-analyze](#loom-contract-footprint-analyze)
+    - [loom contract state-diff](#loom-contract-state-diff)
     - [loom contract trace](#loom-contract-trace)
   - [loom help-export](#loom-help-export)
+  - [loom keys](#loom-keys)
+    - [loom keys add](#loom-keys-add)
+    - [loom keys address](#loom-keys-address)
+    - [loom keys generate](#loom-keys-generate)
+    - [loom keys list](#loom-keys-list)
+    - [loom keys remove](#loom-keys-remove)
   - [loom local](#loom-local)
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
@@ -38,6 +45,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-events](#loom-soroban-events)
   - [loom soroban-install](#loom-soroban-install)
   - [loom soroban-invoke](#loom-soroban-invoke)
+  - [loom soroban-tx-status](#loom-soroban-tx-status)
   - [loom submit](#loom-submit)
   - [loom xdr](#loom-xdr)
     - [loom xdr decode](#loom-xdr-decode)
@@ -73,6 +81,7 @@ loom --help
 - [`loom config`](#loom-config) — Manage loom CLI configuration
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
+- [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
 - [`loom soroban-bindings`](#loom-soroban-bindings) — Generate typed TypeScript client bindings from a Soroban contract spec
 - [`loom soroban-budget`](#loom-soroban-budget) — Profile CPU, memory, footprint, events, and fees for a Soroban invocation
@@ -80,6 +89,7 @@ loom --help
 - [`loom soroban-events`](#loom-soroban-events) — Inspect emitted Soroban contract events from a Stellar RPC endpoint
 - [`loom soroban-install`](#loom-soroban-install) — Upload Soroban WASM bytecode to the network with deduplication checks
 - [`loom soroban-invoke`](#loom-soroban-invoke) — Simulate a Soroban smart contract invocation
+- [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
 - [`loom submit`](#loom-submit) — Submit a signed transaction envelope (XDR) to the network
 - [`loom xdr`](#loom-xdr) — Utilities for working with XDR
 
@@ -471,6 +481,7 @@ loom contract --help
 **Subcommands**
 
 - [`loom contract footprint-analyze`](#loom-contract-footprint-analyze) — Audit a Soroban invocation footprint (ledger-key counts/bytes by type) against resource ceilings
+- [`loom contract state-diff`](#loom-contract-state-diff) — Preview Soroban ledger footprint and storage changes from simulation
 - [`loom contract trace`](#loom-contract-trace) — Visualize Soroban diagnostic events and nested cross-contract call trees
 
 #### loom contract footprint-analyze
@@ -511,6 +522,42 @@ loom contract footprint-analyze [options] [contractId] [method] [args...]
 loom contract footprint-analyze
 loom contract footprint-analyze --json
 loom contract footprint-analyze --help
+```
+
+#### loom contract state-diff
+
+Preview Soroban ledger footprint and storage changes from simulation
+
+**Usage**
+
+```sh
+loom contract state-diff [options] [contractId] [method] [args...]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[contractId]` | No | Contract ID (C...) for live simulation | — |
+| `[method]` | No | Method name for live simulation | — |
+| `[args...]` | No | Arguments (JSON values or typed prefixes like address:G..., u32:1) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--xdr <txXdr>` | Simulate an existing transaction envelope from base64 XDR | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `-s, --source <address>` | Source account address used for a call simulation | `GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF` |
+| `--json` | Output footprint and state changes as JSON | — |
+
+**Examples**
+
+```sh
+loom contract state-diff
+loom contract state-diff --json
+loom contract state-diff --help
 ```
 
 #### loom contract trace
@@ -571,6 +618,179 @@ loom help-export [options]
 ```sh
 loom help-export
 loom help-export --help
+```
+
+### loom keys
+
+Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
+
+**Usage**
+
+```sh
+loom keys [options] [command]
+```
+
+**Examples**
+
+```sh
+loom keys --help
+```
+
+**Subcommands**
+
+- [`loom keys add`](#loom-keys-add) — Encrypt an existing secret key under a name
+- [`loom keys address`](#loom-keys-address) — Show the public key for a stored key (never decrypts)
+- [`loom keys generate`](#loom-keys-generate) — Generate a new keypair and store it encrypted under a name
+- [`loom keys list`](#loom-keys-list) — List stored key names and public keys (never decrypts)
+- [`loom keys remove`](#loom-keys-remove) — Delete a stored key
+
+#### loom keys add
+
+Encrypt an existing secret key under a name
+
+**Usage**
+
+```sh
+loom keys add [options] <name>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<name>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--secret-env <envVar>` | Read the secret key from this environment variable | — |
+| `--password-env <envVar>` | Read the passphrase from this environment variable | — |
+| `--json` | Output the stored key entry as JSON | — |
+
+**Examples**
+
+```sh
+loom keys add <name>
+loom keys add <name> --json
+loom keys add --help
+```
+
+#### loom keys address
+
+Show the public key for a stored key (never decrypts)
+
+**Aliases:** `show`
+
+**Usage**
+
+```sh
+loom keys address [options] <name>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<name>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output the key entry as JSON | — |
+
+**Examples**
+
+```sh
+loom keys address <name>
+loom keys address <name> --json
+loom keys address --help
+```
+
+#### loom keys generate
+
+Generate a new keypair and store it encrypted under a name
+
+**Usage**
+
+```sh
+loom keys generate [options] <name>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<name>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--password-env <envVar>` | Read the passphrase from this environment variable | — |
+| `--json` | Output the stored key entry as JSON | — |
+
+**Examples**
+
+```sh
+loom keys generate <name>
+loom keys generate <name> --json
+loom keys generate --help
+```
+
+#### loom keys list
+
+List stored key names and public keys (never decrypts)
+
+**Usage**
+
+```sh
+loom keys list [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output the key entries as JSON | — |
+
+**Examples**
+
+```sh
+loom keys list
+loom keys list --json
+loom keys list --help
+```
+
+#### loom keys remove
+
+Delete a stored key
+
+**Usage**
+
+```sh
+loom keys remove [options] <name>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<name>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output the removed key entry as JSON | — |
+
+**Examples**
+
+```sh
+loom keys remove <name>
+loom keys remove <name> --json
+loom keys remove --help
 ```
 
 ### loom local
@@ -873,6 +1093,41 @@ loom soroban-invoke [options] <contractId> <method> [args...]
 loom soroban-invoke <contractId> <method>
 loom soroban-invoke <contractId> <method> --json
 loom soroban-invoke --help
+```
+
+### loom soroban-tx-status
+
+Poll and decode a Soroban RPC transaction receipt by hash
+
+**Usage**
+
+```sh
+loom soroban-tx-status [options] <txHash>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<txHash>` | Yes | Transaction hash (64-character hex string) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--watch` | Poll until the transaction reaches a terminal status | — |
+| `--poll-interval <ms>` | Milliseconds between polls in watch mode | — |
+| `--max-attempts <n>` | Maximum poll attempts in watch mode | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--json` | Output the transaction summary as JSON with BigInt-safe formatting | — |
+
+**Examples**
+
+```sh
+loom soroban-tx-status <txHash>
+loom soroban-tx-status <txHash> --json
+loom soroban-tx-status --help
 ```
 
 ### loom submit
