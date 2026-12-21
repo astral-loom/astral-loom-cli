@@ -40,6 +40,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
     - [loom local status](#loom-local-status)
+  - [loom rpc-health](#loom-rpc-health)
   - [loom soroban-bindings](#loom-soroban-bindings)
   - [loom soroban-budget](#loom-soroban-budget)
   - [loom soroban-deploy](#loom-soroban-deploy)
@@ -87,6 +88,7 @@ loom --help
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
+- [`loom rpc-health`](#loom-rpc-health) — Check Horizon and Soroban RPC health
 - [`loom soroban-bindings`](#loom-soroban-bindings) — Generate typed TypeScript client bindings from a Soroban contract spec
 - [`loom soroban-budget`](#loom-soroban-budget) — Profile CPU, memory, footprint, events, and fees for a Soroban invocation
 - [`loom soroban-deploy`](#loom-soroban-deploy) — Deploy a Soroban smart contract from a compiled .wasm artifact
@@ -925,6 +927,35 @@ loom local status [options]
 loom local status
 loom local status --json
 loom local status --help
+```
+
+### loom rpc-health
+
+Check Horizon and Soroban RPC health
+
+**Usage**
+
+```sh
+loom rpc-health [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Override the Soroban RPC URL | — |
+| `--horizon-url <url>` | Override the Horizon URL | — |
+| `--timeout <ms>` | Request timeout in milliseconds | `5000` |
+| `--max-lag <ledgers>` | Maximum allowed Horizon/RPC ledger drift | `5` |
+| `--json` | Output the health report as JSON | — |
+
+**Examples**
+
+```sh
+loom rpc-health
+loom rpc-health --json
+loom rpc-health --help
 ```
 
 ### loom soroban-bindings

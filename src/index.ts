@@ -21,6 +21,7 @@ import { localCommand } from './commands/local.js';
 import { airgapCommand } from './commands/airgap.js';
 import { helpExportCommand } from './commands/help-export.js';
 import { contractBatchCommand } from './commands/contract-batch.js';
+import { rpcHealthCommand } from './commands/rpc-health.js';
 
 export function createProgram(): Command {
   const program = new Command();
@@ -55,6 +56,7 @@ export function createProgram(): Command {
   program.addCommand(airgapCommand);
   program.addCommand(helpExportCommand);
   program.addCommand(contractBatchCommand);
+  program.addCommand(rpcHealthCommand);
 
   return program;
 }
