@@ -24,6 +24,7 @@ import {
 } from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
 import { addPrintXdrOption } from '../utils/dry-run.js';
+import { withSpinner } from '../ui/spinner.js';
 
 function formatBigIntSafe(value: unknown): string {
   return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
@@ -178,7 +179,11 @@ export const sorobanInvokeCommand = addPrintXdrOption(
         console.log(`Simulating ${method} on contract ${contractId} (${netConfig.name})...`);
       }
 
-      const simResult = await server.simulateTransaction(tx);
+      const simResult = await withSpinner(
+        `Simulating ${method} on ${netConfig.name}...`,
+        () => server.simulateTransaction(tx),
+        { json: options.json },
+      );
 
       if (rpc.Api.isSimulationError(simResult)) {
         const simError = redactSecrets(simResult.error);

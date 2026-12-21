@@ -9,6 +9,7 @@ import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { validateEndpointUrl } from '../security/url-guard.js';
 import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
+import { withSpinner } from '../ui/spinner.js';
 
 interface SubmitOptions {
   network: string;
@@ -104,7 +105,11 @@ export const submitCommand = new Command('submit')
           },
         );
       }
-      const response = await server.submitTransaction(transaction);
+      const response = await withSpinner(
+        `Submitting transaction to ${netConfig.name}...`,
+        () => server.submitTransaction(transaction),
+        { json: options.json },
+      );
 
       const explorer = `${netConfig.explorerBase}/tx/${response.hash}`;
       if (options.json) {
