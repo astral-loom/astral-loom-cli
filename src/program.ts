@@ -31,7 +31,7 @@ import { CLI_VERSION } from './version.js';
 /**
  * Builds the `loom` program synchronously from command metadata.
  *
- * account, xdr, balance, submit, tx, soroban-invoke, config, contract trace /
+ * account, xdr, balance, submit, soroban-invoke, config, contract trace /
  * footprint-analyze, repl, local and airgap import only `commander` (and
  * SDK-free helpers); their code that needs `@stellar/stellar-sdk` or
  * `cli-table3` sits in `src/handlers/*` and is loaded with `import()` when the

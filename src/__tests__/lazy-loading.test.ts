@@ -18,7 +18,7 @@ import { accountCommand } from '../commands/account.js';
 import { xdrCommand } from '../commands/xdr.js';
 import { balanceCommand } from '../commands/balance.js';
 import { submitCommand } from '../commands/submit.js';
-import { txCommand } from '../commands/tx.js';
+import { claimableCreateCommand, pathPaymentCommand } from '../commands/tx-build.js';
 import { sorobanInvokeCommand } from '../commands/soroban-invoke.js';
 import { configCommand } from '../commands/config.js';
 import { contractCommand } from '../commands/contract-trace.js';
@@ -43,7 +43,8 @@ function createProgram(): Command {
     xdrCommand,
     balanceCommand,
     submitCommand,
-    txCommand,
+    pathPaymentCommand,
+    claimableCreateCommand,
     sorobanInvokeCommand,
     configCommand,
     contractCommand,
@@ -72,8 +73,8 @@ describe('lazy command loading', () => {
       ['account', 'create', '-h'],
       ['account', 'multisig-setup', '--help'],
       ['account', 'vanity', '--help'],
-      ['tx', 'path-payment', '--help'],
-      ['tx', 'claimable-create', '-h'],
+      ['path-payment', '--help'],
+      ['claimable-create', '-h'],
       ['xdr', 'fee-bump', '--help'],
       ['xdr', 'verify-sig', '-h'],
       ['soroban-invoke', '--help'],
