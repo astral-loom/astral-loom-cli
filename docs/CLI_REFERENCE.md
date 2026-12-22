@@ -29,6 +29,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom contract state-diff](#loom-contract-state-diff)
     - [loom contract trace](#loom-contract-trace)
   - [loom contract-batch](#loom-contract-batch)
+  - [loom dex](#loom-dex)
+    - [loom dex orderbook](#loom-dex-orderbook)
   - [loom help-export](#loom-help-export)
   - [loom keys](#loom-keys)
     - [loom keys add](#loom-keys-add)
@@ -84,6 +86,7 @@ loom --help
 - [`loom config`](#loom-config) — Manage loom CLI configuration
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
 - [`loom contract-batch`](#loom-contract-batch) — Run bounded parallel read-only Soroban contract simulations from a JSON manifest
+- [`loom dex`](#loom-dex) — Inspect the Stellar decentralized exchange (SDEX)
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
@@ -628,6 +631,59 @@ loom contract-batch [options]
 loom contract-batch
 loom contract-batch --json
 loom contract-batch --help
+```
+
+### loom dex
+
+Inspect the Stellar decentralized exchange (SDEX)
+
+**Usage**
+
+```sh
+loom dex [options] [command]
+```
+
+**Examples**
+
+```sh
+loom dex --help
+```
+
+**Subcommands**
+
+- [`loom dex orderbook`](#loom-dex-orderbook) — Show live SDEX bids and asks with cumulative depth, mid-price, and spread in bps
+
+#### loom dex orderbook
+
+Show live SDEX bids and asks with cumulative depth, mid-price, and spread in bps
+
+**Usage**
+
+```sh
+loom dex orderbook [options] <baseAsset> <counterAsset>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<baseAsset>` | Yes | Base asset: XLM, native, or CODE:ISSUER | — |
+| `<counterAsset>` | Yes | Counter asset: XLM, native, or CODE:ISSUER | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `-l, --limit <limit>` | Price levels per side (1-200) | `20` |
+| `--json` | Output result as JSON, with error hints under a hint field | — |
+
+**Examples**
+
+```sh
+loom dex orderbook <baseAsset> <counterAsset>
+loom dex orderbook <baseAsset> <counterAsset> --json
+loom dex orderbook --help
 ```
 
 ### loom help-export
