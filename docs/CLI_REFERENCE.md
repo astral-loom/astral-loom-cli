@@ -13,6 +13,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom account](#loom-account)
     - [loom account create](#loom-account-create)
     - [loom account generate](#loom-account-generate)
+    - [loom account multisig-setup](#loom-account-multisig-setup)
   - [loom airgap](#loom-airgap)
     - [loom airgap export](#loom-airgap-export)
     - [loom airgap import](#loom-airgap-import)
@@ -125,6 +126,7 @@ loom account --help
 
 - [`loom account create`](#loom-account-create) — Create and fund a new testnet or futurenet account via Friendbot
 - [`loom account generate`](#loom-account-generate) — Generate a new Stellar Ed25519 keypair locally (offline)
+- [`loom account multisig-setup`](#loom-account-multisig-setup) — Build and audit an atomic multi-sig setOptions transaction with lockout detection
 
 #### loom account create
 
@@ -173,6 +175,47 @@ loom account generate [options]
 loom account generate
 loom account generate --json
 loom account generate --help
+```
+
+#### loom account multisig-setup
+
+Build and audit an atomic multi-sig setOptions transaction with lockout detection
+
+**Usage**
+
+```sh
+loom account multisig-setup [options] <sourcePublicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<sourcePublicKey>` | Yes | Public key (G...) of the account to configure | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--add-signer <G...:weight>` | Add or update a signer (repeatable) | `[]` |
+| `--remove-signer <G...>` | Remove a signer (repeatable) | `[]` |
+| `--master-weight <0-255>` | New master key weight | — |
+| `--low <0-255>` | New low threshold | — |
+| `--med <0-255>` | New medium threshold | — |
+| `--high <0-255>` | New high threshold | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--dry-run` | Build the unsigned transaction only; never sign | — |
+| `--allow-lockout` | Proceed even if total signer weight is below the high threshold | — |
+| `--source <secretOrAlias>` | Source account secret (S...) used to sign | — |
+| `--secret <seed>` | Alias for --source <secret> | — |
+| `--json` | Output the transaction and signer comparison as JSON | — |
+
+**Examples**
+
+```sh
+loom account multisig-setup <sourcePublicKey>
+loom account multisig-setup <sourcePublicKey> --json
+loom account multisig-setup --help
 ```
 
 ### loom airgap

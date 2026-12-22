@@ -23,6 +23,7 @@
 |---|---|
 | `loom account generate [--reveal-secret] [--json]` | Generate a Stellar Ed25519 keypair offline. |
 | `loom account create [-n testnet\|futurenet] [--reveal-secret]` | Generate and fund a Testnet or Futurenet account via Friendbot. |
+| `loom account multisig-setup <sourcePublicKey> [--add-signer <G...:weight>] [--remove-signer <G...>] [--master-weight <0-255>] [--low <0-255>] [--med <0-255>] [--high <0-255>] [--dry-run] [--allow-lockout] [--json]` | Build one atomic multi-op `setOptions` transaction XDR, detect signer-weight lockouts, and print a before/after signer comparison table. |
 | `loom balance <publicKey> [-n testnet\|mainnet\|futurenet] [--json]` | Inspect native XLM, issued assets (with issuer), and liquidity pool balances. Failures print a smart error hint with next steps. |
 | `loom xdr decode [xdrString\|-] [--file <path>] [--json]` | Decode a base64 `TransactionEnvelope` XDR string from an argument, `--file`/`--xdr-file`, or stdin (`-`/`--stdin`). |
 | `loom xdr verify-sig <xdrString> [--signer <G...>] [--check-thresholds] [-n testnet\|mainnet\|futurenet] [--json]` | Verify which public keys signed an envelope against repeatable `--signer` keys, and with `--check-thresholds` fetch the source account signers and thresholds from Horizon to test cumulative weights. |
