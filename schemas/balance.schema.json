@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://astral-loom.dev/schemas/balance.schema.json",
+  "title": "loom balance --json output",
+  "description": "JSON payloads written by `loom balance --json`: a successful balance lookup or a structured error.",
+  "x-schema-version": "1.0.0",
+  "oneOf": [
+    {
+      "type": "object",
+      "description": "Successful balance lookup.",
+      "required": ["account", "network", "balances"],
+      "additionalProperties": false,
+      "properties": {
+        "account": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+        "network": { "type": "string", "enum": ["testnet", "mainnet", "futurenet"] },
+        "balances": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/balanceEntry" }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "description": "Structured error output.",
+      "required": ["error", "hint"],
+      "additionalProperties": false,
+      "properties": {
+        "error": { "type": "string", "minLength": 1 },
+        "hint": { "$ref": "#/$defs/hintList" }
+      }
+    }
+  ],
+  "$defs": {
+    "balanceEntry": {
+      "type": "object",
+      "required": ["balance", "asset_type"],
+      "additionalProperties": false,
+      "properties": {
+        "balance": { "type": "string" },
+        "asset_type": {
+          "type": "string",
+          "enum": ["native", "credit_alphanum4", "credit_alphanum12", "liquidity_pool_shares"]
+        },
+        "asset_code": { "type": "string" },
+        "asset_issuer": { "type": "string" },
+        "limit": { "type": "string" },
+        "liquidity_pool_id": { "type": "string" },
+        "buying_liabilities": { "type": "string" },
+        "selling_liabilities": { "type": "string" },
+        "is_authorized": { "type": "boolean" },
+        "is_authorized_to_maintain_liabilities": { "type": "boolean" },
+        "is_clawback_enabled": { "type": "boolean" },
+        "sponsor": { "type": "string" }
+      }
+    },
+    "errorHint": {
+      "type": "object",
+      "required": ["code", "explanation", "nextSteps"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "explanation": { "type": "string", "minLength": 1 },
+        "nextSteps": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "hintList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/errorHint" }
+    }
+  }
+}
