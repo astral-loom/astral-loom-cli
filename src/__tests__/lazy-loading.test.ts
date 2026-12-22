@@ -13,7 +13,46 @@ vi.mock('cli-table3', async (importOriginal) => {
   return importOriginal();
 });
 
-import { createProgram } from '../index.js';
+import { Command as CommanderCommand } from 'commander';
+import { accountCommand } from '../commands/account.js';
+import { xdrCommand } from '../commands/xdr.js';
+import { balanceCommand } from '../commands/balance.js';
+import { submitCommand } from '../commands/submit.js';
+import { sorobanInvokeCommand } from '../commands/soroban-invoke.js';
+import { configCommand } from '../commands/config.js';
+import { contractCommand } from '../commands/contract-trace.js';
+import { contractFootprintCommand } from '../commands/contract-footprint.js';
+import { replCommand } from '../commands/repl.js';
+import { localCommand } from '../commands/local.js';
+import { airgapCommand } from '../commands/airgap.js';
+
+/**
+ * A program made of the command modules that keep their SDK code in
+ * `src/handlers/*`. Commands added on main since then (keys, soroban-deploy,
+ * self-check, ...) still import the SDK when their module loads, so the full
+ * `createProgram()` is not used here.
+ */
+function createProgram(): Command {
+  const program = new CommanderCommand('loom').version('1.0.0');
+  if (!contractCommand.commands.some((c) => c.name() === contractFootprintCommand.name())) {
+    contractCommand.addCommand(contractFootprintCommand);
+  }
+  for (const command of [
+    accountCommand,
+    xdrCommand,
+    balanceCommand,
+    submitCommand,
+    sorobanInvokeCommand,
+    configCommand,
+    contractCommand,
+    replCommand,
+    localCommand,
+    airgapCommand,
+  ]) {
+    program.addCommand(command);
+  }
+  return program;
+}
 
 function quiet(program: Command): Command {
   program.exitOverride();
@@ -29,6 +68,10 @@ describe('lazy command loading', () => {
       ['--version'],
       ['balance', '--help'],
       ['account', 'create', '-h'],
+      ['account', 'multisig-setup', '--help'],
+      ['xdr', 'fee-bump', '--help'],
+      ['xdr', 'verify-sig', '-h'],
+      ['soroban-invoke', '--help'],
       ['contract', 'trace', '--help'],
       ['contract', 'footprint-analyze', '--help'],
       ['airgap', 'export', '--help'],

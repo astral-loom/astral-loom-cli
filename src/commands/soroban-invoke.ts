@@ -8,7 +8,7 @@ import { SIMULATION_SOURCE_ACCOUNT } from '../network.js';
 export const sorobanInvokeCommand = new Command('soroban-invoke')
   .description('Simulate a Soroban smart contract invocation')
   .argument('<contractId>', 'Contract ID (C...)')
-  .argument('<method>', 'Method name')
+  .argument('[method]', 'Method name (with --interactive, chosen from a list when omitted)')
   .argument(
     '[args...]',
     'Arguments (JSON values or typed prefixes like address:G..., u32:1, i128:100)',
@@ -21,13 +21,17 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
     SIMULATION_SOURCE_ACCOUNT,
   )
   .option('--json', 'Output result as JSON, with error hints under a hint field')
+  .option(
+    '--interactive',
+    'Read the contract spec and prompt for the method and each typed argument (needs a TTY)',
+  )
   // Same flag as addPrintXdrOption() in utils/dry-run.ts, declared inline because that
   // module loads the Stellar SDK and this file must stay SDK-free for fast --help.
   .option('--print-xdr', 'Print the unsigned base64 transaction XDR envelope')
   .action(
     async (
       contractId: string,
-      method: string,
+      method: string | undefined,
       args: string[],
       options: {
         network: string;
@@ -35,6 +39,7 @@ export const sorobanInvokeCommand = new Command('soroban-invoke')
         source: string;
         json?: boolean;
         printXdr?: boolean;
+        interactive?: boolean;
       },
       command: Command,
     ) => {

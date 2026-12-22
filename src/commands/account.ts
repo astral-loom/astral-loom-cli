@@ -3,6 +3,7 @@
  * imported when the command runs, so `loom --help` never loads the Stellar SDK.
  */
 import { Command } from 'commander';
+import type { MultisigOptions } from '../handlers/account.js';
 
 export const accountCommand = new Command('account').description('Manage Stellar accounts');
 
@@ -24,4 +25,34 @@ accountCommand
   .action(async (options: { network: string; revealSecret?: boolean }) => {
     const { runAccountCreate } = await import('../handlers/account.js');
     await runAccountCreate(options);
+  });
+
+function collectRepeatable(value: string, previous: string[]): string[] {
+  return [...previous, value];
+}
+
+accountCommand
+  .command('multisig-setup')
+  .description('Build and audit an atomic multi-sig setOptions transaction with lockout detection')
+  .argument('<sourcePublicKey>', 'Public key (G...) of the account to configure')
+  .option(
+    '--add-signer <G...:weight>',
+    'Add or update a signer (repeatable)',
+    collectRepeatable,
+    [],
+  )
+  .option('--remove-signer <G...>', 'Remove a signer (repeatable)', collectRepeatable, [])
+  .option('--master-weight <0-255>', 'New master key weight')
+  .option('--low <0-255>', 'New low threshold')
+  .option('--med <0-255>', 'New medium threshold')
+  .option('--high <0-255>', 'New high threshold')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--dry-run', 'Build the unsigned transaction only; never sign')
+  .option('--allow-lockout', 'Proceed even if total signer weight is below the high threshold')
+  .option('--source <secretOrAlias>', 'Source account secret (S...) used to sign')
+  .option('--secret <seed>', 'Alias for --source <secret>')
+  .option('--json', 'Output the transaction and signer comparison as JSON')
+  .action(async (sourcePublicKey: string, options: MultisigOptions, command: Command) => {
+    const { runAccountMultisigSetup } = await import('../handlers/account.js');
+    await runAccountMultisigSetup(sourcePublicKey, options, command);
   });

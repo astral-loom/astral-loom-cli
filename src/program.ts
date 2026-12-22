@@ -4,21 +4,38 @@ import { xdrCommand } from './commands/xdr.js';
 import { balanceCommand } from './commands/balance.js';
 import { submitCommand } from './commands/submit.js';
 import { sorobanInvokeCommand } from './commands/soroban-invoke.js';
+import { sorobanDeployCommand } from './commands/soroban-deploy.js';
+import { sorobanEventsCommand } from './commands/soroban-events.js';
+import { sorobanInstallCommand } from './commands/soroban-install.js';
+import { sorobanBindingsCommand } from './commands/soroban-bindings.js';
+import { sorobanBudgetCommand } from './commands/soroban-budget.js';
+import { sorobanInspectCommand } from './commands/soroban-inspect.js';
+import { sorobanTxStatusCommand } from './commands/soroban-tx-status.js';
+import { sorobanDiffCommand } from './commands/soroban-diff.js';
+import { sorobanVerifyWasmCommand } from './commands/soroban-verify-wasm.js';
+import { sorobanStorageCommand } from './commands/soroban-storage.js';
 import { configCommand } from './commands/config.js';
+import { keysCommand } from './commands/keys.js';
 import { contractCommand } from './commands/contract-trace.js';
+import { contractFootprintCommand } from './commands/contract-footprint.js';
+import { contractStateDiffCommand } from './commands/contract-state-diff.js';
 import { replCommand } from './commands/repl.js';
 import { localCommand } from './commands/local.js';
-// Added on main after lazy loading (#143); these two still import the SDK when the module loads.
-import { contractFootprintCommand } from './commands/contract-footprint.js';
 import { airgapCommand } from './commands/airgap.js';
+import { helpExportCommand } from './commands/help-export.js';
+import { contractBatchCommand } from './commands/contract-batch.js';
+import { selfCheckCommand } from './commands/self-check.js';
+import { CLI_VERSION } from './version.js';
 
 /**
- * Builds the `loom` program synchronously from lightweight command metadata.
+ * Builds the `loom` program synchronously from command metadata.
  *
- * Every command module imports only `commander` (and SDK-free helpers); the
- * code that needs `@stellar/stellar-sdk` or `cli-table3` sits in
- * `src/handlers/*` and is loaded with `import()` when a command actually runs.
- * So `--help`, `--version` and option introspection never pay for the SDK.
+ * account, xdr, balance, submit, soroban-invoke, config, contract trace /
+ * footprint-analyze, repl, local and airgap import only `commander` (and
+ * SDK-free helpers); their code that needs `@stellar/stellar-sdk` or
+ * `cli-table3` sits in `src/handlers/*` and is loaded with `import()` when the
+ * command runs. The commands added since (keys, soroban-deploy, self-check, ...)
+ * still import the SDK when their module loads.
  */
 export function createProgram(): Command {
   const program = new Command();
@@ -26,21 +43,38 @@ export function createProgram(): Command {
   program
     .name('loom')
     .description('Astral Loom CLI - Command-line tools for Stellar & Soroban developers')
-    .version('1.0.0');
+    .version(CLI_VERSION);
 
   program.addCommand(accountCommand);
   program.addCommand(xdrCommand);
   program.addCommand(balanceCommand);
   program.addCommand(submitCommand);
   program.addCommand(sorobanInvokeCommand);
+  program.addCommand(sorobanDeployCommand);
+  program.addCommand(sorobanEventsCommand);
+  program.addCommand(sorobanInstallCommand);
+  program.addCommand(sorobanBindingsCommand);
+  program.addCommand(sorobanBudgetCommand);
+  program.addCommand(sorobanInspectCommand);
+  program.addCommand(sorobanTxStatusCommand);
+  program.addCommand(sorobanDiffCommand);
+  program.addCommand(sorobanVerifyWasmCommand);
+  program.addCommand(sorobanStorageCommand);
   program.addCommand(configCommand);
+  program.addCommand(keysCommand);
   if (!contractCommand.commands.some((c) => c.name() === contractFootprintCommand.name())) {
     contractCommand.addCommand(contractFootprintCommand);
+  }
+  if (!contractCommand.commands.some((c) => c.name() === contractStateDiffCommand.name())) {
+    contractCommand.addCommand(contractStateDiffCommand);
   }
   program.addCommand(contractCommand);
   program.addCommand(replCommand);
   program.addCommand(localCommand);
   program.addCommand(airgapCommand);
+  program.addCommand(helpExportCommand);
+  program.addCommand(contractBatchCommand);
+  program.addCommand(selfCheckCommand);
 
   return program;
 }

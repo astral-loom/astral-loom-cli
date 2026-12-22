@@ -9,7 +9,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
-import { parseCliScValArg } from './soroban-invoke.js';
+import { parseCliScValArg } from '../soroban/scval-parser.js';
 import { resolveNetwork } from '../network.js';
 
 export interface TraceEventNode {
