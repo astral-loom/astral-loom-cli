@@ -40,6 +40,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
     - [loom local status](#loom-local-status)
+  - [loom self-check](#loom-self-check)
   - [loom soroban-bindings](#loom-soroban-bindings)
   - [loom soroban-budget](#loom-soroban-budget)
   - [loom soroban-deploy](#loom-soroban-deploy)
@@ -87,6 +88,7 @@ loom --help
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
+- [`loom self-check`](#loom-self-check) — Check that the CLI, its Stellar SDK and Node.js versions match, and that the target Horizon and Soroban RPC protocol is one the SDK can decode
 - [`loom soroban-bindings`](#loom-soroban-bindings) — Generate typed TypeScript client bindings from a Soroban contract spec
 - [`loom soroban-budget`](#loom-soroban-budget) — Profile CPU, memory, footprint, events, and fees for a Soroban invocation
 - [`loom soroban-deploy`](#loom-soroban-deploy) — Deploy a Soroban smart contract from a compiled .wasm artifact
@@ -927,6 +929,35 @@ loom local status --json
 loom local status --help
 ```
 
+### loom self-check
+
+Check that the CLI, its Stellar SDK and Node.js versions match, and that the target Horizon and Soroban RPC protocol is one the SDK can decode
+
+**Usage**
+
+```sh
+loom self-check [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to check (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--horizon-url <url>` | Custom Horizon endpoint URL | — |
+| `--offline` | Check local versions only; do not contact Horizon or Soroban RPC | — |
+| `--timeout <ms>` | How long to wait for each endpoint, in milliseconds | `10000` |
+| `--json` | Output the report as JSON | — |
+
+**Examples**
+
+```sh
+loom self-check
+loom self-check --json
+loom self-check --help
+```
+
 ### loom soroban-bindings
 
 Generate typed TypeScript client bindings from a Soroban contract spec
@@ -1134,7 +1165,7 @@ Simulate a Soroban smart contract invocation
 **Usage**
 
 ```sh
-loom soroban-invoke [options] <contractId> <method> [args...]
+loom soroban-invoke [options] <contractId> [method] [args...]
 ```
 
 **Arguments**
@@ -1142,7 +1173,7 @@ loom soroban-invoke [options] <contractId> <method> [args...]
 | Argument | Required | Description | Default |
 | --- | --- | --- | --- |
 | `<contractId>` | Yes | Contract ID (C...) | — |
-| `<method>` | Yes | Method name | — |
+| `[method]` | No | Method name (with --interactive, chosen from a list when omitted) | — |
 | `[args...]` | No | Arguments (JSON values or typed prefixes like address:G..., u32:1, i128:100) | — |
 
 **Options**
@@ -1153,13 +1184,14 @@ loom soroban-invoke [options] <contractId> <method> [args...]
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `-s, --source <address>` | Source account address used for simulation | `GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF` |
 | `--json` | Output result as JSON, with error hints under a hint field | — |
+| `--interactive` | Read the contract spec and prompt for the method and each typed argument (needs a TTY) | — |
 | `--print-xdr` | Print the unsigned base64 transaction XDR envelope | — |
 
 **Examples**
 
 ```sh
-loom soroban-invoke <contractId> <method>
-loom soroban-invoke <contractId> <method> --json
+loom soroban-invoke <contractId>
+loom soroban-invoke <contractId> --json
 loom soroban-invoke --help
 ```
 

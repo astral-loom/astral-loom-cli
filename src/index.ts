@@ -21,6 +21,8 @@ import { localCommand } from './commands/local.js';
 import { airgapCommand } from './commands/airgap.js';
 import { helpExportCommand } from './commands/help-export.js';
 import { contractBatchCommand } from './commands/contract-batch.js';
+import { selfCheckCommand } from './commands/self-check.js';
+import { CLI_VERSION } from './version.js';
 
 export function createProgram(): Command {
   const program = new Command();
@@ -28,7 +30,7 @@ export function createProgram(): Command {
   program
     .name('loom')
     .description('Astral Loom CLI - Command-line tools for Stellar & Soroban developers')
-    .version('1.0.0');
+    .version(CLI_VERSION);
 
   program.addCommand(accountCommand);
   program.addCommand(xdrCommand);
@@ -55,6 +57,7 @@ export function createProgram(): Command {
   program.addCommand(airgapCommand);
   program.addCommand(helpExportCommand);
   program.addCommand(contractBatchCommand);
+  program.addCommand(selfCheckCommand);
 
   return program;
 }

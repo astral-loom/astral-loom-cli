@@ -5,6 +5,7 @@ import {
   Contract,
   StrKey,
   TransactionBuilder,
+  contract,
   nativeToScVal,
   rpc,
   scValToNative,
@@ -17,6 +18,23 @@ import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
 import { addPrintXdrOption } from '../utils/dry-run.js';
 import { withSpinner } from '../ui/spinner.js';
+import {
+  type InteractiveTerminal,
+  formatEquivalentCommand,
+  isInteractiveTerminal,
+  promptInvocation,
+} from '../soroban/interactive.js';
+
+/**
+ * Where `--interactive` reads answers and writes prompts. Prompts go to
+ * stderr so stdout carries only the result, `--json` included. Tests replace
+ * these fields.
+ */
+export const interactiveTerminal: InteractiveTerminal & { isInteractive: () => boolean } = {
+  input: process.stdin,
+  output: process.stderr,
+  isInteractive: () => isInteractiveTerminal(process.stdin, process.stderr),
+};
 
 function formatBigIntSafe(value: unknown): string {
   return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
@@ -77,7 +95,7 @@ export const sorobanInvokeCommand = addPrintXdrOption(
   new Command('soroban-invoke')
     .description('Simulate a Soroban smart contract invocation')
     .argument('<contractId>', 'Contract ID (C...)')
-    .argument('<method>', 'Method name')
+    .argument('[method]', 'Method name (with --interactive, chosen from a list when omitted)')
     .argument(
       '[args...]',
       'Arguments (JSON values or typed prefixes like address:G..., u32:1, i128:100)',
@@ -89,11 +107,15 @@ export const sorobanInvokeCommand = addPrintXdrOption(
       'Source account address used for simulation',
       SIMULATION_SOURCE_ACCOUNT,
     )
-    .option('--json', 'Output result as JSON, with error hints under a hint field'),
+    .option('--json', 'Output result as JSON, with error hints under a hint field')
+    .option(
+      '--interactive',
+      'Read the contract spec and prompt for the method and each typed argument (needs a TTY)',
+    ),
 ).action(
   async (
     contractId: string,
-    method: string,
+    method: string | undefined,
     args: string[],
     options: {
       network: string;
@@ -101,18 +123,45 @@ export const sorobanInvokeCommand = addPrintXdrOption(
       source: string;
       json?: boolean;
       printXdr?: boolean;
+      interactive?: boolean;
     },
     command: Command,
   ) => {
+    const usageError = (text: string) => {
+      const message = redactSecrets(`❌ ${text}`);
+      if (options.json) {
+        errorSafe(JSON.stringify({ error: message, hint: [] }));
+      } else {
+        errorSafe(message);
+      }
+      process.exitCode = 1;
+    };
+
     try {
       if (!StrKey.isValidContract(contractId)) {
-        const message = redactSecrets(`❌ Invalid Soroban contract ID: "${contractId}"`);
-        if (options.json) {
-          errorSafe(JSON.stringify({ error: message, hint: [] }));
-        } else {
-          errorSafe(message);
+        usageError(`Invalid Soroban contract ID: "${contractId}"`);
+        return;
+      }
+
+      if (options.interactive) {
+        if (args.length > 0) {
+          usageError('--interactive prompts for every argument; do not pass arguments with it.');
+          return;
         }
-        process.exitCode = 1;
+        // Checked before any network call, so a pipe or CI job fails at once
+        // instead of waiting for answers that never come.
+        if (!interactiveTerminal.isInteractive()) {
+          usageError(
+            '--interactive needs an interactive terminal (TTY). Pass the method and ' +
+              'arguments on the command line instead.',
+          );
+          return;
+        }
+      } else if (method === undefined) {
+        usageError(
+          'Missing <method>. Pass the method name, or use --interactive to choose it from ' +
+            'the contract spec.',
+        );
         return;
       }
 
@@ -124,15 +173,64 @@ export const sorobanInvokeCommand = addPrintXdrOption(
       const netConfig = resolveNetwork(targetNetwork);
       const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
 
-      const contract = new Contract(contractId);
-      const scValArgs = args.map((argStr) => parseCliScValArg(argStr));
+      let server: rpc.Server | undefined;
+      let methodName: string;
+      let scValArgs: xdr.ScVal[];
+      if (options.interactive) {
+        server = new rpc.Server(rpcUrl);
+        let spec: contract.Spec;
+        try {
+          const wasm = await server.getContractWasmByContractId(contractId);
+          spec = contract.Spec.fromWasm(wasm);
+        } catch (error: unknown) {
+          const reason = error instanceof Error ? error.message : String(error);
+          throw new Error(
+            `Could not read the contract spec of ${contractId}: ${reason}. A Stellar Asset ` +
+              'Contract has no WASM spec; call it without --interactive.',
+            { cause: error },
+          );
+        }
+        const prompted = await promptInvocation({
+          spec,
+          method,
+          terminal: interactiveTerminal,
+          parse: parseCliScValArg,
+        });
+        methodName = prompted.method;
+        scValArgs = prompted.args;
+        const out = interactiveTerminal.output;
+        out.write('\nEquivalent command:\n');
+        out.write(
+          `  ${formatEquivalentCommand({
+            contractId,
+            method: methodName,
+            tokens: prompted.tokens,
+            network: netConfig.name,
+            rpcUrl: options.rpcUrl,
+            source: options.source === SIMULATION_SOURCE_ACCOUNT ? undefined : options.source,
+            json: options.json,
+            printXdr: options.printXdr,
+          })}\n`,
+        );
+        for (const { name, type } of prompted.inexact) {
+          out.write(
+            `  ⚠️  ${name} (${type}): loom's argument syntax has no exact form for this value ` +
+              'yet, so the command passes it as JSON, which may encode differently.\n',
+          );
+        }
+        out.write('\n');
+      } else {
+        methodName = method as string;
+        scValArgs = args.map((argStr) => parseCliScValArg(argStr));
+      }
 
+      const contractClient = new Contract(contractId);
       const account = new Account(options.source, '0');
       const tx = new TransactionBuilder(account, {
         fee: '100',
         networkPassphrase: netConfig.networkPassphrase,
       })
-        .addOperation(contract.call(method, ...scValArgs))
+        .addOperation(contractClient.call(methodName, ...scValArgs))
         .setTimeout(30)
         .build();
 
@@ -142,7 +240,7 @@ export const sorobanInvokeCommand = addPrintXdrOption(
           console.log(
             JSON.stringify({
               contractId,
-              method,
+              method: methodName,
               network: netConfig.name,
               xdr: txXdr,
             }),
@@ -153,15 +251,15 @@ export const sorobanInvokeCommand = addPrintXdrOption(
         return;
       }
 
-      const server = new rpc.Server(rpcUrl);
+      const simServer = server ?? new rpc.Server(rpcUrl);
 
       if (!options.json) {
-        console.log(`Simulating ${method} on contract ${contractId} (${netConfig.name})...`);
+        console.log(`Simulating ${methodName} on contract ${contractId} (${netConfig.name})...`);
       }
 
       const simResult = await withSpinner(
-        `Simulating ${method} on ${netConfig.name}...`,
-        () => server.simulateTransaction(tx),
+        `Simulating ${methodName} on ${netConfig.name}...`,
+        () => simServer.simulateTransaction(tx),
         { json: options.json },
       );
 
@@ -210,7 +308,7 @@ export const sorobanInvokeCommand = addPrintXdrOption(
             JSON.stringify(
               {
                 contractId,
-                method,
+                method: methodName,
                 network: netConfig.name,
                 minResourceFee: simResult.minResourceFee,
                 returnValue: decoded,
