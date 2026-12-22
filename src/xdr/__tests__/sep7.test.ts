@@ -76,9 +76,9 @@ describe('SEP-0007 URI helpers', () => {
     expect(() => buildSep7TransactionUri(makeXdr(), { originDomain: 'example.com' })).toThrow(
       /require both/,
     );
-    expect(() =>
-      buildSep7TransactionUri(makeXdr(), { signingSecret: SEP7_PRIVATE_KEY }),
-    ).toThrow(/require both/);
+    expect(() => buildSep7TransactionUri(makeXdr(), { signingSecret: SEP7_PRIVATE_KEY })).toThrow(
+      /require both/,
+    );
   });
 
   it('matches the published SEP-0007 Ed25519 signature example', () => {
@@ -115,12 +115,12 @@ describe('SEP-0007 URI helpers', () => {
     expect(() =>
       buildSep7TransactionUri(makeXdr(), { originDomain: 'https://example.com' }),
     ).toThrow(/fully qualified domain name/);
-    expect(() =>
-      buildSep7TransactionUri(makeXdr(), { callback: 'javascript:alert(1)' }),
-    ).toThrow(/callback/);
-    expect(() =>
-      buildSep7TransactionUri(makeXdr(), { callback: 'url:not-a-url' }),
-    ).toThrow(/callback/);
+    expect(() => buildSep7TransactionUri(makeXdr(), { callback: 'javascript:alert(1)' })).toThrow(
+      /callback/,
+    );
+    expect(() => buildSep7TransactionUri(makeXdr(), { callback: 'url:not-a-url' })).toThrow(
+      /callback/,
+    );
   });
 
   it('rejects msg values above the SEP-0007 300-character limit', () => {
@@ -164,11 +164,7 @@ describe('SEP-0007 URI helpers', () => {
       Buffer.concat([StrKey.decodeEd25519PublicKey(destination), Buffer.alloc(8)]),
     );
     const issuer = Keypair.random().publicKey();
-    const uri =
-      'web+stellar:pay?destination=' +
-      muxed +
-      '&asset_code=USDC&asset_issuer=' +
-      issuer;
+    const uri = 'web+stellar:pay?destination=' + muxed + '&asset_code=USDC&asset_issuer=' + issuer;
     expect(parseSep7Uri(uri).parameters.asset_issuer).toBe(issuer);
   });
 
@@ -245,31 +241,27 @@ describe('SEP-0007 URI helpers', () => {
     );
   });
 
-  it(
-    'requires origin_domain and signature as a pair and supports an unverified parse state',
-    () => {
-      const destination = Keypair.random().publicKey();
-      expect(() =>
-        parseSep7Uri('web+stellar:pay?destination=' + destination + '&origin_domain=example.com'),
-      ).toThrow(/must be supplied together/);
+  it('requires origin_domain and signature as a pair and supports an unverified parse state', () => {
+    const destination = Keypair.random().publicKey();
+    expect(() =>
+      parseSep7Uri('web+stellar:pay?destination=' + destination + '&origin_domain=example.com'),
+    ).toThrow(/must be supplied together/);
 
-      const signed = buildSep7TransactionUri(makeXdr(), {
-        originDomain: 'wallet.example.com',
-        signingSecret: SEP7_PRIVATE_KEY,
-      }).uri;
-      const unverified = parseSep7Uri(signed);
-      expect(unverified.signature?.verified).toBeNull();
-      expect(unverified.warnings.join(' ')).toContain('has not been verified');
-      expect(() =>
-        parseSep7Uri(signed, { verifyPublicKey: Keypair.random().publicKey() }),
-      ).toThrow(/verification failed/);
-    },
-  );
+    const signed = buildSep7TransactionUri(makeXdr(), {
+      originDomain: 'wallet.example.com',
+      signingSecret: SEP7_PRIVATE_KEY,
+    }).uri;
+    const unverified = parseSep7Uri(signed);
+    expect(unverified.signature?.verified).toBeNull();
+    expect(unverified.warnings.join(' ')).toContain('has not been verified');
+    expect(() => parseSep7Uri(signed, { verifyPublicKey: Keypair.random().publicKey() })).toThrow(
+      /verification failed/,
+    );
+  });
 
   it('warns when a URI exceeds the practical 2048-character compatibility threshold', () => {
     const destination = Keypair.random().publicKey();
-    const longUri =
-      'web+stellar:pay?destination=' + destination + '&extra=' + 'x'.repeat(2100);
+    const longUri = 'web+stellar:pay?destination=' + destination + '&extra=' + 'x'.repeat(2100);
     expect(parseSep7Uri(longUri).warnings.join(' ')).toContain('Long deep links may be truncated');
   });
 });

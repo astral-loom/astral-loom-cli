@@ -93,14 +93,7 @@ describe('xdr hash command', () => {
     const xdr = makeFeeBumpXdr();
     const expected = expectedHash(xdr, Networks.TESTNET);
 
-    await xdrCommand.parseAsync([
-      'node',
-      'xdr',
-      'hash',
-      xdr,
-      '--signature-base',
-      '--json',
-    ]);
+    await xdrCommand.parseAsync(['node', 'xdr', 'hash', xdr, '--signature-base', '--json']);
 
     expect(process.exitCode).toBeUndefined();
     expect(JSON.parse(String(logSpy.mock.calls[0][0]))).toEqual({

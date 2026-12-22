@@ -48,8 +48,9 @@ function fail(message: string): never {
 }
 
 function encodeQueryValue(value: string): string {
-  return encodeURIComponent(value).replace(/[!'()*]/g, (character) =>
-    '%' + character.charCodeAt(0).toString(16).toUpperCase(),
+  return encodeURIComponent(value).replace(
+    /[!'()*]/g,
+    (character) => '%' + character.charCodeAt(0).toString(16).toUpperCase(),
   );
 }
 
@@ -116,7 +117,7 @@ function validateCommonParameters(parameters: Record<string, string>): void {
 function makeSignaturePayload(unsignedUri: string): Buffer {
   const prefix = Buffer.alloc(36);
   prefix[35] = 4;
-  return Buffer.concat([prefix, Buffer.from(unsignedUri + SEP7_SIGNING_SUFFIX, 'utf8')]);
+  return Buffer.concat([prefix, Buffer.from(SEP7_SIGNING_SUFFIX + unsignedUri, 'utf8')]);
 }
 
 /** Sign an unsigned SEP-0007 URI request using the SEP-defined Ed25519 payload. */
@@ -306,15 +307,14 @@ export function buildSep7TransactionUri(
   }
   if (options.originDomain !== undefined) validateSep7OriginDomain(options.originDomain);
   if ((options.originDomain === undefined) !== (options.signingSecret === undefined)) {
-    fail('Signed SEP-0007 URIs require both --origin-domain and a signing key (file or LOOM_SEP7_SIGNING_SECRET).');
+    fail(
+      'Signed SEP-0007 URIs require both --origin-domain and a signing key (file or LOOM_SEP7_SIGNING_SECRET).',
+    );
   }
 
   let transaction: StellarTransaction;
   try {
-    transaction = TransactionBuilder.fromXdr(
-      xdr,
-      options.networkPassphrase || Networks.PUBLIC,
-    );
+    transaction = TransactionBuilder.fromXdr(xdr, options.networkPassphrase || Networks.PUBLIC);
   } catch (error: unknown) {
     fail('Invalid TransactionEnvelope XDR: ' + errorMessage(error));
   }
@@ -322,10 +322,7 @@ export function buildSep7TransactionUri(
   const entries: Array<[string, string]> = [['xdr', xdr]];
   if (options.callback !== undefined) entries.push(['callback', options.callback]);
   if (options.msg !== undefined) entries.push(['msg', options.msg]);
-  if (
-    options.networkPassphrase !== undefined &&
-    options.networkPassphrase !== Networks.PUBLIC
-  ) {
+  if (options.networkPassphrase !== undefined && options.networkPassphrase !== Networks.PUBLIC) {
     entries.push(['network_passphrase', options.networkPassphrase]);
   }
   if (options.originDomain !== undefined) entries.push(['origin_domain', options.originDomain]);
@@ -366,11 +363,11 @@ export function parseSep7Uri(uri: string, options: ParseSep7Options = {}): Sep7R
   if (uri.includes('#')) fail('SEP-0007 URI fragments are not supported.');
 
   const queryStart = uri.indexOf('?');
-  if (queryStart < 0) fail('SEP-0007 URI must include a query string.');
-  const operationPart = uri.slice(0, queryStart);
+  const operationPart = uri.slice(0, queryStart < 0 ? uri.length : queryStart);
   if (operationPart !== 'web+stellar:tx' && operationPart !== 'web+stellar:pay') {
     fail('Invalid SEP-0007 URI scheme or operation. Expected web+stellar:tx or web+stellar:pay.');
   }
+  if (queryStart < 0) fail('SEP-0007 URI must include a query string.');
 
   const rawQuery = uri.slice(queryStart + 1);
   if (!rawQuery || /%(?![0-9a-fA-F]{2})/.test(rawQuery)) {
@@ -392,15 +389,12 @@ export function parseSep7Uri(uri: string, options: ParseSep7Options = {}): Sep7R
   if (operation === 'tx') transaction = validateTxParameters(parameters);
   else validatePayParameters(parameters);
 
-  const signature = validateSignatureParameters(
-    uri,
-    rawQuery,
-    parameters,
-    options.verifyPublicKey,
-  );
+  const signature = validateSignatureParameters(uri, rawQuery, parameters, options.verifyPublicKey);
   const warnings = addLengthWarning(uri);
   if (signature !== null && signature.verified === null) {
-    warnings.push('URI signature is present but has not been verified; supply --verify-key to check it.');
+    warnings.push(
+      'URI signature is present but has not been verified; supply --verify-key to check it.',
+    );
   }
 
   return { operation, uri, parameters, transaction, signature, warnings };
