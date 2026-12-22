@@ -1348,7 +1348,7 @@ loom xdr encode [options] [jsonString]
 | --- | --- | --- |
 | `-t, --type <type>` | XDR type (TransactionEnvelope\|ScVal\|LedgerKey\|Memo\|Asset) | `TransactionEnvelope` |
 | `--file <path>` | Read JSON input from a file | — |
-| `--stdin` | Read XDR input from stdin | — |
+| `--stdin` | Read JSON input from stdin | — |
 | `--json` | Output { type, xdr, byteLength } as JSON | — |
 
 **Examples**
