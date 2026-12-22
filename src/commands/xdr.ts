@@ -1,35 +1,20 @@
+/**
+ * Command metadata only. Handlers live in `src/handlers/xdr.ts` and are
+ * imported when a command runs, so `loom --help` never loads the Stellar SDK.
+ */
 import { Command } from 'commander';
-import { InputError, readTextInput } from '../io/input.js';
-import { redactSecrets } from '../security/redact.js';
-import { errorSafe, logSafe } from '../utils/logger.js';
-import {
-  DEFAULT_XDR_TYPE,
-  SUPPORTED_XDR_TYPES,
-  decodeXdr,
-  encodeXdr,
-  resolveXdrType,
-  type SupportedXdrType,
-} from '../xdr/codec.js';
-
-interface DecodeOptions {
-  type: string;
-  json?: boolean;
-  file?: string;
-  xdrFile?: string;
-  stdin?: boolean;
-}
-
-interface EncodeOptions {
-  type: string;
-  json?: boolean;
-  file?: string;
-  stdin?: boolean;
-}
+import { DEFAULT_XDR_TYPE, SUPPORTED_XDR_TYPES } from '../xdr/types.js';
+import type {
+  DecodeOptions,
+  EncodeOptions,
+  FeeBumpOptions,
+  VerifySigOptions,
+} from '../handlers/xdr.js';
 
 const TYPE_OPTION_DESCRIPTION = `XDR type (${SUPPORTED_XDR_TYPES.join('|')})`;
 
-function formatRedactedError(error: unknown): string {
-  return redactSecrets(error instanceof Error ? error.message : String(error));
+function collectSigner(value: string, previous: string[]): string[] {
+  return [...previous, value];
 }
 
 export const xdrCommand = new Command('xdr').description('Utilities for working with XDR');
@@ -44,39 +29,8 @@ export const decodeXdrCommand = xdrCommand
   .option('--stdin', 'Read XDR from stdin')
   .option('--json', 'Output compact single-line JSON for piping into tools like jq')
   .action(async (xdrArg: string | undefined, options: DecodeOptions) => {
-    let xdrType: SupportedXdrType;
-    try {
-      xdrType = resolveXdrType(options.type);
-    } catch (error: unknown) {
-      errorSafe('❌ Invalid XDR type:', formatRedactedError(error));
-      process.exitCode = 1;
-      return;
-    }
-
-    let xdrInput: string;
-    try {
-      if (options.file !== undefined && options.xdrFile !== undefined) {
-        throw new InputError('Provide only one of --file or --xdr-file.');
-      }
-      xdrInput = await readTextInput({
-        positional: xdrArg,
-        filePath: options.file ?? options.xdrFile,
-        stdin: options.stdin,
-      });
-    } catch (error: unknown) {
-      errorSafe('❌ Input error:', formatRedactedError(error));
-      process.exitCode = 1;
-      return;
-    }
-
-    try {
-      const decoded = decodeXdr(xdrInput, xdrType);
-      const spacing = options.json ? undefined : 2;
-      logSafe(JSON.stringify(decoded.value, undefined, spacing));
-    } catch (error: unknown) {
-      errorSafe(`Failed to decode XDR as ${xdrType}:`, formatRedactedError(error));
-      process.exitCode = 1;
-    }
+    const { runDecodeXdr } = await import('../handlers/xdr.js');
+    await runDecodeXdr(xdrArg, options);
   });
 
 export const encodeXdrCommand = xdrCommand
@@ -88,37 +42,42 @@ export const encodeXdrCommand = xdrCommand
   .option('--stdin', 'Read JSON input from stdin')
   .option('--json', 'Output { type, xdr, byteLength } as JSON')
   .action(async (jsonArg: string | undefined, options: EncodeOptions) => {
-    let xdrType: SupportedXdrType;
-    try {
-      xdrType = resolveXdrType(options.type);
-    } catch (error: unknown) {
-      errorSafe('❌ Invalid XDR type:', formatRedactedError(error));
-      process.exitCode = 1;
-      return;
-    }
+    const { runEncodeXdr } = await import('../handlers/xdr.js');
+    await runEncodeXdr(jsonArg, options);
+  });
 
-    let jsonInput: string;
-    try {
-      jsonInput = await readTextInput({
-        positional: jsonArg,
-        filePath: options.file,
-        stdin: options.stdin,
-      });
-    } catch (error: unknown) {
-      errorSafe('❌ Input error:', formatRedactedError(error));
-      process.exitCode = 1;
-      return;
-    }
+export const verifySigCommand = xdrCommand
+  .command('verify-sig')
+  .description('Verify which public keys signed an envelope and whether weights meet thresholds')
+  .argument('<xdrString>', 'Base64 encoded TransactionEnvelope XDR string')
+  .option('--signer <G...>', 'Signer public key to check (repeatable)', collectSigner, [])
+  .option(
+    '--check-thresholds',
+    'Fetch source account signers and thresholds from Horizon and check operation weights',
+  )
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--json', 'Output verification result as JSON')
+  .action(async (xdrString: string, options: VerifySigOptions, command: Command) => {
+    const { runVerifySig } = await import('../handlers/xdr.js');
+    await runVerifySig(xdrString, options, command);
+  });
 
-    try {
-      const encoded = encodeXdr(jsonInput, xdrType);
-      if (options.json) {
-        logSafe(JSON.stringify(encoded));
-      } else {
-        logSafe(encoded.xdr);
-      }
-    } catch (error: unknown) {
-      errorSafe(`Failed to encode XDR as ${xdrType}:`, formatRedactedError(error));
-      process.exitCode = 1;
-    }
+export const feeBumpCommand = xdrCommand
+  .command('fee-bump')
+  .description('Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source')
+  .argument('<innerXdr>', 'Base64 encoded signed TransactionEnvelope XDR to wrap')
+  .requiredOption('--fee-source <publicKey>', 'Public key (G...) of the account that pays the fee')
+  .requiredOption(
+    '--max-fee <stroops>',
+    'Per-operation fee in stroops the fee source will pay (at least the inner per-operation fee)',
+  )
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option(
+    '--sign-env <ENV_VAR>',
+    'Sign the fee-bump envelope with the secret seed in this environment variable',
+  )
+  .option('--json', 'Output the fee-bump envelope and hashes as JSON')
+  .action(async (innerXdr: string, options: FeeBumpOptions, command: Command) => {
+    const { runFeeBump } = await import('../handlers/xdr.js');
+    runFeeBump(innerXdr, options, command);
   });

@@ -48,7 +48,11 @@ export function createProgram(): Command {
 
   return program;
 }
+import { createProgram } from './program.js';
+
+export { createProgram };
 
 if (process.env.VITEST !== 'true') {
-  createProgram().parse(process.argv);
+  // parseAsync: command actions lazily import their handlers, so they are all async.
+  void createProgram().parseAsync(process.argv);
 }
