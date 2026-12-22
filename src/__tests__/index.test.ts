@@ -28,6 +28,7 @@ describe('CLI entry point', () => {
       'soroban-tx-status',
       'soroban-diff',
       'soroban-verify-wasm',
+      'soroban-storage',
       'config',
       'keys',
       'contract',
