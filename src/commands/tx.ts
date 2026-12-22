@@ -15,6 +15,12 @@ import {
   rpc,
 } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
+import {
+  claimableClaimCommand,
+  claimableCreateCommand,
+  pathPaymentCommand,
+  trustlineCommand,
+} from './tx-build.js';
 import { CliNetworkConfig, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { confirmMainnetAction, isMainnetPassphrase } from '../security/mainnet-guard.js';
@@ -1527,3 +1533,7 @@ txCommand.addCommand(simulateBatchCommand);
 txCommand.addCommand(watchSubmitCommand);
 txCommand.addCommand(historyCommand);
 txCommand.addCommand(clawbackCommand);
+txCommand.addCommand(pathPaymentCommand);
+txCommand.addCommand(trustlineCommand);
+txCommand.addCommand(claimableCreateCommand);
+txCommand.addCommand(claimableClaimCommand);

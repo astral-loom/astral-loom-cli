@@ -181,6 +181,10 @@ describe('tx command wiring', () => {
       'watch-submit',
       'history',
       'clawback',
+      'path-payment',
+      'trustline',
+      'claimable-create',
+      'claimable-claim',
     ]);
   });
 });

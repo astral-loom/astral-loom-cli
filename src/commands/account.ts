@@ -4,6 +4,7 @@
  */
 import { Command } from 'commander';
 import type { MultisigOptions } from '../handlers/account.js';
+import type { VanityOptions } from '../handlers/account-vanity.js';
 
 export const accountCommand = new Command('account').description('Manage Stellar accounts');
 
@@ -25,6 +26,20 @@ accountCommand
   .action(async (options: { network: string; revealSecret?: boolean }) => {
     const { runAccountCreate } = await import('../handlers/account.js');
     await runAccountCreate(options);
+  });
+
+accountCommand
+  .command('vanity')
+  .description('Search offline for a keypair whose public key has a chosen prefix or suffix')
+  .option('--prefix <chars>', 'Public key prefix, including the leading G (e.g. GAST)')
+  .option('--suffix <chars>', 'Public key suffix (e.g. LOOM)')
+  .option('--threads <n>', 'Worker threads (default: CPU count - 1)')
+  .option('--max-attempts <n>', 'Stop after this many keys (default: unlimited)')
+  .option('--reveal-secret', 'Print the secret key instead of masking it')
+  .option('--json', 'Output the keypair as JSON (implies revealing secret)')
+  .action(async (options: VanityOptions) => {
+    const { runAccountVanity } = await import('../handlers/account-vanity.js');
+    await runAccountVanity(options);
   });
 
 function collectRepeatable(value: string, previous: string[]): string[] {
