@@ -48,6 +48,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-events](#loom-soroban-events)
   - [loom soroban-install](#loom-soroban-install)
   - [loom soroban-invoke](#loom-soroban-invoke)
+  - [loom soroban-storage](#loom-soroban-storage)
   - [loom soroban-tx-status](#loom-soroban-tx-status)
   - [loom soroban-verify-wasm](#loom-soroban-verify-wasm)
   - [loom submit](#loom-submit)
@@ -98,6 +99,7 @@ loom --help
 - [`loom soroban-events`](#loom-soroban-events) — Inspect emitted Soroban contract events from a Stellar RPC endpoint
 - [`loom soroban-install`](#loom-soroban-install) — Upload Soroban WASM bytecode to the network with deduplication checks
 - [`loom soroban-invoke`](#loom-soroban-invoke) — Simulate a Soroban smart contract invocation
+- [`loom soroban-storage`](#loom-soroban-storage) — Read a Soroban contract instance, persistent, or temporary storage entry
 - [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
 - [`loom soroban-verify-wasm`](#loom-soroban-verify-wasm) — Verify that a deployed Soroban contract runs the exact bytecode of a local .wasm file
 - [`loom submit`](#loom-submit) — Submit a signed transaction envelope (XDR) to the network
@@ -1196,6 +1198,36 @@ loom soroban-invoke [options] <contractId> [method] [args...]
 loom soroban-invoke <contractId>
 loom soroban-invoke <contractId> --json
 loom soroban-invoke --help
+```
+
+### loom soroban-storage
+
+Read a Soroban contract instance, persistent, or temporary storage entry
+
+**Usage**
+
+```sh
+loom soroban-storage [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--contract <contractId>` | Contract ID (C...) Required. | — |
+| `--durability <durability>` | Storage durability: instance, persistent, or temporary (default: persistent with --key, otherwise instance) | — |
+| `--key <scVal>` | Storage key as a typed ScVal (symbol:Counter, address:G..., u32:1, JSON); required for persistent and temporary | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--raw-xdr` | Output the base64 LedgerKey and LedgerEntryData XDR | — |
+| `--json` | Output the storage entry as JSON with BigInt-safe formatting | — |
+
+**Examples**
+
+```sh
+loom soroban-storage
+loom soroban-storage --json
+loom soroban-storage --help
 ```
 
 ### loom soroban-tx-status
