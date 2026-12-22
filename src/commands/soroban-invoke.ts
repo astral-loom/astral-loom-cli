@@ -35,7 +35,7 @@ export const interactiveTerminal: InteractiveTerminal & { isInteractive: () => b
   isInteractive: () => isInteractiveTerminal(process.stdin, process.stderr),
 };
 
-function formatBigIntSafe(value: unknown): string {
+export function formatBigIntSafe(value: unknown): string {
   return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
 }
 

@@ -5,6 +5,7 @@ import { xdrCommand } from './commands/xdr.js';
 import { balanceCommand } from './commands/balance.js';
 import { submitCommand } from './commands/submit.js';
 import { sorobanInvokeCommand } from './commands/soroban-invoke.js';
+import { sorobanSendCommand } from './commands/soroban-send.js';
 import { sorobanDeployCommand } from './commands/soroban-deploy.js';
 import { sorobanEventsCommand } from './commands/soroban-events.js';
 import { sorobanInstallCommand } from './commands/soroban-install.js';
@@ -39,6 +40,7 @@ export function createProgram(): Command {
   program.addCommand(balanceCommand);
   program.addCommand(submitCommand);
   program.addCommand(sorobanInvokeCommand);
+  program.addCommand(sorobanSendCommand);
   program.addCommand(sorobanDeployCommand);
   program.addCommand(sorobanEventsCommand);
   program.addCommand(sorobanInstallCommand);
