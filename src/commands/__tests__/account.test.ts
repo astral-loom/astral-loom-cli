@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { accountCommand } from '../account.js';
+import { configureTransport, resetTransportConfig } from '../../http/transport.js';
+import { resetLogger } from '../../logger.js';
 
 describe('account command', () => {
   let logSpy: ReturnType<typeof vi.spyOn>;
@@ -8,12 +10,16 @@ describe('account command', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.exitCode = undefined;
+    resetTransportConfig();
+    resetLogger();
     logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
     process.exitCode = undefined;
+    resetTransportConfig();
+    resetLogger();
     vi.restoreAllMocks();
   });
 
@@ -48,6 +54,7 @@ describe('account command', () => {
 
       expect(fetchSpy).toHaveBeenCalledWith(
         expect.stringContaining('https://friendbot.stellar.org?addr=G'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
       expect(logSpy).toHaveBeenCalledWith(expect.stringMatching(/^Secret Key: S/));
       expect(logSpy).toHaveBeenCalledWith('SUCCESS! Account funded successfully.');
@@ -62,6 +69,7 @@ describe('account command', () => {
       await accountCommand.parseAsync(['node', 'account', 'create', '-n', 'futurenet']);
       expect(fetchSpy).toHaveBeenCalledWith(
         expect.stringContaining('https://friendbot-futurenet.stellar.org?addr=G'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
       expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('[hidden]'));
     });
@@ -95,7 +103,7 @@ describe('account command', () => {
         text: async () => '<html>503</html>',
       } as Response);
 
-      await accountCommand.parseAsync(['node', 'account', 'create']);
+      await accountCommand.parseAsync(['node', 'account', 'create', '--retries', '0']);
       expect(errorSpy).toHaveBeenCalledWith(
         'FAILED! Friendbot responded with an error:',
         '<html>503</html>',
@@ -104,12 +112,45 @@ describe('account command', () => {
 
       process.exitCode = undefined;
       vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('network down'));
-      await accountCommand.parseAsync(['node', 'account', 'create']);
+      await accountCommand.parseAsync(['node', 'account', 'create', '--retries', '0']);
       process.exitCode = undefined;
       vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce('string error');
-      await accountCommand.parseAsync(['node', 'account', 'create']);
+      await accountCommand.parseAsync(['node', 'account', 'create', '--retries', '0']);
       expect(errorSpy).toHaveBeenCalledWith('Error creating account:', 'string error');
       expect(process.exitCode).toBe(1);
+    });
+
+    it('retries transient failures and forwards timeout, retries, and custom headers', async () => {
+      configureTransport({ baseDelayMs: 0 });
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 429,
+          statusText: 'Too Many Requests',
+          headers: new Headers({ 'Retry-After': '0' }),
+          text: async () => '',
+        } as Response)
+        .mockResolvedValueOnce({ ok: true, status: 200 } as Response);
+
+      await accountCommand.parseAsync([
+        'node',
+        'account',
+        'create',
+        '--retries',
+        '1',
+        '--timeout',
+        '500',
+        '--header',
+        'X-Test: value',
+      ]);
+
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      const firstInit = fetchSpy.mock.calls[0][1] as RequestInit;
+      expect(new Headers(firstInit.headers).get('x-test')).toBe('value');
+      expect(firstInit.signal).toBeInstanceOf(AbortSignal);
+      expect(logSpy).toHaveBeenCalledWith('SUCCESS! Account funded successfully.');
+      expect(process.exitCode).toBeUndefined();
     });
   });
 });

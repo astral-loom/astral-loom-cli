@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   isSecretName,
   isSecretValue,
@@ -71,7 +71,13 @@ describe('env command', () => {
     expect(validateEnv({ LOOM_HORIZON_URL: 'bad' })).toEqual([
       'LOOM_HORIZON_URL must be a valid http(s) URL.',
     ]);
-    expect(validateEnv({ LOOM_NETWORK: 'testnet', LOOM_RPC_URL: 'https://x', LOOM_HORIZON_URL: 'https://y' })).toEqual([]);
+    expect(
+      validateEnv({
+        LOOM_NETWORK: 'testnet',
+        LOOM_RPC_URL: 'https://x',
+        LOOM_HORIZON_URL: 'https://y',
+      }),
+    ).toEqual([]);
   });
 
   it('validateEnv accepts STELLAR_ aliases', () => {

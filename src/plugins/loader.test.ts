@@ -85,7 +85,8 @@ describe('plugin loader', () => {
   });
 
   it('loadPluginModule loads valid module', async () => {
-    const dataUrl = 'data:text/javascript,export default { name: "p", version: "1", register() {} }';
+    const dataUrl =
+      'data:text/javascript,export default { name: "p", version: "1", register() {} }';
     const plugin = await loadPluginModule(dataUrl);
     expect(plugin).not.toBeNull();
     expect(plugin?.name).toBe('p');
@@ -98,14 +99,16 @@ describe('plugin loader', () => {
   });
 
   it('verifyPlugin detects reserved shadowing', async () => {
-    const dataUrl = 'data:text/javascript,export default { name: "config", version: "1", register() {} }';
+    const dataUrl =
+      'data:text/javascript,export default { name: "config", version: "1", register() {} }';
     const r = await verifyPlugin(dataUrl);
     expect(r.valid).toBe(false);
     expect(r.reason).toContain('shadows a reserved core command');
   });
 
   it('verifyPlugin valid', async () => {
-    const dataUrl = 'data:text/javascript,export default { name: "p", version: "1", register() {} }';
+    const dataUrl =
+      'data:text/javascript,export default { name: "p", version: "1", register() {} }';
     const r = await verifyPlugin(dataUrl);
     expect(r.valid).toBe(true);
     expect(r.plugin?.name).toBe('p');
@@ -133,7 +136,8 @@ describe('plugin loader', () => {
 
   it('loadPlugins with named exports (no default)', async () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    const url = 'data:text/javascript,export const name="n"; export const version="1"; export function register(){}';
+    const url =
+      'data:text/javascript,export const name="n"; export const version="1"; export function register(){}';
     vi.mocked(fs.readFileSync).mockReturnValue(JSON.stringify({ plugins: [url] }));
     const program = new Command();
     await loadPlugins(program, {});

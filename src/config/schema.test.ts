@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  validateConfig,
-  migrateConfig,
-  isLegacyConfig,
-  SCHEMA_VERSION,
-} from './schema.js';
+import { validateConfig, migrateConfig, isLegacyConfig, SCHEMA_VERSION } from './schema.js';
 
 describe('config schema', () => {
   it('rejects non-object root', () => {
@@ -141,8 +136,8 @@ describe('config schema', () => {
     expect(m.aliases).toEqual({ a: 'b' });
     expect(m.plugins).toEqual(['p']);
     expect(m.profiles).toEqual({ dev: { network: 'mainnet' } });
-    expect((m as any).foo).toBe('bar');
-    expect((m as any).num).toBeUndefined();
+    expect((m as Record<string, unknown>).foo).toBe('bar');
+    expect((m as Record<string, unknown>).num).toBeUndefined();
   });
 
   it('migrateConfig skips invalid aliases/plugins', () => {

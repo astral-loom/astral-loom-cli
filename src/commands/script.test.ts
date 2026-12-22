@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { scriptCommand } from './script.js';
+import type { Workflow, WorkflowReport } from '../workflows/runner.js';
 
 vi.mock('fs', () => ({
   existsSync: vi.fn(),
@@ -40,13 +41,21 @@ describe('script command', () => {
     const fs = await import('fs');
     const runner = await import('../workflows/runner.js');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as any);
+    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as Workflow);
     vi.mocked(runner.runWorkflow).mockResolvedValue({
       success: true,
       steps: [{ id: 's1', type: 'tx.build', status: 'success', durationMs: 5 }],
       totalDurationMs: 10,
-    } as any);
-    await scriptCommand.parseAsync(['node', 'script', 'run', 'wf.json', '--var', 'a=1', '--continue-on-error']);
+    } as WorkflowReport);
+    await scriptCommand.parseAsync([
+      'node',
+      'script',
+      'run',
+      'wf.json',
+      '--var',
+      'a=1',
+      '--continue-on-error',
+    ]);
     expect(runner.runWorkflow).toHaveBeenCalled();
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('s1: success'));
     expect(logSpy).toHaveBeenCalledWith('Overall: success');
@@ -56,8 +65,12 @@ describe('script command', () => {
     const fs = await import('fs');
     const runner = await import('../workflows/runner.js');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as any);
-    vi.mocked(runner.runWorkflow).mockResolvedValue({ success: true, steps: [], totalDurationMs: 0 } as any);
+    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as Workflow);
+    vi.mocked(runner.runWorkflow).mockResolvedValue({
+      success: true,
+      steps: [],
+      totalDurationMs: 0,
+    } as WorkflowReport);
     await scriptCommand.parseAsync(['node', 'script', 'run', 'wf.json', '--json']);
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('"success": true'));
   });
@@ -66,8 +79,12 @@ describe('script command', () => {
     const fs = await import('fs');
     const runner = await import('../workflows/runner.js');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as any);
-    vi.mocked(runner.runWorkflow).mockResolvedValue({ success: false, steps: [], totalDurationMs: 0 } as any);
+    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as Workflow);
+    vi.mocked(runner.runWorkflow).mockResolvedValue({
+      success: false,
+      steps: [],
+      totalDurationMs: 0,
+    } as WorkflowReport);
     await scriptCommand.parseAsync(['node', 'script', 'run', 'wf.json']);
     expect(process.exitCode).toBe(1);
   });
@@ -76,11 +93,15 @@ describe('script command', () => {
     const fs = await import('fs');
     const runner = await import('../workflows/runner.js');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as any);
-    vi.mocked(runner.runWorkflow).mockResolvedValue({ success: true, steps: [], totalDurationMs: 0 } as any);
+    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as Workflow);
+    vi.mocked(runner.runWorkflow).mockResolvedValue({
+      success: true,
+      steps: [],
+      totalDurationMs: 0,
+    } as WorkflowReport);
     await scriptCommand.parseAsync(['node', 'script', 'run', 'wf.json', '--dry-run']);
     const opts = vi.mocked(runner.runWorkflow).mock.calls[0][1];
-    expect(opts.dryRun).toBe(true);
+    expect(opts?.dryRun).toBe(true);
   });
 
   it('catches errors and prints json when --json', async () => {
@@ -111,10 +132,14 @@ describe('script command', () => {
     const fs = await import('fs');
     const runner = await import('../workflows/runner.js');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as any);
-    vi.mocked(runner.runWorkflow).mockResolvedValue({ success: true, steps: [], totalDurationMs: 0 } as any);
+    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as Workflow);
+    vi.mocked(runner.runWorkflow).mockResolvedValue({
+      success: true,
+      steps: [],
+      totalDurationMs: 0,
+    } as WorkflowReport);
     await scriptCommand.parseAsync(['node', 'script', 'run', 'wf.json', '--var', 'noequals']);
     const opts = vi.mocked(runner.runWorkflow).mock.calls[0][1];
-    expect(opts.vars).toEqual({});
+    expect(opts?.vars).toEqual({});
   });
 });

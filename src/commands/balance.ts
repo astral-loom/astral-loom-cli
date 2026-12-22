@@ -1,12 +1,13 @@
 import { Command } from 'commander';
-import { Horizon, StrKey } from '@stellar/stellar-sdk';
+import { StrKey } from '@stellar/stellar-sdk';
 import Table from 'cli-table3';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { createHorizonServer, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
+import { getTableStyle, logger } from '../logger.js';
 
 function truncateIssuer(issuer: string): string {
   if (issuer.length <= 12) return issuer;
@@ -38,10 +39,10 @@ export const balanceCommand = new Command('balance')
           : readConfig().network || options.network || 'testnet';
         const netConfig = resolveNetwork(targetNetwork);
 
-        const server = new Horizon.Server(netConfig.horizonUrl);
+        const server = createHorizonServer(netConfig);
 
         if (!options.json) {
-          console.log(`Querying ${netConfig.name} for account: ${publicKey}\n`);
+          logger.info(`Querying ${netConfig.name} for account: ${publicKey}\n`);
         }
 
         const account = await withSpinner(
@@ -51,7 +52,7 @@ export const balanceCommand = new Command('balance')
         );
 
         if (options.json) {
-          console.log(
+          logger.data(
             JSON.stringify({
               account: publicKey,
               network: netConfig.name,
@@ -63,7 +64,7 @@ export const balanceCommand = new Command('balance')
 
         const table = new Table({
           head: ['Asset', 'Issuer', 'Balance', 'Limit'],
-          style: { head: ['cyan'] },
+          style: getTableStyle(),
         });
 
         account.balances.forEach((balance) => {
@@ -88,7 +89,7 @@ export const balanceCommand = new Command('balance')
           table.push([assetCode, issuer, balance.balance, limit]);
         });
 
-        console.log(table.toString());
+        logger.data(table.toString());
       } catch (error: unknown) {
         const message = redactSecrets(error instanceof Error ? error.message : String(error));
         if (options.json) {

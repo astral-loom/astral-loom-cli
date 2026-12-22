@@ -1,7 +1,7 @@
 import { Command } from 'commander';
-import { Horizon, TransactionBuilder } from '@stellar/stellar-sdk';
+import { TransactionBuilder } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { createHorizonServer, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { InputError, readTextInput } from '../io/input.js';
 import { confirmMainnetAction, isMainnetPassphrase } from '../security/mainnet-guard.js';
@@ -76,7 +76,7 @@ export const submitCommand = new Command('submit')
         }
       }
 
-      const server = new Horizon.Server(netConfig.horizonUrl);
+      const server = createHorizonServer(netConfig);
 
       if (!options.json) {
         console.log(`Submitting transaction to ${netConfig.name}...\n`);
