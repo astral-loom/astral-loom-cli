@@ -49,6 +49,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-invoke](#loom-soroban-invoke)
   - [loom soroban-tx-status](#loom-soroban-tx-status)
   - [loom submit](#loom-submit)
+  - [loom tx](#loom-tx)
+    - [loom tx preconditions](#loom-tx-preconditions)
   - [loom xdr](#loom-xdr)
     - [loom xdr decode](#loom-xdr-decode)
     - [loom xdr encode](#loom-xdr-encode)
@@ -96,6 +98,7 @@ loom --help
 - [`loom soroban-invoke`](#loom-soroban-invoke) — Simulate a Soroban smart contract invocation
 - [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
 - [`loom submit`](#loom-submit) — Submit a signed transaction envelope (XDR) to the network
+- [`loom tx`](#loom-tx) — Inspect and modify unsigned Stellar transaction envelopes
 - [`loom xdr`](#loom-xdr) — Utilities for working with XDR
 
 ### loom account
@@ -1231,6 +1234,64 @@ loom submit [options] [xdr]
 loom submit
 loom submit --json
 loom submit --help
+```
+
+### loom tx
+
+Inspect and modify unsigned Stellar transaction envelopes
+
+**Usage**
+
+```sh
+loom tx [options] [command]
+```
+
+**Examples**
+
+```sh
+loom tx --help
+```
+
+**Subcommands**
+
+- [`loom tx preconditions`](#loom-tx-preconditions) — Attach CAP-21 preconditions to an unsigned transaction envelope
+
+#### loom tx preconditions
+
+Attach CAP-21 preconditions to an unsigned transaction envelope
+
+**Usage**
+
+```sh
+loom tx preconditions [options] <xdrString>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrString>` | Yes | Base64 transaction envelope XDR | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--network-passphrase <passphrase>` | Explicit network passphrase | — |
+| `--min-ledger <n>` | Earliest ledger the transaction is valid in | — |
+| `--max-ledger <n>` | Latest ledger the transaction is valid in (0 means unbounded) | — |
+| `--min-seq-num <n>` | Minimum source account sequence number | — |
+| `--min-seq-age <sec>` | Minimum source account sequence age, in seconds | — |
+| `--min-seq-ledger-gap <n>` | Minimum ledger gap since the source account last changed | — |
+| `--extra-signer <key>` | Extra required signer (repeatable, max 2) | `[]` |
+| `--json` | Output the preconditions summary and XDR as JSON | — |
+
+**Examples**
+
+```sh
+loom tx preconditions <xdrString>
+loom tx preconditions <xdrString> --json
+loom tx preconditions --help
 ```
 
 ### loom xdr
