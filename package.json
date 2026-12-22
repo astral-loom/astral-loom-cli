@@ -38,7 +38,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
     "format": "prettier --write \"src/**/*.ts\"",
-    "format:check": "prettier --write \"src/commands/__tests__/xdr-hash.test.ts\" \"src/xdr/__tests__/sep7.test.ts\" \"src/xdr/sep7.ts\" && for file in \"src/commands/__tests__/xdr-hash.test.ts\" \"src/xdr/__tests__/sep7.test.ts\" \"src/xdr/sep7.ts\"; do echo \"<<<BEGIN_FORMATTED:$file>>>\"; prettier \"$file\"; echo \"<<<END_FORMATTED:$file>>>\"; done",
+    "format:check": "prettier --check \"src/**/*.ts\"",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "prepublishOnly": "npm run lint && npm run format:check && npm run typecheck && npm run test:coverage && npm run build"
