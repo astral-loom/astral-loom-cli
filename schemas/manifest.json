@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0.0",
+  "contractVersion": "1.0",
+  "jsonSchemaDraft": "https://json-schema.org/draft/2020-12/schema",
+  "schemas": {
+    "account-generate": {
+      "file": "schemas/account-generate.schema.json",
+      "id": "https://astral-loom.dev/schemas/account-generate.schema.json",
+      "version": "1.0.0",
+      "stability": "stable"
+    },
+    "xdr-decode": {
+      "file": "schemas/xdr-decode.schema.json",
+      "id": "https://astral-loom.dev/schemas/xdr-decode.schema.json",
+      "version": "1.0.0",
+      "stability": "stable"
+    },
+    "soroban-invoke": {
+      "file": "schemas/soroban-invoke.schema.json",
+      "id": "https://astral-loom.dev/schemas/soroban-invoke.schema.json",
+      "version": "1.0.0",
+      "stability": "stable"
+    },
+    "balance": {
+      "file": "schemas/balance.schema.json",
+      "id": "https://astral-loom.dev/schemas/balance.schema.json",
+      "version": "1.0.0",
+      "stability": "stable"
+    },
+    "submit": {
+      "file": "schemas/submit.schema.json",
+      "id": "https://astral-loom.dev/schemas/submit.schema.json",
+      "version": "1.0.0",
+      "stability": "stable"
+    }
+  }
+}

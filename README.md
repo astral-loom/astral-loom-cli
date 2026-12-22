@@ -25,14 +25,24 @@
 | `loom account create [-n testnet\|futurenet] [--reveal-secret]` | Generate and fund a Testnet or Futurenet account via Friendbot. |
 | `loom balance <publicKey> [-n testnet\|mainnet\|futurenet] [--json]` | Inspect native XLM, issued assets (with issuer), and liquidity pool balances. Failures print a smart error hint with next steps. |
 | `loom xdr decode [xdrString\|-] [--file <path>] [--json]` | Decode a base64 `TransactionEnvelope` XDR string from an argument, `--file`/`--xdr-file`, or stdin (`-`/`--stdin`). |
+| `loom xdr verify-sig <xdrString> [--signer <G...>] [--check-thresholds] [-n testnet\|mainnet\|futurenet] [--json]` | Verify which public keys signed an envelope against repeatable `--signer` keys, and with `--check-thresholds` fetch the source account signers and thresholds from Horizon to test cumulative weights. |
 | `loom submit [xdrString\|-] [--file <path>] [-n testnet\|mainnet\|futurenet] [--yes] [--json]` | Submit a signed transaction envelope from an argument, file, or stdin. Mainnet submissions require interactive confirmation, `--yes`, or `LOOM_CONFIRM_MAINNET=true`. Horizon result codes come with a smart error hint and concrete next steps. |
+| `loom soroban-tx-status <txHash> [--watch] [--poll-interval <ms>] [--max-attempts <n>] [-n testnet\|mainnet\|futurenet] [--rpc-url <url>] [--json]` | Poll and decode a Soroban RPC transaction receipt: status, decoded return value, diagnostic and contract events, and ledger footprint changes. |
+| `loom soroban-storage --contract <contractId> [--durability instance\|persistent\|temporary] [--key <scVal>] [-n testnet\|mainnet\|futurenet] [--rpc-url <url>] [--raw-xdr] [--json]` | Read one contract storage entry: instance storage (executable plus decoded storage map) or a persistent/temporary key given as a typed ScVal. Shows the decoded value, `liveUntilLedgerSeq`, ledgers remaining, and entry size; exits 1 when the entry is missing or expired. |
 | `loom soroban-invoke <contractId> <method> [args...] [--json]` | Simulate a Soroban contract call with typed arguments (`address:`, `symbol:`, `u32:`, `i128:`, etc.), `minResourceFee`, and decoded return values. Simulation and restore failures come with a smart error hint. |
+| `loom soroban-invoke <contractId> [method] --interactive` | Read the contract's `contractspecv0` spec, pick the method from a list when it is omitted, and enter each argument at a prompt that shows its Soroban type. Answers are checked against the type and re-asked when they do not fit. Before simulating, prints the equivalent non-interactive command for reuse. Needs a terminal: it fails at once with exit code 1 when stdin or stderr is not a TTY. Prompts go to stderr, so `--json` output on stdout stays clean. |
+| `loom contract state-diff <contractId> <method> [args...] [--json]` | Preview read-only/read-write ledger keys and created, updated, or deleted entries before signing a Soroban transaction. Accepts `--xdr <txXdr>` to simulate an existing transaction envelope. |
+| `loom soroban-diff <sourceA> <sourceB> [--json] [--exit-code]` | Compare the exported specs of two Soroban contracts or local `.wasm` files. Each target is a contract ID (optional `@testnet`/`@mainnet` suffix) or a `.wasm` path, so contract-to-contract, file-to-file, and contract-to-file pairs work across networks. Grouped human diff by default, deterministic `--json` for review bots, and `--exit-code` exits 1 when differences exist. |
+| `loom soroban-verify-wasm <contractId> --wasm <path> [--json]` | Verify that a deployed contract runs the exact bytecode of a local `.wasm` file by comparing SHA-256 against the on-chain `wasmHash`. On mismatch it reports byte sizes and the exported-spec delta; Stellar Asset Contracts are explained as having no Wasm. Exits 0 on an exact match and 1 otherwise, so it works as a CI verification step. |
 | `loom contract footprint-analyze <contractId> <method> [args...] [--json]` or `--xdr <assembledXdr>` | Audit a Soroban invocation footprint from a live simulation or offline XDR (assembled envelope, `SorobanTransactionData`, or `LedgerFootprint`): read-only/read-write ledger-key counts and serialized bytes by type (ContractCode, ContractData instance/persistent/temporary, Account, Trustline), oversized/redundant key flags, and threshold warnings as counts approach resource ceilings (overridable via `--max-read-entries`, `--max-write-entries`, `--max-key-bytes`, `--warn-ratio`). |
+| `loom contract-batch --file <calls.json> [--concurrency <n>] [--json]` | Simulate multiple read-only contract calls concurrently with ordered, per-call results. |
 | `loom local status [--json]` | Detect a local Stellar Quickstart Docker node (`http://localhost:8000`) and its Soroban RPC endpoints. |
 | `loom local config [--json]` | Detect the local node and save its `local` profile (`local.horizonUrl`, `local.rpcUrl`, `local.networkPassphrase`) to `~/.loomrc.json`. |
 | `loom local fund <publicKey> [--json]` | Fund an account through the local Quickstart Friendbot endpoint. |
 | `loom airgap <export\|inspect\|sign\|import>` | Air-gapped offline signing: export an unsigned envelope as a versioned, SHA-256-checksummed JSON bundle, inspect/sign it offline (zero network calls, summary regenerated from the XDR, multi-signer round-trips), then import to print the ready signed XDR or `--submit` it. |
+| `loom self-check [-n testnet\|mainnet\|futurenet] [--rpc-url <url>] [--horizon-url <url>] [--offline] [--json]` | Report the CLI, `@stellar/stellar-sdk` and Node.js versions, the Horizon root `current_protocol_version`, and Soroban RPC `getVersionInfo()` (protocol, build, commit, captive core). Fails with exit code 1 when Node.js or the SDK do not match what the CLI is built against, when a node runs a protocol newer than the SDK can decode, or when a node is unreachable; `--offline` checks the local versions only. Reads `network`, `rpcUrl` and `horizonUrl` from `~/.loomrc.json`. |
 | `loom config <set\|get\|unset\|list>` | Persist defaults (`network`, `rpcUrl`) in `~/.loomrc.json` (`0600` permissions). |
+| `loom keys <add\|generate\|list\|address\|remove> [name]` | Encrypted local keystore in `~/.loom/keys` (scrypt + AES-256-GCM, `0600` files). `add`/`generate` take a passphrase via `--password-env <ENV_VAR>` or a hidden prompt (`add` also accepts `--secret-env <ENV_VAR>`) and never store plaintext; `list`/`address` never decrypt and support `--json`. |
 
 All CLI error paths redact Stellar secret seeds, 12/24-word mnemonics, and bearer tokens before writing to stderr or JSON error output.
 
@@ -110,13 +120,37 @@ loom balance G... --network testnet
 loom xdr decode <base64Xdr>
 loom xdr decode <base64Xdr> --json | jq '.tx.tx.fee'
 
+# Verify envelope signatures offline or against live account thresholds
+loom xdr verify-sig <signedXdr> --signer G... --signer G...
+loom xdr verify-sig <signedXdr> --check-thresholds --network testnet
+
 # Submit a signed transaction envelope
 loom submit <signedXdr> --network testnet
 
 # Simulate a Soroban contract call with typed args and custom RPC URL
 loom soroban-invoke C... balance address:G... --network testnet
 loom soroban-invoke C... transfer address:G_FROM... address:G_TO... i128:1000000 --rpc-url https://soroban-testnet.stellar.org
+
+# Preview the footprint and ledger mutations of an invocation
+loom contract state-diff C... set_limit address:G... i128:5000000 --json
+loom contract state-diff --xdr <assembledTransactionXdr> --network testnet
+
+# Run read-only contract simulations from calls.json (concurrency defaults to 5)
+loom contract-batch --file calls.json --concurrency 8 --json --network testnet
 ```
+
+The batch manifest is a JSON array. Each call has a contract ID, method, and
+optional native JSON arguments and ID:
+
+```json
+[
+  { "id": "alice", "contractId": "C...", "method": "balance", "args": ["G..."] },
+  { "id": "bob", "contractId": "C...", "method": "balance", "args": ["G..."] }
+]
+```
+
+Each result has `success`, `restore`, or `error` status. Any non-success result
+sets exit code 1 unless `--allow-partial` is passed.
 
 ---
 
