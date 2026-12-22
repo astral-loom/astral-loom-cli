@@ -12,6 +12,7 @@ import { sorobanBindingsCommand } from './commands/soroban-bindings.js';
 import { sorobanBudgetCommand } from './commands/soroban-budget.js';
 import { sorobanTxStatusCommand } from './commands/soroban-tx-status.js';
 import { sorobanDiffCommand } from './commands/soroban-diff.js';
+import { sorobanVerifyWasmCommand } from './commands/soroban-verify-wasm.js';
 import { configCommand } from './commands/config.js';
 import { keysCommand } from './commands/keys.js';
 import { contractCommand } from './commands/contract-trace.js';
@@ -42,6 +43,7 @@ export function createProgram(): Command {
   program.addCommand(sorobanBudgetCommand);
   program.addCommand(sorobanTxStatusCommand);
   program.addCommand(sorobanDiffCommand);
+  program.addCommand(sorobanVerifyWasmCommand);
   program.addCommand(configCommand);
   program.addCommand(keysCommand);
   if (!contractCommand.commands.some((c) => c.name() === contractFootprintCommand.name())) {
