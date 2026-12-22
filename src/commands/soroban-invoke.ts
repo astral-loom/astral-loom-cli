@@ -1,12 +1,10 @@
 import { Command } from 'commander';
 import {
   Account,
-  Address,
   Contract,
   StrKey,
   TransactionBuilder,
   contract,
-  nativeToScVal,
   rpc,
   scValToNative,
   xdr,
@@ -24,6 +22,7 @@ import {
   isInteractiveTerminal,
   promptInvocation,
 } from '../soroban/interactive.js';
+import { parseCliScValArg } from '../soroban/scval-parser.js';
 
 /**
  * Where `--interactive` reads answers and writes prompts. Prompts go to
@@ -41,55 +40,10 @@ function formatBigIntSafe(value: unknown): string {
 }
 
 /**
- * Parses a CLI argument string into an `xdr.ScVal`.
- * Supports explicit type prefixes (`address:G...`, `symbol:foo`, `u32:42`, `i128:1000`,
- * `bool:true`, `string:hello`, `void`), automatic Stellar G/C address detection,
- * and JSON fallback.
+ * Parses a CLI argument string into an `xdr.ScVal`. Lives in
+ * `src/soroban/scval-parser.ts`; re-exported here so existing imports keep working.
  */
-export function parseCliScValArg(argStr: string): xdr.ScVal {
-  const prefixMatch = argStr.match(
-    /^(address|symbol|string|bool|u32|i32|u64|i64|u128|i128|void):(.*)$/,
-  );
-  if (prefixMatch) {
-    const [, type, rawValue] = prefixMatch;
-    if (type === 'address') {
-      return new Address(rawValue).toScVal();
-    }
-    if (type === 'void') {
-      return xdr.ScVal.scvVoid();
-    }
-    if (type === 'bool') {
-      return nativeToScVal(rawValue === 'true', { type: 'bool' });
-    }
-    if (type === 'u32' || type === 'i32') {
-      return nativeToScVal(Number(rawValue), { type });
-    }
-    if (type === 'u64' || type === 'i64' || type === 'u128' || type === 'i128') {
-      return nativeToScVal(BigInt(rawValue), { type });
-    }
-    if (type === 'symbol') {
-      return nativeToScVal(rawValue, { type: 'symbol' });
-    }
-    return nativeToScVal(rawValue, { type: 'string' });
-  }
-
-  if (StrKey.isValidEd25519PublicKey(argStr) || StrKey.isValidContract(argStr)) {
-    return new Address(argStr).toScVal();
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(argStr);
-    if (
-      typeof parsed === 'string' &&
-      (StrKey.isValidEd25519PublicKey(parsed) || StrKey.isValidContract(parsed))
-    ) {
-      return new Address(parsed).toScVal();
-    }
-    return nativeToScVal(parsed);
-  } catch {
-    return nativeToScVal(argStr);
-  }
-}
+export { parseCliScValArg };
 
 export const sorobanInvokeCommand = addPrintXdrOption(
   new Command('soroban-invoke')
