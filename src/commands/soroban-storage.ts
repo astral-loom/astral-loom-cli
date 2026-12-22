@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import { Address, StrKey, rpc, xdr } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { parseCliScValArg } from './soroban-invoke.js';
+import { parseCliScValArg } from '../soroban/scval-parser.js';
 import { decodeEventScVal, serializeJsonValue } from './soroban-events.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';

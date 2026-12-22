@@ -34,7 +34,8 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
 });
 
 import { PassThrough } from 'node:stream';
-import { interactiveTerminal, parseCliScValArg, sorobanInvokeCommand } from '../soroban-invoke.js';
+import { sorobanInvokeCommand } from '../soroban-invoke.js';
+import { interactiveTerminal, parseCliScValArg } from '../../handlers/soroban-invoke.js';
 import { specEntries, wasmWithSpec } from '../../soroban/__tests__/spec-fixture.js';
 
 const validContractId = StrKey.encodeContract(Buffer.alloc(32, 3));
