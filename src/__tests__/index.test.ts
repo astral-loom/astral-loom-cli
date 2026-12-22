@@ -25,6 +25,7 @@ describe('CLI entry point', () => {
       'xdr',
       'balance',
       'submit',
+      'tx',
       'soroban-invoke',
       'soroban-events',
       'soroban-install',
