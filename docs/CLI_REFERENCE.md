@@ -55,6 +55,11 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-tx-status](#loom-soroban-tx-status)
   - [loom soroban-verify-wasm](#loom-soroban-verify-wasm)
   - [loom submit](#loom-submit)
+  - [loom tx](#loom-tx)
+    - [loom tx clawback](#loom-tx-clawback)
+    - [loom tx history](#loom-tx-history)
+    - [loom tx simulate-batch](#loom-tx-simulate-batch)
+    - [loom tx watch-submit](#loom-tx-watch-submit)
   - [loom xdr](#loom-xdr)
     - [loom xdr decode](#loom-xdr-decode)
     - [loom xdr encode](#loom-xdr-encode)
@@ -108,6 +113,7 @@ loom --help
 - [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
 - [`loom soroban-verify-wasm`](#loom-soroban-verify-wasm) — Verify that a deployed Soroban contract runs the exact bytecode of a local .wasm file
 - [`loom submit`](#loom-submit) — Submit a signed transaction envelope (XDR) to the network
+- [`loom tx`](#loom-tx) — Transaction utilities and workflows
 - [`loom xdr`](#loom-xdr) — Utilities for working with XDR
 
 ### loom account
@@ -1437,6 +1443,171 @@ loom submit [options] [xdr]
 loom submit
 loom submit --json
 loom submit --help
+```
+
+### loom tx
+
+Transaction utilities and workflows
+
+**Usage**
+
+```sh
+loom tx [options] [command]
+```
+
+**Examples**
+
+```sh
+loom tx --help
+```
+
+**Subcommands**
+
+- [`loom tx clawback`](#loom-tx-clawback) — Build unsigned regulated asset clawback or claimable-balance clawback transactions
+- [`loom tx history`](#loom-tx-history) — List account operations or transactions with filtering and export
+- [`loom tx simulate-batch`](#loom-tx-simulate-batch) — Validate a sequential batch of XDR envelopes with virtual sequence state
+- [`loom tx watch-submit`](#loom-tx-watch-submit) — Submit an XDR envelope, recover from Horizon 504/503 timeouts, and optionally fee-bump
+
+#### loom tx clawback
+
+Build unsigned regulated asset clawback or claimable-balance clawback transactions
+
+**Usage**
+
+```sh
+loom tx clawback [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--from <address>` | Holder account public key to claw back from (asset clawback) | — |
+| `--asset <CODE:ISSUER>` | Issued asset to claw back (asset clawback) | — |
+| `--amount <amount>` | Amount to claw back (asset clawback) | — |
+| `--balance-id <hex>` | Claimable balance ID to claw back (claimable-balance clawback) | — |
+| `-s, --source <address>` | Transaction source account (defaults to asset issuer) | — |
+| `--sequence <n>` | Account sequence number to use (online defaults to Horizon) | — |
+| `--offline` | Skip Horizon preflight checks and do not fetch the account sequence | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the audit summary and XDR as JSON | — |
+
+**Examples**
+
+```sh
+loom tx clawback
+loom tx clawback --json
+loom tx clawback --help
+```
+
+#### loom tx history
+
+List account operations or transactions with filtering and export
+
+**Usage**
+
+```sh
+loom tx history [options] <publicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Stellar public key of the account | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--order <asc\|desc>` | Sort order (asc or desc) | `desc` |
+| `--mode <ops\|tx>` | Query operations (ops) or transactions (tx) | `ops` |
+| `--type <type>` | Filter by operation type (e.g., payment, invoke_host_function) | — |
+| `--asset <CODE>` | Filter by asset code (e.g., XLM or USDC) | — |
+| `--since <ISO>` | Only include records at or after this ISO-8601 timestamp | — |
+| `--json` | Output records as JSON | — |
+| `--csv` | Output records as RFC-4180 CSV | — |
+| `--limit <n>` | Records per page (1-200) | `10` |
+| `--cursor <cursor>` | Resume from this cursor (printed as "next cursor" by a previous run) | — |
+| `--all` | Fetch every page until exhausted or --max-items is reached | — |
+| `--max-items <n>` | Safety cap on records fetched with --all, to prevent runaway API loops | `500` |
+
+**Examples**
+
+```sh
+loom tx history <publicKey>
+loom tx history <publicKey> --json
+loom tx history --help
+```
+
+#### loom tx simulate-batch
+
+Validate a sequential batch of XDR envelopes with virtual sequence state
+
+**Usage**
+
+```sh
+loom tx simulate-batch [options] <manifestOrDir>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<manifestOrDir>` | Yes | JSON manifest of envelopes or directory of ordered .xdr files | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--json` | Output the validation report as JSON | — |
+
+**Examples**
+
+```sh
+loom tx simulate-batch <manifestOrDir>
+loom tx simulate-batch <manifestOrDir> --json
+loom tx simulate-batch --help
+```
+
+#### loom tx watch-submit
+
+Submit an XDR envelope, recover from Horizon 504/503 timeouts, and optionally fee-bump
+
+**Usage**
+
+```sh
+loom tx watch-submit [options] <xdrString>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrString>` | Yes | Base64 encoded signed transaction XDR | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--yes` | Confirm state-mutating actions on mainnet | — |
+| `--json` | Output result as JSON | — |
+| `--max-attempts <n>` | Maximum polling attempts after a 504/503 timeout | `10` |
+| `--poll-interval <ms>` | Delay between polling attempts in milliseconds | `1000` |
+| `--auto-fee-bump` | Automatically wrap and resubmit with a fee bump on tx_insufficient_fee | — |
+| `--max-fee <stroops>` | Maximum fee in stroops for automatic fee bumps | — |
+| `--fee-source-env <ENV>` | Environment variable holding the fee-bump source secret seed | `FEE_SOURCE_SECRET` |
+
+**Examples**
+
+```sh
+loom tx watch-submit <xdrString>
+loom tx watch-submit <xdrString> --json
+loom tx watch-submit --help
 ```
 
 ### loom xdr
