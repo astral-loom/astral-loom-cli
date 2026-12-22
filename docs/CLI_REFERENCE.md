@@ -49,6 +49,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-install](#loom-soroban-install)
   - [loom soroban-invoke](#loom-soroban-invoke)
   - [loom soroban-tx-status](#loom-soroban-tx-status)
+  - [loom soroban-verify-wasm](#loom-soroban-verify-wasm)
   - [loom submit](#loom-submit)
   - [loom xdr](#loom-xdr)
     - [loom xdr decode](#loom-xdr-decode)
@@ -98,6 +99,7 @@ loom --help
 - [`loom soroban-install`](#loom-soroban-install) — Upload Soroban WASM bytecode to the network with deduplication checks
 - [`loom soroban-invoke`](#loom-soroban-invoke) — Simulate a Soroban smart contract invocation
 - [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
+- [`loom soroban-verify-wasm`](#loom-soroban-verify-wasm) — Verify that a deployed Soroban contract runs the exact bytecode of a local .wasm file
 - [`loom submit`](#loom-submit) — Submit a signed transaction envelope (XDR) to the network
 - [`loom xdr`](#loom-xdr) — Utilities for working with XDR
 
@@ -1229,6 +1231,40 @@ loom soroban-tx-status [options] <txHash>
 loom soroban-tx-status <txHash>
 loom soroban-tx-status <txHash> --json
 loom soroban-tx-status --help
+```
+
+### loom soroban-verify-wasm
+
+Verify that a deployed Soroban contract runs the exact bytecode of a local .wasm file
+
+**Usage**
+
+```sh
+loom soroban-verify-wasm [options] <contractId>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<contractId>` | Yes | Deployed contract ID (C...) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--wasm <path>` | Path to the locally built .wasm file Required. | — |
+| `-n, --network <network>` | Network (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--json` | Output the result as JSON | — |
+| `--no-fetch-bytecode` | On mismatch, skip downloading on-chain bytecode for the size and spec report | — |
+
+**Examples**
+
+```sh
+loom soroban-verify-wasm <contractId>
+loom soroban-verify-wasm <contractId> --json
+loom soroban-verify-wasm --help
 ```
 
 ### loom submit
