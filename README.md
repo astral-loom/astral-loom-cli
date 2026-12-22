@@ -139,3 +139,5 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECU
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, coverage gates, and PR guidelines.
 
 [![Contributors](https://contrib.rocks/image?repo=astral-loom/astral-loom-cli&v=2)](https://github.com/astral-loom/astral-loom-cli/graphs/contributors)
+
+<!-- minor update -->
