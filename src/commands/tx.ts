@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import {
   Account,
   Asset,
+  Keypair,
   Memo,
   Operation,
   StrKey,
@@ -831,6 +832,7 @@ txCommand
         }
 
         let thresholdInfo: Record<string, unknown> | undefined;
+        let remainingWeightNeeded = 0;
         if (options.verifyThresholds) {
           const source = (txs[0] as Transaction).source;
           try {
@@ -842,14 +844,46 @@ txCommand
                 high_threshold?: number;
                 master_weight?: number;
               };
+              signers?: Array<{ key: string; weight: number; type?: string }>;
             };
+            const thresholds = acct.thresholds ?? {};
+            const required = Number(thresholds.med_threshold ?? 0);
+            const signers = Array.isArray(acct.signers) ? [...acct.signers] : [];
+            if (signers.length === 0 && StrKey.isValidEd25519PublicKey(source)) {
+              signers.push({ key: source, weight: Number(thresholds.master_weight ?? 0) });
+            }
+            let collectedWeight = 0;
+            for (const sig of merged) {
+              const hint = Buffer.from(sig.hint as unknown as Uint8Array);
+              const signer = signers.find((s) => {
+                try {
+                  return Buffer.from(Keypair.fromPublicKey(s.key).signatureHint()).equals(hint);
+                } catch {
+                  return false;
+                }
+              });
+              if (signer) collectedWeight += Number(signer.weight ?? 0);
+            }
+            remainingWeightNeeded = Math.max(0, required - collectedWeight);
             thresholdInfo = {
-              thresholds: acct.thresholds,
+              thresholds,
               collected: merged.length,
-              ready: merged.length > 0,
+              uniqueSignatures: merged.length,
+              collectedWeight,
+              requiredWeight: required,
+              ready: collectedWeight >= required,
+              remainingWeightNeeded,
             };
           } catch {
-            thresholdInfo = { collected: merged.length, ready: false };
+            thresholdInfo = {
+              collected: merged.length,
+              uniqueSignatures: merged.length,
+              collectedWeight: 0,
+              requiredWeight: 0,
+              ready: false,
+              remainingWeightNeeded: 0,
+            };
+            remainingWeightNeeded = 0;
           }
         }
 
@@ -857,7 +891,7 @@ txCommand
           transactionHash: hashes[0],
           signatures: merged.length,
           uniqueSignatures: merged.length,
-          remainingWeightNeeded: 0,
+          remainingWeightNeeded,
           ...(thresholdInfo ?? {}),
         };
 
