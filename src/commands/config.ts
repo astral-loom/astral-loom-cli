@@ -30,7 +30,9 @@ export function writeConfig(config: Record<string, string>): void {
   writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), { mode: 0o600 });
 }
 
-export const configCommand = new Command('config').description('Manage loom CLI configuration');
+export const configCommand = new Command('config')
+  .alias('cfg')
+  .description('Manage loom CLI configuration');
 
 configCommand
   .command('set <key> <value>')

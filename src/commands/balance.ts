@@ -1,25 +1,159 @@
-import { Command } from 'commander';
-import { Horizon, StrKey } from '@stellar/stellar-sdk';
+import { Command, Option } from 'commander';
+import { Horizon, NotFoundError, StrKey } from '@stellar/stellar-sdk';
 import Table from 'cli-table3';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
-import { getErrorHints, printErrorHints } from '../errors/hints.js';
+import { resolveNetwork, VALID_NETWORK_NAMES, type CliNetworkName } from '../network.js';
+import {
+  extractHttpStatus,
+  getErrorHints,
+  printErrorHints,
+  renderErrorHints,
+  type ErrorHint,
+} from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
+
+type BalanceLine = Horizon.HorizonApi.BalanceLine;
+
+/** Result of querying one network in `--all-networks` mode. */
+export type NetworkBalanceResult =
+  | { network: CliNetworkName; status: 'funded'; balances: BalanceLine[] }
+  | { network: CliNetworkName; status: 'not_funded' }
+  | { network: CliNetworkName; status: 'error'; error: string; hint: ErrorHint[] };
 
 function truncateIssuer(issuer: string): string {
   if (issuer.length <= 12) return issuer;
   return `${issuer.slice(0, 4)}...${issuer.slice(-4)}`;
 }
 
+/** Asset, issuer, balance and limit cells for one Horizon balance line. */
+function balanceCells(balance: BalanceLine): [string, string, string, string] {
+  let assetCode = 'XLM';
+  let issuer = 'Native';
+
+  if (balance.asset_type === 'liquidity_pool_shares') {
+    assetCode = 'LP Shares';
+    const poolId = 'liquidity_pool_id' in balance ? String(balance.liquidity_pool_id) : '';
+    issuer = poolId ? truncateIssuer(poolId) : 'Pool';
+  } else if (balance.asset_type !== 'native') {
+    assetCode = ('asset_code' in balance ? balance.asset_code : undefined) || 'UNKNOWN';
+    const rawIssuer = 'asset_issuer' in balance ? balance.asset_issuer : undefined;
+    issuer = rawIssuer ? truncateIssuer(rawIssuer) : '-';
+  }
+
+  let limit = 'Unlimited';
+  if ('limit' in balance && balance.limit) {
+    limit = balance.limit;
+  }
+
+  return [assetCode, issuer, balance.balance, limit];
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof NotFoundError || extractHttpStatus(error) === 404;
+}
+
+/**
+ * Query every preset network concurrently. One network failing or being
+ * unfunded never rejects the whole result.
+ */
+export async function queryAllNetworks(publicKey: string): Promise<NetworkBalanceResult[]> {
+  const settled = await Promise.allSettled(
+    VALID_NETWORK_NAMES.map(async (name) => {
+      const server = new Horizon.Server(resolveNetwork(name).horizonUrl);
+      return server.accounts().accountId(publicKey).call();
+    }),
+  );
+
+  return settled.map((outcome, index): NetworkBalanceResult => {
+    const network = VALID_NETWORK_NAMES[index];
+    if (outcome.status === 'fulfilled') {
+      return { network, status: 'funded', balances: outcome.value.balances };
+    }
+    if (isNotFound(outcome.reason)) {
+      return { network, status: 'not_funded' };
+    }
+    const reason: unknown = outcome.reason;
+    const message = reason instanceof Error ? reason.message : String(reason);
+    const error = redactSecrets(message) || 'Request failed';
+    return { network, status: 'error', error, hint: getErrorHints(reason) };
+  });
+}
+
+function statusLabel(result: NetworkBalanceResult): string {
+  if (result.status === 'funded') return 'Funded';
+  if (result.status === 'not_funded') return 'Not funded (404)';
+  return `Error: ${result.error}`;
+}
+
+function renderAllNetworks(results: NetworkBalanceResult[]): string {
+  const table = new Table({
+    head: ['Network', 'Status', 'Asset', 'Issuer', 'Balance', 'Limit'],
+    style: { head: ['cyan'] },
+  });
+
+  for (const result of results) {
+    if (result.status === 'funded') {
+      for (const balance of result.balances) {
+        table.push([result.network, statusLabel(result), ...balanceCells(balance)]);
+      }
+    } else {
+      table.push([result.network, statusLabel(result), '-', '-', '-', '-']);
+    }
+  }
+
+  return table.toString();
+}
+
+async function runAllNetworks(publicKey: string, json: boolean | undefined): Promise<void> {
+  if (!json) {
+    console.log(`Querying ${VALID_NETWORK_NAMES.join(', ')} for account: ${publicKey}\n`);
+  }
+
+  const results = await withSpinner(
+    'Fetching balances on all networks...',
+    () => queryAllNetworks(publicKey),
+    { json },
+  );
+
+  if (json) {
+    console.log(JSON.stringify({ account: publicKey, networks: results }));
+  } else {
+    console.log(renderAllNetworks(results));
+    for (const result of results) {
+      if (result.status !== 'error') continue;
+      for (const line of renderErrorHints(result.hint)) {
+        errorSafe(`${result.network}: ${line}`);
+      }
+    }
+  }
+
+  // Only a total transport/validation failure fails the command: an
+  // unfunded (404) network is a valid answer, not an error.
+  if (results.every((result) => result.status === 'error')) {
+    process.exitCode = 1;
+  }
+}
+
 export const balanceCommand = new Command('balance')
+  .alias('bal')
   .description('Check account balances and trustlines')
   .argument('<publicKey>', 'Public key of the account')
   .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .addOption(
+    new Option(
+      '--all-networks',
+      'Query testnet, mainnet, and futurenet in parallel and compare the results',
+    ).conflicts('network'),
+  )
   .option('--json', 'Output result as JSON, with error hints under a hint field')
   .action(
-    async (publicKey: string, options: { network: string; json?: boolean }, command: Command) => {
+    async (
+      publicKey: string,
+      options: { network: string; allNetworks?: boolean; json?: boolean },
+      command: Command,
+    ) => {
       try {
         if (!StrKey.isValidEd25519PublicKey(publicKey)) {
           const message = redactSecrets(`Invalid Stellar public key: "${publicKey}"`);
@@ -29,6 +163,11 @@ export const balanceCommand = new Command('balance')
             errorSafe(message);
           }
           process.exitCode = 1;
+          return;
+        }
+
+        if (options.allNetworks) {
+          await runAllNetworks(publicKey, options.json);
           return;
         }
 
@@ -67,25 +206,7 @@ export const balanceCommand = new Command('balance')
         });
 
         account.balances.forEach((balance) => {
-          let assetCode = 'XLM';
-          let issuer = 'Native';
-
-          if (balance.asset_type === 'liquidity_pool_shares') {
-            assetCode = 'LP Shares';
-            const poolId = 'liquidity_pool_id' in balance ? String(balance.liquidity_pool_id) : '';
-            issuer = poolId ? truncateIssuer(poolId) : 'Pool';
-          } else if (balance.asset_type !== 'native') {
-            assetCode = ('asset_code' in balance ? balance.asset_code : undefined) || 'UNKNOWN';
-            const rawIssuer = 'asset_issuer' in balance ? balance.asset_issuer : undefined;
-            issuer = rawIssuer ? truncateIssuer(rawIssuer) : '-';
-          }
-
-          let limit = 'Unlimited';
-          if ('limit' in balance && balance.limit) {
-            limit = balance.limit;
-          }
-
-          table.push([assetCode, issuer, balance.balance, limit]);
+          table.push(balanceCells(balance));
         });
 
         console.log(table.toString());

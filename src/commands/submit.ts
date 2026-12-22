@@ -19,6 +19,7 @@ interface SubmitOptions {
 }
 
 export const submitCommand = new Command('submit')
+  .alias('sub')
   .description('Submit a signed transaction envelope (XDR) to the network')
   .argument('[xdr]', 'Base64 encoded signed transaction XDR (or - to read from stdin)')
   .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')

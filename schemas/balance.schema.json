@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://astral-loom.dev/schemas/balance.schema.json",
   "title": "loom balance --json output",
-  "description": "JSON payloads written by `loom balance --json`: a successful balance lookup or a structured error.",
-  "x-schema-version": "1.0.0",
+  "description": "JSON payloads written by `loom balance --json`: a successful balance lookup, a multi-network comparison (`--all-networks`), or a structured error.",
+  "x-schema-version": "1.1.0",
   "oneOf": [
     {
       "type": "object",
@@ -16,6 +16,19 @@
         "balances": {
           "type": "array",
           "items": { "$ref": "#/$defs/balanceEntry" }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "description": "Multi-network comparison from `loom balance --all-networks --json`: one result per network, in the order testnet, mainnet, futurenet.",
+      "required": ["account", "networks"],
+      "additionalProperties": false,
+      "properties": {
+        "account": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+        "networks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/networkResult" }
         }
       }
     },
@@ -52,6 +65,47 @@
         "is_clawback_enabled": { "type": "boolean" },
         "sponsor": { "type": "string" }
       }
+    },
+    "networkName": { "type": "string", "enum": ["testnet", "mainnet", "futurenet"] },
+    "networkResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "The account exists on this network.",
+          "required": ["network", "status", "balances"],
+          "additionalProperties": false,
+          "properties": {
+            "network": { "$ref": "#/$defs/networkName" },
+            "status": { "const": "funded" },
+            "balances": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/balanceEntry" }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Horizon answered 404: the account is not funded on this network.",
+          "required": ["network", "status"],
+          "additionalProperties": false,
+          "properties": {
+            "network": { "$ref": "#/$defs/networkName" },
+            "status": { "const": "not_funded" }
+          }
+        },
+        {
+          "type": "object",
+          "description": "The request failed for another reason (transport error, timeout, non-404 HTTP status).",
+          "required": ["network", "status", "error", "hint"],
+          "additionalProperties": false,
+          "properties": {
+            "network": { "$ref": "#/$defs/networkName" },
+            "status": { "const": "error" },
+            "error": { "type": "string", "minLength": 1 },
+            "hint": { "$ref": "#/$defs/hintList" }
+          }
+        }
+      ]
     },
     "errorHint": {
       "type": "object",

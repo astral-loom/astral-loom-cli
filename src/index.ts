@@ -22,6 +22,24 @@ import { airgapCommand } from './commands/airgap.js';
 import { helpExportCommand } from './commands/help-export.js';
 import { contractBatchCommand } from './commands/contract-batch.js';
 
+/**
+ * Lines listing every top-level command alias, shown at the end of
+ * `loom --help`. Commander's command list only shows a command's first alias,
+ * so this keeps all of them (for example `invoke` and `inv`) discoverable.
+ */
+export function formatAliasHelp(program: Command): string {
+  const rows = program.commands
+    .filter((command) => command.aliases().length > 0)
+    .map((command) => [command.aliases().join(', '), command.name()] as const);
+  if (rows.length === 0) return '';
+  const width = Math.max(...rows.map(([aliases]) => aliases.length));
+  return [
+    '',
+    'Aliases:',
+    ...rows.map(([aliases, name]) => `  ${aliases.padEnd(width)}  ${name}`),
+  ].join('\n');
+}
+
 export function createProgram(): Command {
   const program = new Command();
 
@@ -55,6 +73,8 @@ export function createProgram(): Command {
   program.addCommand(airgapCommand);
   program.addCommand(helpExportCommand);
   program.addCommand(contractBatchCommand);
+
+  program.addHelpText('after', () => formatAliasHelp(program));
 
   return program;
 }

@@ -24,6 +24,7 @@
 | `loom account generate [--reveal-secret] [--json]` | Generate a Stellar Ed25519 keypair offline. |
 | `loom account create [-n testnet\|futurenet] [--reveal-secret]` | Generate and fund a Testnet or Futurenet account via Friendbot. |
 | `loom balance <publicKey> [-n testnet\|mainnet\|futurenet] [--json]` | Inspect native XLM, issued assets (with issuer), and liquidity pool balances. Failures print a smart error hint with next steps. |
+| `loom balance <publicKey> --all-networks [--json]` | Query testnet, mainnet, and futurenet in parallel and compare them in one table with a `Network` column: balances where the account is funded, `Not funded (404)` where it isn't, and the error where a request failed. Exits with code 1 only when every network request fails. |
 | `loom xdr decode [xdrString\|-] [--file <path>] [--json]` | Decode a base64 `TransactionEnvelope` XDR string from an argument, `--file`/`--xdr-file`, or stdin (`-`/`--stdin`). |
 | `loom xdr verify-sig <xdrString> [--signer <G...>] [--check-thresholds] [-n testnet\|mainnet\|futurenet] [--json]` | Verify which public keys signed an envelope against repeatable `--signer` keys, and with `--check-thresholds` fetch the source account signers and thresholds from Horizon to test cumulative weights. |
 | `loom submit [xdrString\|-] [--file <path>] [-n testnet\|mainnet\|futurenet] [--yes] [--json]` | Submit a signed transaction envelope from an argument, file, or stdin. Mainnet submissions require interactive confirmation, `--yes`, or `LOOM_CONFIRM_MAINNET=true`. Horizon result codes come with a smart error hint and concrete next steps. |
@@ -41,6 +42,18 @@
 | `loom keys <add\|generate\|list\|address\|remove> [name]` | Encrypted local keystore in `~/.loom/keys` (scrypt + AES-256-GCM, `0600` files). `add`/`generate` take a passphrase via `--password-env <ENV_VAR>` or a hidden prompt (`add` also accepts `--secret-env <ENV_VAR>`) and never store plaintext; `list`/`address` never decrypt and support `--json`. |
 
 All CLI error paths redact Stellar secret seeds, 12/24-word mnemonics, and bearer tokens before writing to stderr or JSON error output.
+
+### ⌨️ Command Aliases
+
+Short aliases for the most used commands. An alias takes the same arguments and options and reads the same saved config as the full command, so `loom bal G... --json` is the same as `loom balance G... --json`. `loom --help` lists them under `Aliases:`.
+
+| Alias | Command |
+|---|---|
+| `loom acc` | `loom account` |
+| `loom bal` | `loom balance` |
+| `loom sub` | `loom submit` |
+| `loom invoke`, `loom inv` | `loom soroban-invoke` |
+| `loom cfg` | `loom config` |
 
 ### 🌍 Ecosystem Architecture
 
@@ -111,6 +124,9 @@ loom account create --reveal-secret
 
 # Check account balances and trustlines
 loom balance G... --network testnet
+
+# Find which networks an account is funded on
+loom balance G... --all-networks
 
 # Decode a base64 TransactionEnvelope XDR (use --json for jq piping)
 loom xdr decode <base64Xdr>

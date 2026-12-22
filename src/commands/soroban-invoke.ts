@@ -75,6 +75,7 @@ export function parseCliScValArg(argStr: string): xdr.ScVal {
 
 export const sorobanInvokeCommand = addPrintXdrOption(
   new Command('soroban-invoke')
+    .aliases(['invoke', 'inv'])
     .description('Simulate a Soroban smart contract invocation')
     .argument('<contractId>', 'Contract ID (C...)')
     .argument('<method>', 'Method name')
