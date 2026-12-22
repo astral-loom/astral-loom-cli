@@ -809,7 +809,8 @@ txCommand
         const merged: xdr.DecoratedSignature[] = [];
         for (const tx of txs) {
           for (const sig of getSignatures(tx)) {
-            const key = Buffer.from(sig.hint as unknown as Uint8Array).toString('hex');
+            const hintValue = (sig.hint as { value?: Uint8Array }).value ?? new Uint8Array();
+            const key = Buffer.from(hintValue).toString('hex');
             if (seen.has(key)) continue;
             seen.add(key);
             merged.push(sig);
@@ -854,7 +855,8 @@ txCommand
             }
             let collectedWeight = 0;
             for (const sig of merged) {
-              const hint = Buffer.from(sig.hint as unknown as Uint8Array);
+              const hintValue = (sig.hint as { value?: Uint8Array }).value ?? new Uint8Array();
+              const hint = Buffer.from(hintValue);
               const signer = signers.find((s) => {
                 try {
                   return Buffer.from(Keypair.fromPublicKey(s.key).signatureHint()).equals(hint);
