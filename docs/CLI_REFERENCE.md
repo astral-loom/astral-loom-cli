@@ -14,6 +14,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom account create](#loom-account-create)
     - [loom account generate](#loom-account-generate)
     - [loom account multisig-setup](#loom-account-multisig-setup)
+    - [loom account vanity](#loom-account-vanity)
   - [loom airgap](#loom-airgap)
     - [loom airgap export](#loom-airgap-export)
     - [loom airgap import](#loom-airgap-import)
@@ -55,6 +56,11 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-tx-status](#loom-soroban-tx-status)
   - [loom soroban-verify-wasm](#loom-soroban-verify-wasm)
   - [loom submit](#loom-submit)
+  - [loom tx](#loom-tx)
+    - [loom tx claimable-claim](#loom-tx-claimable-claim)
+    - [loom tx claimable-create](#loom-tx-claimable-create)
+    - [loom tx path-payment](#loom-tx-path-payment)
+    - [loom tx trustline](#loom-tx-trustline)
   - [loom xdr](#loom-xdr)
     - [loom xdr decode](#loom-xdr-decode)
     - [loom xdr encode](#loom-xdr-encode)
@@ -108,6 +114,7 @@ loom --help
 - [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
 - [`loom soroban-verify-wasm`](#loom-soroban-verify-wasm) — Verify that a deployed Soroban contract runs the exact bytecode of a local .wasm file
 - [`loom submit`](#loom-submit) — Submit a signed transaction envelope (XDR) to the network
+- [`loom tx`](#loom-tx) — Build unsigned Stellar transaction envelopes
 - [`loom xdr`](#loom-xdr) — Utilities for working with XDR
 
 ### loom account
@@ -131,6 +138,7 @@ loom account --help
 - [`loom account create`](#loom-account-create) — Create and fund a new testnet or futurenet account via Friendbot
 - [`loom account generate`](#loom-account-generate) — Generate a new Stellar Ed25519 keypair locally (offline)
 - [`loom account multisig-setup`](#loom-account-multisig-setup) — Build and audit an atomic multi-sig setOptions transaction with lockout detection
+- [`loom account vanity`](#loom-account-vanity) — Search offline for a keypair whose public key has a chosen prefix or suffix
 
 #### loom account create
 
@@ -220,6 +228,35 @@ loom account multisig-setup [options] <sourcePublicKey>
 loom account multisig-setup <sourcePublicKey>
 loom account multisig-setup <sourcePublicKey> --json
 loom account multisig-setup --help
+```
+
+#### loom account vanity
+
+Search offline for a keypair whose public key has a chosen prefix or suffix
+
+**Usage**
+
+```sh
+loom account vanity [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--prefix <chars>` | Public key prefix, including the leading G (e.g. GAST) | — |
+| `--suffix <chars>` | Public key suffix (e.g. LOOM) | — |
+| `--threads <n>` | Worker threads (default: CPU count - 1) | — |
+| `--max-attempts <n>` | Stop after this many keys (default: unlimited) | — |
+| `--reveal-secret` | Print the secret key instead of masking it | — |
+| `--json` | Output the keypair as JSON (implies revealing secret) | — |
+
+**Examples**
+
+```sh
+loom account vanity
+loom account vanity --json
+loom account vanity --help
 ```
 
 ### loom airgap
@@ -1437,6 +1474,148 @@ loom submit [options] [xdr]
 loom submit
 loom submit --json
 loom submit --help
+```
+
+### loom tx
+
+Build unsigned Stellar transaction envelopes
+
+**Usage**
+
+```sh
+loom tx [options] [command]
+```
+
+**Examples**
+
+```sh
+loom tx --help
+```
+
+**Subcommands**
+
+- [`loom tx claimable-claim`](#loom-tx-claimable-claim) — Build a transaction that claims a claimable balance
+- [`loom tx claimable-create`](#loom-tx-claimable-create) — Build a transaction that creates a claimable balance
+- [`loom tx path-payment`](#loom-tx-path-payment) — Find a DEX route and build a path payment with slippage protection
+- [`loom tx trustline`](#loom-tx-trustline) — Build a transaction that adds, updates or removes an asset trustline
+
+#### loom tx claimable-claim
+
+Build a transaction that claims a claimable balance
+
+**Usage**
+
+```sh
+loom tx claimable-claim [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--source <publicKey>` | Account that claims the balance Required. | — |
+| `--balance-id <hex>` | Claimable balance ID (72 hex characters) Required. | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the summary and XDR as JSON | — |
+
+**Examples**
+
+```sh
+loom tx claimable-claim
+loom tx claimable-claim --json
+loom tx claimable-claim --help
+```
+
+#### loom tx claimable-create
+
+Build a transaction that creates a claimable balance
+
+**Usage**
+
+```sh
+loom tx claimable-create [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--source <publicKey>` | Account that funds the claimable balance Required. | — |
+| `--asset <asset>` | Asset to lock (XLM or CODE:ISSUER) Required. | — |
+| `--amount <decimal>` | Amount to lock Required. | — |
+| `--claimant <G...:predicate>` | Claimant and predicate (repeatable): unconditional, before-abs:<isoOrUnix>, before-rel:<seconds>, not(<pred>), and(<p1>,<p2>), or(<p1>,<p2>) Required. | `[]` |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the summary and XDR as JSON | — |
+
+**Examples**
+
+```sh
+loom tx claimable-create
+loom tx claimable-create --json
+loom tx claimable-create --help
+```
+
+#### loom tx path-payment
+
+Find a DEX route and build a path payment with slippage protection
+
+**Usage**
+
+```sh
+loom tx path-payment [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--mode <strict-send\|strict-receive>` | Which side of the payment is fixed Required. | — |
+| `--source <publicKey>` | Account that sends the payment Required. | — |
+| `--destination <publicKey>` | Account that receives the payment Required. | — |
+| `--send-asset <asset>` | Asset to send (XLM or CODE:ISSUER) Required. | — |
+| `--dest-asset <asset>` | Asset to deliver (XLM or CODE:ISSUER) Required. | — |
+| `--amount <decimal>` | Amount to send (strict-send) or to deliver (strict-receive) Required. | — |
+| `--slippage-bps <bps>` | Slippage tolerance in basis points (0-5000) | `50` |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the route, bounds and XDR as JSON | — |
+
+**Examples**
+
+```sh
+loom tx path-payment
+loom tx path-payment --json
+loom tx path-payment --help
+```
+
+#### loom tx trustline
+
+Build a transaction that adds, updates or removes an asset trustline
+
+**Usage**
+
+```sh
+loom tx trustline [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--action <add\|update\|remove>` | What to do with the trustline Required. | — |
+| `--source <publicKey>` | Account that holds the trustline Required. | — |
+| `--asset <CODE:ISSUER>` | Issued asset to trust Required. | — |
+| `--limit <amount>` | Trust limit (add: defaults to the maximum; update: required) | — |
+| `--offline` | Skip Horizon and its safety checks (requires --sequence) | — |
+| `--sequence <number>` | Current sequence number of the source account, for --offline | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the summary and XDR as JSON | — |
+
+**Examples**
+
+```sh
+loom tx trustline
+loom tx trustline --json
+loom tx trustline --help
 ```
 
 ### loom xdr

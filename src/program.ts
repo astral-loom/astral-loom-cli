@@ -3,6 +3,7 @@ import { accountCommand } from './commands/account.js';
 import { xdrCommand } from './commands/xdr.js';
 import { balanceCommand } from './commands/balance.js';
 import { submitCommand } from './commands/submit.js';
+import { txCommand } from './commands/tx.js';
 import { sorobanInvokeCommand } from './commands/soroban-invoke.js';
 import { sorobanDeployCommand } from './commands/soroban-deploy.js';
 import { sorobanEventsCommand } from './commands/soroban-events.js';
@@ -30,7 +31,7 @@ import { CLI_VERSION } from './version.js';
 /**
  * Builds the `loom` program synchronously from command metadata.
  *
- * account, xdr, balance, submit, soroban-invoke, config, contract trace /
+ * account, xdr, balance, submit, tx, soroban-invoke, config, contract trace /
  * footprint-analyze, repl, local and airgap import only `commander` (and
  * SDK-free helpers); their code that needs `@stellar/stellar-sdk` or
  * `cli-table3` sits in `src/handlers/*` and is loaded with `import()` when the
@@ -49,6 +50,7 @@ export function createProgram(): Command {
   program.addCommand(xdrCommand);
   program.addCommand(balanceCommand);
   program.addCommand(submitCommand);
+  program.addCommand(txCommand);
   program.addCommand(sorobanInvokeCommand);
   program.addCommand(sorobanDeployCommand);
   program.addCommand(sorobanEventsCommand);
