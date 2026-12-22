@@ -1,6 +1,14 @@
 import { Command } from 'commander';
 import Table from 'cli-table3';
-import { Horizon, Keypair, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
+import {
+  FeeBumpTransaction,
+  Horizon,
+  Keypair,
+  StrKey,
+  Transaction,
+  TransactionBuilder,
+  xdr,
+} from '@stellar/stellar-sdk';
 import { InputError, readTextInput } from '../io/input.js';
 import { readConfig } from './config.js';
 import { resolveNetwork } from '../network.js';
@@ -424,6 +432,214 @@ export const verifySigCommand = xdrCommand
         errorSafe(JSON.stringify(sanitizeError({ error: message })));
       } else {
         errorSafe('❌ Signature verification error:', message);
+      }
+    }
+  });
+
+/** Smallest per-operation fee the network accepts, in stroops. */
+export const MIN_BASE_FEE_STROOPS = 100n;
+
+export class FeeBumpError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'FeeBumpError';
+  }
+}
+
+/**
+ * Per-operation inclusion fee the inner transaction pays, in stroops. A Soroban
+ * resource fee is excluded, the same way `buildFeeBumpTransaction()` counts it.
+ */
+export function innerPerOperationFee(inner: Transaction): bigint {
+  const operationCount = BigInt(Math.max(inner.operations.length, 1));
+  let resourceFee = 0n;
+  const envelope = inner.toEnvelope();
+  if (envelope.type === 'envelopeTypeTx' && envelope.value.tx.ext.type === 'sorobanData') {
+    resourceFee = BigInt(envelope.value.tx.ext.value.resourceFee.toString());
+  }
+  const inclusionFee = BigInt(inner.fee) - resourceFee;
+  // Round up so a fractional per-op fee is never under-counted.
+  return (inclusionFee + operationCount - 1n) / operationCount;
+}
+
+/** Parses `--max-fee` as a positive whole number of stroops. */
+export function parseMaxFee(value: string): bigint {
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    throw new FeeBumpError(`--max-fee must be a whole number of stroops, got "${value}".`);
+  }
+  return BigInt(trimmed);
+}
+
+export interface FeeBumpInput {
+  innerXdr: string;
+  feeSource: string;
+  maxFee: bigint;
+  networkPassphrase: string;
+  signer?: Keypair;
+}
+
+export interface FeeBumpResult {
+  xdr: string;
+  signed: boolean;
+  feeSource: string;
+  maxFee: string;
+  totalFee: string;
+  innerFee: string;
+  innerPerOperationFee: string;
+  operationCount: number;
+  innerHash: string;
+  outerHash: string;
+}
+
+/**
+ * Wrap a signed inner transaction in a FeeBumpTransaction paid by `feeSource`.
+ * `maxFee` is the per-operation fee the sponsor is willing to pay; it must be
+ * at least the inner per-operation fee and the network minimum. No network
+ * access.
+ */
+export function buildFeeBump(input: FeeBumpInput): FeeBumpResult {
+  if (!StrKey.isValidEd25519PublicKey(input.feeSource)) {
+    throw new FeeBumpError(`Invalid --fee-source public key: "${input.feeSource}"`);
+  }
+  if (input.signer && input.signer.publicKey() !== input.feeSource) {
+    throw new FeeBumpError(
+      `The signing key (${input.signer.publicKey()}) does not match --fee-source (${input.feeSource}).`,
+    );
+  }
+
+  let parsed: Transaction | FeeBumpTransaction;
+  try {
+    parsed = TransactionBuilder.fromXDR(input.innerXdr.trim(), input.networkPassphrase);
+  } catch (error: unknown) {
+    throw new FeeBumpError(
+      `Inner XDR is not a valid transaction envelope: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
+  if (parsed instanceof FeeBumpTransaction) {
+    throw new FeeBumpError(
+      'Inner XDR is already a FeeBumpTransaction. Pass the original inner transaction instead.',
+    );
+  }
+  const inner = parsed;
+  if (inner.signatures.length === 0) {
+    throw new FeeBumpError('Inner transaction has no signatures. Sign it before fee-bumping.');
+  }
+
+  const perOperationFee = innerPerOperationFee(inner);
+  if (input.maxFee < perOperationFee) {
+    throw new FeeBumpError(
+      `--max-fee ${input.maxFee} is below the inner transaction's per-operation fee of ${perOperationFee} stroops.`,
+    );
+  }
+  if (input.maxFee < MIN_BASE_FEE_STROOPS) {
+    throw new FeeBumpError(
+      `--max-fee ${input.maxFee} is below the network minimum of ${MIN_BASE_FEE_STROOPS} stroops.`,
+    );
+  }
+
+  const feeBump = TransactionBuilder.buildFeeBumpTransaction(
+    input.feeSource,
+    input.maxFee.toString(),
+    inner,
+    input.networkPassphrase,
+  );
+  if (input.signer) {
+    feeBump.sign(input.signer);
+  }
+
+  return {
+    xdr: feeBump.toXDR(),
+    signed: input.signer !== undefined,
+    feeSource: input.feeSource,
+    maxFee: input.maxFee.toString(),
+    totalFee: feeBump.fee,
+    innerFee: inner.fee,
+    innerPerOperationFee: perOperationFee.toString(),
+    operationCount: inner.operations.length,
+    innerHash: Buffer.from(inner.hash()).toString('hex'),
+    outerHash: Buffer.from(feeBump.hash()).toString('hex'),
+  };
+}
+
+/** Reads a secret seed from the named environment variable. */
+export function signerFromEnv(envVar: string): Keypair {
+  const secret = process.env[envVar];
+  if (secret === undefined || secret.trim() === '') {
+    throw new FeeBumpError(`Environment variable ${envVar} is not set or empty.`);
+  }
+  try {
+    return Keypair.fromSecret(secret.trim());
+  } catch {
+    throw new FeeBumpError(`Environment variable ${envVar} does not hold a valid secret seed.`);
+  }
+}
+
+interface FeeBumpOptions {
+  feeSource: string;
+  maxFee: string;
+  network: string;
+  signEnv?: string;
+  json?: boolean;
+}
+
+export const feeBumpCommand = xdrCommand
+  .command('fee-bump')
+  .description('Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source')
+  .argument('<innerXdr>', 'Base64 encoded signed TransactionEnvelope XDR to wrap')
+  .requiredOption('--fee-source <publicKey>', 'Public key (G...) of the account that pays the fee')
+  .requiredOption(
+    '--max-fee <stroops>',
+    'Per-operation fee in stroops the fee source will pay (at least the inner per-operation fee)',
+  )
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option(
+    '--sign-env <ENV_VAR>',
+    'Sign the fee-bump envelope with the secret seed in this environment variable',
+  )
+  .option('--json', 'Output the fee-bump envelope and hashes as JSON')
+  .action((innerXdr: string, options: FeeBumpOptions, command: Command) => {
+    try {
+      const isCliOption = command.getOptionValueSource('network') === 'cli';
+      const targetNetwork = isCliOption
+        ? options.network
+        : readConfig().network || options.network || 'testnet';
+      const netConfig = resolveNetwork(targetNetwork);
+
+      const result = buildFeeBump({
+        innerXdr,
+        feeSource: options.feeSource,
+        maxFee: parseMaxFee(options.maxFee),
+        networkPassphrase: netConfig.networkPassphrase,
+        signer: options.signEnv !== undefined ? signerFromEnv(options.signEnv) : undefined,
+      });
+
+      if (options.json) {
+        logSafe(JSON.stringify({ network: netConfig.name, ...result }));
+        return;
+      }
+      logSafe(result.xdr);
+      errorSafe(`Network: ${netConfig.name}`);
+      errorSafe(`Fee source: ${result.feeSource}`);
+      errorSafe(
+        `Fee: ${result.maxFee} stroops per operation, ${result.totalFee} total (inner paid ${result.innerFee})`,
+      );
+      errorSafe(`Inner hash: ${result.innerHash}`);
+      errorSafe(`Outer hash: ${result.outerHash}`);
+      errorSafe(
+        result.signed
+          ? 'Signed by the fee source.'
+          : 'Unsigned: the fee source must sign before submitting.',
+      );
+    } catch (error: unknown) {
+      process.exitCode = 1;
+      const message = redactSecrets(error instanceof Error ? error.message : String(error));
+      if (options.json) {
+        errorSafe(JSON.stringify(sanitizeError({ error: message })));
+      } else {
+        errorSafe('❌ Fee-bump error:', message);
       }
     }
   });
