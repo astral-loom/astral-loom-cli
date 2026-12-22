@@ -45,6 +45,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-deploy](#loom-soroban-deploy)
   - [loom soroban-diff](#loom-soroban-diff)
   - [loom soroban-events](#loom-soroban-events)
+  - [loom soroban-inspect](#loom-soroban-inspect)
   - [loom soroban-install](#loom-soroban-install)
   - [loom soroban-invoke](#loom-soroban-invoke)
   - [loom soroban-tx-status](#loom-soroban-tx-status)
@@ -92,6 +93,7 @@ loom --help
 - [`loom soroban-deploy`](#loom-soroban-deploy) — Deploy a Soroban smart contract from a compiled .wasm artifact
 - [`loom soroban-diff`](#loom-soroban-diff) — Compare the exported specs of two Soroban contracts or WASM files
 - [`loom soroban-events`](#loom-soroban-events) — Inspect emitted Soroban contract events from a Stellar RPC endpoint
+- [`loom soroban-inspect`](#loom-soroban-inspect) — Inspect a Soroban contract ABI from on-chain WASM or a local .wasm file
 - [`loom soroban-install`](#loom-soroban-install) — Upload Soroban WASM bytecode to the network with deduplication checks
 - [`loom soroban-invoke`](#loom-soroban-invoke) — Simulate a Soroban smart contract invocation
 - [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
@@ -1090,6 +1092,39 @@ loom soroban-events [options]
 loom soroban-events
 loom soroban-events --json
 loom soroban-events --help
+```
+
+### loom soroban-inspect
+
+Inspect a Soroban contract ABI from on-chain WASM or a local .wasm file
+
+**Usage**
+
+```sh
+loom soroban-inspect [options] [contractId]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[contractId]` | No | Contract ID (C...) to inspect from Soroban RPC | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--wasm <path>` | Path to a compiled Soroban .wasm file containing contractspecv0 | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--json` | Output the full normalized ABI schema as JSON | — |
+
+**Examples**
+
+```sh
+loom soroban-inspect
+loom soroban-inspect --json
+loom soroban-inspect --help
 ```
 
 ### loom soroban-install
