@@ -274,7 +274,6 @@ describe('tx simulate-batch', () => {
   });
 
   it('loads manifests from JSON arrays, object wrappers, labels, and raw XDR files', async () => {
-    const source = Keypair.random().publicKey();
     const signedSource = Keypair.random();
     const xdr1 = makeClassicTx(signedSource.publicKey(), '6', { signer: signedSource });
     const xdr2 = makeClassicTx(signedSource.publicKey(), '7');
@@ -412,7 +411,7 @@ describe('tx simulate-batch', () => {
       restorePreamble: { minResourceFee: '777', transactionData: {} },
     });
     await simulateBatchCommand.parseAsync(['node', 'simulate-batch', manifest]);
-    let output = logSpy.mock.calls.map((call: unknown[]) => String(call[0])).join('\n');
+    const output = logSpy.mock.calls.map((call: unknown[]) => String(call[0])).join('\n');
     expect(output).toContain('required (777)');
     expect(process.exitCode).toBeUndefined();
 
@@ -538,7 +537,7 @@ describe('tx watch-submit', () => {
     });
 
     await watchSubmitCommand.parseAsync(['node', 'watch-submit', txXdr, '--json']);
-    let payload = JSON.parse(String(logSpy.mock.calls.at(-1)?.[0]));
+    const payload = JSON.parse(String(logSpy.mock.calls.at(-1)?.[0]));
     expect(payload).toMatchObject({
       status: 'confirmed',
       hash: 'hash-1',
@@ -584,7 +583,7 @@ describe('tx watch-submit', () => {
       '--poll-interval',
       '0',
     ]);
-    let payload = JSON.parse(String(logSpy.mock.calls.at(-1)?.[0]));
+    const payload = JSON.parse(String(logSpy.mock.calls.at(-1)?.[0]));
     expect(payload).toMatchObject({
       hash: 'recovered',
       ledger: 77,
