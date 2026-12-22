@@ -25,6 +25,7 @@ describe('CLI entry point', () => {
       'soroban-install',
       'soroban-bindings',
       'soroban-budget',
+      'soroban-inspect',
       'soroban-tx-status',
       'soroban-diff',
       'soroban-verify-wasm',
