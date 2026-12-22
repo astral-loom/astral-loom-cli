@@ -47,6 +47,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-events](#loom-soroban-events)
   - [loom soroban-install](#loom-soroban-install)
   - [loom soroban-invoke](#loom-soroban-invoke)
+  - [loom soroban-ledger-entries](#loom-soroban-ledger-entries)
   - [loom soroban-tx-status](#loom-soroban-tx-status)
   - [loom submit](#loom-submit)
   - [loom xdr](#loom-xdr)
@@ -94,6 +95,7 @@ loom --help
 - [`loom soroban-events`](#loom-soroban-events) — Inspect emitted Soroban contract events from a Stellar RPC endpoint
 - [`loom soroban-install`](#loom-soroban-install) — Upload Soroban WASM bytecode to the network with deduplication checks
 - [`loom soroban-invoke`](#loom-soroban-invoke) — Simulate a Soroban smart contract invocation
+- [`loom soroban-ledger-entries`](#loom-soroban-ledger-entries) — Fetch and decode arbitrary LedgerKey XDR entries from Soroban RPC
 - [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
 - [`loom submit`](#loom-submit) — Submit a signed transaction envelope (XDR) to the network
 - [`loom xdr`](#loom-xdr) — Utilities for working with XDR
@@ -1163,6 +1165,41 @@ loom soroban-invoke <contractId> <method> --json
 loom soroban-invoke --help
 ```
 
+### loom soroban-ledger-entries
+
+Fetch and decode arbitrary LedgerKey XDR entries from Soroban RPC
+
+**Usage**
+
+```sh
+loom soroban-ledger-entries [options] [keys...]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[keys...]` | No | Base64-encoded LedgerKey XDR strings to query | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--from-tx <txXdr>` | Base64-encoded Soroban TransactionEnvelope XDR; query every key in its footprint | — |
+| `--batch-size <n>` | Maximum number of keys per getLedgerEntries request (1-200) | `200` |
+| `--expiring-within <ledgers>` | Highlight entries expiring within this many ledgers | `100` |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--json` | Output the decoded entries as BigInt-safe JSON | — |
+
+**Examples**
+
+```sh
+loom soroban-ledger-entries
+loom soroban-ledger-entries --json
+loom soroban-ledger-entries --help
+```
+
 ### loom soroban-tx-status
 
 Poll and decode a Soroban RPC transaction receipt by hash
@@ -1217,7 +1254,7 @@ loom submit [options] [xdr]
 **Options**
 
 | Option | Description | Default |
-| --- | --- | --- |
+| --- | --- | --- | --- |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--file <path>` | Read signed transaction XDR from a file | — |
 | `--xdr-file <path>` | Alias for --file <path> | — |
@@ -1311,7 +1348,7 @@ loom xdr encode [options] [jsonString]
 | --- | --- | --- |
 | `-t, --type <type>` | XDR type (TransactionEnvelope\|ScVal\|LedgerKey\|Memo\|Asset) | `TransactionEnvelope` |
 | `--file <path>` | Read JSON input from a file | — |
-| `--stdin` | Read JSON input from stdin | — |
+| `--stdin` | Read XDR input from stdin | — |
 | `--json` | Output { type, xdr, byteLength } as JSON | — |
 
 **Examples**
