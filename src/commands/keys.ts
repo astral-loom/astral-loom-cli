@@ -1,0 +1,265 @@
+import { Command } from 'commander';
+import type { Readable } from 'node:stream';
+import {
+  addKey,
+  generateKey,
+  getKeyEntry,
+  keyExists,
+  KeystoreError,
+  listKeys,
+  removeKey,
+  resolveKeystoreDir,
+  validateKeyName,
+  type KeystoreEntry,
+} from '../keystore/store.js';
+import { errorSafe } from '../utils/logger.js';
+
+export interface KeysCommandDeps {
+  /** Hidden prompt used for secrets and passphrases (injectable for tests). */
+  prompt?: (label: string) => Promise<string>;
+  env?: NodeJS.ProcessEnv;
+  keystoreDir?: string;
+}
+
+export interface PromptInput extends Readable {
+  isTTY?: boolean;
+  setRawMode?: (mode: boolean) => unknown;
+}
+
+export interface PromptOutput {
+  write: (chunk: string) => unknown;
+}
+
+const stdinLineQueues = new WeakMap<Readable, Promise<string[]>>();
+
+function readStdinLines(input: Readable): Promise<string[]> {
+  let pending = stdinLineQueues.get(input);
+  if (!pending) {
+    pending = (async () => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of input) {
+        chunks.push(
+          typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : Buffer.from(chunk as Uint8Array),
+        );
+      }
+      const lines = Buffer.concat(chunks).toString('utf8').split(/\r?\n/);
+      if (lines[lines.length - 1] === '') lines.pop();
+      return lines;
+    })();
+    stdinLineQueues.set(input, pending);
+  }
+  return pending;
+}
+
+/**
+ * Prompt without echoing what is typed. On a TTY the terminal is switched to
+ * raw mode and characters are read one by one; piped stdin is read line by
+ * line instead, so scripts can still feed a secret or passphrase. The prompt
+ * itself goes to stderr, keeping stdout clean for `--json` output.
+ */
+export async function promptHidden(
+  label: string,
+  input: PromptInput = process.stdin,
+  output: PromptOutput = process.stderr,
+): Promise<string> {
+  output.write(label);
+  if (!input.isTTY || typeof input.setRawMode !== 'function') {
+    const lines = await readStdinLines(input);
+    const line = lines.shift();
+    if (line === undefined) {
+      throw new KeystoreError('No input received on stdin. Aborting.');
+    }
+    return line;
+  }
+  const setRawMode = input.setRawMode.bind(input);
+  return new Promise<string>((resolve, reject) => {
+    let value = '';
+    const cleanup = (): void => {
+      input.removeListener('data', onData);
+      setRawMode(false);
+      input.pause();
+    };
+    const onData = (chunk: Buffer | string): void => {
+      for (const char of chunk.toString('utf8')) {
+        if (char === '\r' || char === '\n' || char === '\u0004') {
+          cleanup();
+          output.write('\n');
+          resolve(value);
+          return;
+        }
+        if (char === '\u0003') {
+          cleanup();
+          output.write('\n');
+          reject(new KeystoreError('Cancelled.'));
+          return;
+        }
+        if (char === '\u007f' || char === '\b') {
+          value = value.slice(0, -1);
+        } else if (char >= ' ') {
+          value += char;
+        }
+      }
+    };
+    setRawMode(true);
+    input.on('data', onData);
+    input.resume();
+  });
+}
+
+function fail(error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  errorSafe(`Error: ${message}`);
+  process.exitCode = 1;
+}
+
+function printEntry(entry: KeystoreEntry, json: boolean | undefined, verb: string): void {
+  if (json) {
+    console.log(JSON.stringify(entry, null, 2));
+    return;
+  }
+  console.log(`${verb} key "${entry.name}".`);
+  console.log(`Public key: ${entry.publicKey}`);
+}
+
+interface PasswordOptions {
+  passwordEnv?: string;
+  json?: boolean;
+}
+
+export function createKeysCommand(deps: KeysCommandDeps = {}): Command {
+  const env = deps.env ?? process.env;
+  const prompt = deps.prompt ?? ((label: string) => promptHidden(label));
+  const dir = (): string => deps.keystoreDir ?? resolveKeystoreDir(env);
+
+  const fromEnv = (varName: string, what: string): string => {
+    const value = env[varName];
+    if (value === undefined || value.length === 0) {
+      throw new KeystoreError(
+        `Environment variable ${varName} is not set or is empty, so there is no ${what} to use.`,
+      );
+    }
+    return value;
+  };
+
+  const resolvePassphrase = async (options: PasswordOptions): Promise<string> => {
+    if (options.passwordEnv !== undefined) {
+      return fromEnv(options.passwordEnv, 'passphrase');
+    }
+    const passphrase = await prompt('Passphrase: ');
+    const confirmation = await prompt('Confirm passphrase: ');
+    if (passphrase !== confirmation) {
+      throw new KeystoreError('Passphrases do not match. Nothing was stored.');
+    }
+    return passphrase;
+  };
+
+  const assertAbsent = (name: string): void => {
+    validateKeyName(name);
+    if (keyExists(name, dir())) {
+      throw new KeystoreError(
+        `A key named "${name}" already exists. Remove it first if you want to replace it.`,
+      );
+    }
+  };
+
+  const keys = new Command('keys').description(
+    'Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)',
+  );
+
+  keys
+    .command('add <name>')
+    .description('Encrypt an existing secret key under a name')
+    .option('--secret-env <envVar>', 'Read the secret key from this environment variable')
+    .option('--password-env <envVar>', 'Read the passphrase from this environment variable')
+    .option('--json', 'Output the stored key entry as JSON')
+    .action(
+      async (name: string, options: PasswordOptions & { secretEnv?: string }): Promise<void> => {
+        try {
+          assertAbsent(name);
+          const secret =
+            options.secretEnv !== undefined
+              ? fromEnv(options.secretEnv, 'secret key').trim()
+              : (await prompt('Secret key: ')).trim();
+          const passphrase = await resolvePassphrase(options);
+          printEntry(addKey(name, secret, passphrase, dir()), options.json, 'Added');
+        } catch (error) {
+          fail(error);
+        }
+      },
+    );
+
+  keys
+    .command('generate <name>')
+    .description('Generate a new keypair and store it encrypted under a name')
+    .option('--password-env <envVar>', 'Read the passphrase from this environment variable')
+    .option('--json', 'Output the stored key entry as JSON')
+    .action(async (name: string, options: PasswordOptions): Promise<void> => {
+      try {
+        assertAbsent(name);
+        const passphrase = await resolvePassphrase(options);
+        printEntry(generateKey(name, passphrase, dir()), options.json, 'Generated');
+      } catch (error) {
+        fail(error);
+      }
+    });
+
+  keys
+    .command('list')
+    .description('List stored key names and public keys (never decrypts)')
+    .option('--json', 'Output the key entries as JSON')
+    .action((options: { json?: boolean }): void => {
+      try {
+        const entries = listKeys(dir());
+        if (options.json) {
+          console.log(JSON.stringify(entries, null, 2));
+        } else if (entries.length === 0) {
+          console.log('No keys stored.');
+        } else {
+          for (const entry of entries) {
+            console.log(`${entry.name}  ${entry.publicKey}`);
+          }
+        }
+      } catch (error) {
+        fail(error);
+      }
+    });
+
+  keys
+    .command('address <name>')
+    .alias('show')
+    .description('Show the public key for a stored key (never decrypts)')
+    .option('--json', 'Output the key entry as JSON')
+    .action((name: string, options: { json?: boolean }): void => {
+      try {
+        const entry = getKeyEntry(name, dir());
+        if (options.json) {
+          console.log(JSON.stringify(entry, null, 2));
+        } else {
+          console.log(entry.publicKey);
+        }
+      } catch (error) {
+        fail(error);
+      }
+    });
+
+  keys
+    .command('remove <name>')
+    .description('Delete a stored key')
+    .option('--json', 'Output the removed key entry as JSON')
+    .action((name: string, options: { json?: boolean }): void => {
+      try {
+        const entry = removeKey(name, dir());
+        if (options.json) {
+          console.log(JSON.stringify(entry, null, 2));
+        } else {
+          console.log(`Removed key "${entry.name}" (${entry.publicKey}).`);
+        }
+      } catch (error) {
+        fail(error);
+      }
+    });
+
+  return keys;
+}
+
+export const keysCommand = createKeysCommand();
