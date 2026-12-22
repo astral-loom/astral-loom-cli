@@ -7,7 +7,7 @@ import {
   parseBytes,
   parseCliScValArg,
 } from '../scval-parser.js';
-import { parseCliScValArg as reExported } from '../../commands/soroban-invoke.js';
+import { parseCliScValArg as reExported } from '../../handlers/soroban-invoke.js';
 
 const account = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 7));
 const contractId = StrKey.encodeContract(Buffer.alloc(32, 9));

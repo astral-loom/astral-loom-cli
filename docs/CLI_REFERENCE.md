@@ -41,6 +41,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
     - [loom local status](#loom-local-status)
+  - [loom repl](#loom-repl)
   - [loom self-check](#loom-self-check)
   - [loom soroban-bindings](#loom-soroban-bindings)
   - [loom soroban-budget](#loom-soroban-budget)
@@ -93,6 +94,7 @@ loom --help
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
+- [`loom repl`](#loom-repl) — Start an interactive session that keeps network, aliases and $last between commands
 - [`loom self-check`](#loom-self-check) — Check that the CLI, its Stellar SDK and Node.js versions match, and that the target Horizon and Soroban RPC protocol is one the SDK can decode
 - [`loom soroban-bindings`](#loom-soroban-bindings) — Generate typed TypeScript client bindings from a Soroban contract spec
 - [`loom soroban-budget`](#loom-soroban-budget) — Profile CPU, memory, footprint, events, and fees for a Soroban invocation
@@ -977,6 +979,31 @@ loom local status [options]
 loom local status
 loom local status --json
 loom local status --help
+```
+
+### loom repl
+
+Start an interactive session that keeps network, aliases and $last between commands
+
+**Usage**
+
+```sh
+loom repl [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network for every command in the session | — |
+| `--rpc-url <url>` | Soroban RPC endpoint for every command that accepts --rpc-url | — |
+| `--no-history` | Do not read or write ~/.loom_history | — |
+
+**Examples**
+
+```sh
+loom repl
+loom repl --help
 ```
 
 ### loom self-check

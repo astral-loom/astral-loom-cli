@@ -33,6 +33,7 @@ describe('CLI entry point', () => {
       'config',
       'keys',
       'contract',
+      'repl',
       'local',
       'airgap',
       'help-export',

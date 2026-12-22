@@ -16,7 +16,7 @@ import {
   scValToNative,
 } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { parseCliScValArg } from './soroban-invoke.js';
+import { parseCliScValArg } from '../soroban/scval-parser.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 
 export const LOCAL_DEFAULT_RPC_URL = 'http://localhost:8000/soroban/rpc';
