@@ -1254,7 +1254,7 @@ loom submit [options] [xdr]
 **Options**
 
 | Option | Description | Default |
-| --- | --- | --- | --- |
+| --- | --- | --- |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--file <path>` | Read signed transaction XDR from a file | — |
 | `--xdr-file <path>` | Alias for --file <path> | — |
@@ -1348,7 +1348,7 @@ loom xdr encode [options] [jsonString]
 | --- | --- | --- |
 | `-t, --type <type>` | XDR type (TransactionEnvelope\|ScVal\|LedgerKey\|Memo\|Asset) | `TransactionEnvelope` |
 | `--file <path>` | Read JSON input from a file | — |
-| `--stdin` | Read JSON input from stdin | — |
+| `--stdin` | Read XDR from stdin | — |
 | `--json` | Output { type, xdr, byteLength } as JSON | — |
 
 **Examples**
