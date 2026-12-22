@@ -40,6 +40,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
     - [loom local status](#loom-local-status)
+  - [loom pool](#loom-pool)
+    - [loom pool inspect](#loom-pool-inspect)
   - [loom soroban-bindings](#loom-soroban-bindings)
   - [loom soroban-budget](#loom-soroban-budget)
   - [loom soroban-deploy](#loom-soroban-deploy)
@@ -87,6 +89,7 @@ loom --help
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
+- [`loom pool`](#loom-pool) — Inspect Stellar AMM liquidity pools
 - [`loom soroban-bindings`](#loom-soroban-bindings) — Generate typed TypeScript client bindings from a Soroban contract spec
 - [`loom soroban-budget`](#loom-soroban-budget) — Profile CPU, memory, footprint, events, and fees for a Soroban invocation
 - [`loom soroban-deploy`](#loom-soroban-deploy) — Deploy a Soroban smart contract from a compiled .wasm artifact
@@ -925,6 +928,60 @@ loom local status [options]
 loom local status
 loom local status --json
 loom local status --help
+```
+
+### loom pool
+
+Inspect Stellar AMM liquidity pools
+
+**Usage**
+
+```sh
+loom pool [options] [command]
+```
+
+**Examples**
+
+```sh
+loom pool --help
+```
+
+**Subcommands**
+
+- [`loom pool inspect`](#loom-pool-inspect) — Show reserves, total shares, trustlines, fee, and spot price for a liquidity pool, and value an LP share balance
+
+#### loom pool inspect
+
+Show reserves, total shares, trustlines, fee, and spot price for a liquidity pool, and value an LP share balance
+
+**Usage**
+
+```sh
+loom pool inspect [options] [poolId]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[poolId]` | No | 64-character hex liquidity pool ID | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--pair <assets...>` | Resolve the pool from two assets (XLM, native, or CODE:ISSUER) | — |
+| `--shares <amount>` | LP share amount to convert into underlying reserve amounts | — |
+| `--account <publicKey>` | Value this account's LP share balance in the pool | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output result as JSON, with error hints under a hint field | — |
+
+**Examples**
+
+```sh
+loom pool inspect
+loom pool inspect --json
+loom pool inspect --help
 ```
 
 ### loom soroban-bindings
