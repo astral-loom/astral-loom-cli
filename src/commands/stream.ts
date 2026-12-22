@@ -1,8 +1,9 @@
 import { Command } from 'commander';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, resolve as resolvePath } from 'path';
-import { Horizon, StrKey } from '@stellar/stellar-sdk';
+import { Horizon, StrKey, rpc } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
+import { normalizeEvent, serializeJsonValue, type SorobanEvent } from './soroban-events.js';
 import { resolveNetwork } from '../network.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
 import { redactSecrets } from '../security/redact.js';
@@ -16,6 +17,8 @@ export const PAYMENT_OPERATION_TYPES = [
 ] as const;
 
 export const DEFAULT_RECONNECT_BASE_MS = 1000;
+export const DEFAULT_POLL_INTERVAL_MS = 3000;
+export const MIN_POLL_INTERVAL_MS = 250;
 export const MAX_RECONNECT_DELAY_MS = 30_000;
 
 export type PaymentDirection = 'in' | 'out' | 'all';
@@ -356,6 +359,261 @@ streamCommand
         });
 
         if (!options.json) logSafe(`\nStopped after ${count} payment(s).`);
+      } catch (error) {
+        reportError(error, options.json);
+      } finally {
+        process.removeListener('SIGINT', onSigint);
+      }
+    },
+  );
+
+// ─── Soroban event streaming (#107) ──────────────────────────────────────────
+
+export type CreateRpcServer = (rpcUrl: string) => rpc.Server;
+
+const defaultCreateRpcServer: CreateRpcServer = (rpcUrl) => new rpc.Server(rpcUrl);
+
+/**
+ * Match one decoded topic against a `--topic` pattern.
+ *
+ * `*` matches any single topic, which is how Soroban's own positional topic
+ * filters work. Anything else is compared against the decoded native value as
+ * text, so `transfer` matches a symbol topic without the caller needing to
+ * know it was an `ScSymbol`.
+ */
+export function topicMatches(pattern: string, topic: unknown): boolean {
+  if (pattern === '*') return true;
+  if (topic === null || topic === undefined) return false;
+  const asText =
+    typeof topic === 'object'
+      ? serializeJsonValue(topic, 0)
+      : String(topic as string | number | bigint | boolean);
+  return asText === pattern;
+}
+
+/**
+ * Whether an event satisfies every positional topic pattern.
+ *
+ * Patterns are positional: the first `--topic` matches the first topic, and
+ * so on. An event with fewer topics than patterns cannot match, so a filter
+ * can never be satisfied by an event that simply lacks that position.
+ */
+export function eventMatchesTopics(event: SorobanEvent, patterns: string[]): boolean {
+  if (patterns.length === 0) return true;
+  if (event.topics.length < patterns.length) return false;
+  return patterns.every((pattern, index) => topicMatches(pattern, event.topics[index]));
+}
+
+/** Render one event as a single line. */
+export function formatEventLine(event: SorobanEvent): string {
+  const topics = event.topics
+    .map((topic) => (typeof topic === 'object' ? serializeJsonValue(topic, 0) : String(topic)))
+    .join(', ');
+  return (
+    `#${event.ledger}  ${event.contractId ?? '-'}  [${topics}]  ` +
+    `${typeof event.value === 'object' ? serializeJsonValue(event.value, 0) : String(event.value)}`
+  );
+}
+
+export interface StreamEventsOptions {
+  contractIds?: string[];
+  topics?: string[];
+  startLedger?: number;
+  pollIntervalMs?: number;
+  maxEvents?: number;
+  network?: string;
+  rpcUrl?: string;
+  networkFromCli?: boolean;
+  signal?: AbortSignal;
+  createServer?: CreateRpcServer;
+  sleep?: (ms: number) => Promise<void>;
+  onEvent?: (event: SorobanEvent) => void;
+  onPollError?: (error: Error) => void;
+}
+
+function resolveRpcUrl(
+  optionNetwork: string | undefined,
+  explicitRpcUrl: string | undefined,
+  fromCli: boolean,
+): string {
+  const savedConfig = readConfig();
+  const targetNetwork = fromCli
+    ? (optionNetwork ?? 'testnet')
+    : savedConfig.network || optionNetwork || 'testnet';
+  return explicitRpcUrl || savedConfig.rpcUrl || resolveNetwork(targetNetwork).rpcUrl;
+}
+
+/**
+ * Tail Soroban contract events by polling `getEvents`.
+ *
+ * Soroban RPC has no event subscription, so this polls. Consecutive windows
+ * overlap — the cursor Soroban returns is inclusive of the last event, and a
+ * ledger can still be settling when a window closes — so seen event ids are
+ * tracked and duplicates dropped. Without that, every poll would re-emit the
+ * boundary event.
+ *
+ * A failed poll is reported and retried on the next tick rather than ending
+ * the stream: a tailer that dies on one transient RPC blip is of little use.
+ */
+export async function streamEvents(options: StreamEventsOptions): Promise<number> {
+  const rpcUrl = resolveRpcUrl(options.network, options.rpcUrl, options.networkFromCli ?? true);
+  const server = (options.createServer ?? defaultCreateRpcServer)(rpcUrl);
+  const sleep = options.sleep ?? defaultSleep;
+  const pollInterval = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
+  const patterns = options.topics ?? [];
+
+  const seenIds = new Set<string>();
+  const filters: rpc.Api.EventFilter[] = [
+    {
+      type: 'contract',
+      ...(options.contractIds && options.contractIds.length > 0
+        ? { contractIds: options.contractIds }
+        : {}),
+    },
+  ];
+
+  let emitted = 0;
+  let cursor: string | undefined;
+  // A tailer starts at the present unless told otherwise; starting at ledger
+  // 1 would replay the whole chain before reaching live events.
+  let startLedger = options.startLedger ?? (await server.getLatestLedger()).sequence;
+
+  while (!options.signal?.aborted) {
+    try {
+      const request: rpc.Api.GetEventsRequest =
+        cursor !== undefined ? { filters, cursor } : { filters, startLedger };
+
+      const response = await server.getEvents(request);
+
+      for (const raw of response.events ?? []) {
+        if (options.signal?.aborted) break;
+        const event = normalizeEvent(raw);
+
+        // The cursor is inclusive and windows overlap, so the boundary event
+        // arrives again on the next poll.
+        if (seenIds.has(event.id)) continue;
+        seenIds.add(event.id);
+
+        if (!eventMatchesTopics(event, patterns)) continue;
+
+        emitted += 1;
+        options.onEvent?.(event);
+        if (options.maxEvents !== undefined && emitted >= options.maxEvents) return emitted;
+      }
+
+      if (typeof response.cursor === 'string' && response.cursor.length > 0) {
+        cursor = response.cursor;
+      } else if (typeof response.latestLedger === 'number') {
+        // No cursor returned: advance the window so the next poll does not
+        // rescan ledgers already drained.
+        startLedger = response.latestLedger + 1;
+      }
+    } catch (error) {
+      options.onPollError?.(error instanceof Error ? error : new Error(String(error)));
+    }
+
+    if (options.signal?.aborted) break;
+    await sleep(pollInterval);
+  }
+
+  return emitted;
+}
+
+export function parseContractIdOption(value: string, previous: string[] = []): string[] {
+  if (!StrKey.isValidContract(value)) {
+    throw new Error(`Invalid Soroban contract ID: "${value}".`);
+  }
+  return [...previous, value];
+}
+
+export function collectTopicOption(value: string, previous: string[] = []): string[] {
+  return [...previous, value];
+}
+
+export function parsePollInterval(value: string): number {
+  const parsed = parseCountOption(value, '--poll-interval');
+  if (parsed < MIN_POLL_INTERVAL_MS) {
+    throw new Error(
+      `Invalid --poll-interval value: "${value}". Minimum is ${MIN_POLL_INTERVAL_MS}ms.`,
+    );
+  }
+  return parsed;
+}
+
+streamCommand
+  .command('events')
+  .description('Tail Soroban contract events by polling Stellar RPC')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--rpc-url <url>', 'Custom Soroban RPC endpoint URL')
+  .option('--contract <contractId>', 'Contract to watch (repeatable)', parseContractIdOption, [])
+  .option(
+    '--topic <pattern>',
+    'Positional topic filter; "*" matches any (repeatable)',
+    collectTopicOption,
+    [],
+  )
+  .option('--start-ledger <n>', 'Ledger to start from')
+  .option(
+    '--poll-interval <ms>',
+    `Poll interval in milliseconds (default ${DEFAULT_POLL_INTERVAL_MS})`,
+  )
+  .option('--max-events <n>', 'Stop after this many events')
+  .option('--json', 'Emit one JSON object per event (NDJSON)')
+  .action(
+    async (
+      options: {
+        network?: string;
+        rpcUrl?: string;
+        contract?: string[];
+        topic?: string[];
+        startLedger?: string;
+        pollInterval?: string;
+        maxEvents?: string;
+        json?: boolean;
+      },
+      command: Command,
+    ) => {
+      const controller = new AbortController();
+      const onSigint = (): void => controller.abort();
+      process.once('SIGINT', onSigint);
+
+      try {
+        const startLedger =
+          options.startLedger === undefined
+            ? undefined
+            : parseCountOption(options.startLedger, '--start-ledger');
+        const maxEvents =
+          options.maxEvents === undefined
+            ? undefined
+            : parseCountOption(options.maxEvents, '--max-events');
+        const pollIntervalMs =
+          options.pollInterval === undefined
+            ? DEFAULT_POLL_INTERVAL_MS
+            : parsePollInterval(options.pollInterval);
+
+        const count = await streamEvents({
+          ...(options.contract && options.contract.length > 0
+            ? { contractIds: options.contract }
+            : {}),
+          ...(options.topic && options.topic.length > 0 ? { topics: options.topic } : {}),
+          ...(startLedger !== undefined ? { startLedger } : {}),
+          ...(maxEvents !== undefined ? { maxEvents } : {}),
+          ...(options.rpcUrl !== undefined ? { rpcUrl: options.rpcUrl } : {}),
+          pollIntervalMs,
+          network: options.network,
+          networkFromCli: command.getOptionValueSource('network') === 'cli',
+          signal: controller.signal,
+          onEvent: (event) => {
+            logSafe(options.json ? serializeJsonValue(event, 0) : formatEventLine(event));
+          },
+          onPollError: (error) => {
+            if (!options.json) {
+              errorSafe(`⚠️  Poll failed, retrying: ${redactSecrets(error.message)}`);
+            }
+          },
+        });
+
+        if (!options.json) logSafe(`\nStopped after ${count} event(s).`);
       } catch (error) {
         reportError(error, options.json);
       } finally {

@@ -49,6 +49,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-invoke](#loom-soroban-invoke)
   - [loom soroban-tx-status](#loom-soroban-tx-status)
   - [loom stream](#loom-stream)
+    - [loom stream events](#loom-stream-events)
     - [loom stream payments](#loom-stream-payments)
   - [loom submit](#loom-submit)
   - [loom xdr](#loom-xdr)
@@ -1219,7 +1220,39 @@ loom stream --help
 
 **Subcommands**
 
+- [`loom stream events`](#loom-stream-events) — Tail Soroban contract events by polling Stellar RPC
 - [`loom stream payments`](#loom-stream-payments) — Stream payments to and from an account via Horizon SSE
+
+#### loom stream events
+
+Tail Soroban contract events by polling Stellar RPC
+
+**Usage**
+
+```sh
+loom stream events [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--contract <contractId>` | Contract to watch (repeatable) | `[]` |
+| `--topic <pattern>` | Positional topic filter; "*" matches any (repeatable) | `[]` |
+| `--start-ledger <n>` | Ledger to start from | — |
+| `--poll-interval <ms>` | Poll interval in milliseconds (default 3000) | — |
+| `--max-events <n>` | Stop after this many events | — |
+| `--json` | Emit one JSON object per event (NDJSON) | — |
+
+**Examples**
+
+```sh
+loom stream events
+loom stream events --json
+loom stream events --help
+```
 
 #### loom stream payments
 
