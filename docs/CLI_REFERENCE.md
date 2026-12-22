@@ -48,6 +48,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-install](#loom-soroban-install)
   - [loom soroban-invoke](#loom-soroban-invoke)
   - [loom soroban-tx-status](#loom-soroban-tx-status)
+  - [loom stream](#loom-stream)
+    - [loom stream payments](#loom-stream-payments)
   - [loom submit](#loom-submit)
   - [loom xdr](#loom-xdr)
     - [loom xdr decode](#loom-xdr-decode)
@@ -95,6 +97,7 @@ loom --help
 - [`loom soroban-install`](#loom-soroban-install) — Upload Soroban WASM bytecode to the network with deduplication checks
 - [`loom soroban-invoke`](#loom-soroban-invoke) — Simulate a Soroban smart contract invocation
 - [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
+- [`loom stream`](#loom-stream) — Tail live Stellar and Soroban activity from the terminal
 - [`loom submit`](#loom-submit) — Submit a signed transaction envelope (XDR) to the network
 - [`loom xdr`](#loom-xdr) — Utilities for working with XDR
 
@@ -1196,6 +1199,62 @@ loom soroban-tx-status [options] <txHash>
 loom soroban-tx-status <txHash>
 loom soroban-tx-status <txHash> --json
 loom soroban-tx-status --help
+```
+
+### loom stream
+
+Tail live Stellar and Soroban activity from the terminal
+
+**Usage**
+
+```sh
+loom stream [options] [command]
+```
+
+**Examples**
+
+```sh
+loom stream --help
+```
+
+**Subcommands**
+
+- [`loom stream payments`](#loom-stream-payments) — Stream payments to and from an account via Horizon SSE
+
+#### loom stream payments
+
+Stream payments to and from an account via Horizon SSE
+
+**Usage**
+
+```sh
+loom stream payments [options] <publicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Account to monitor (G...) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--cursor <now\|token>` | Paging token to resume from, or "now" | — |
+| `--asset <CODE>` | Only show payments of this asset code | — |
+| `--direction <in\|out\|all>` | Only show incoming, outgoing, or all payments | `all` |
+| `--max-events <n>` | Stop after this many payments | — |
+| `--save-cursor <file>` | Persist the last paging token to this file | — |
+| `--json` | Emit one JSON object per payment (NDJSON) | — |
+
+**Examples**
+
+```sh
+loom stream payments <publicKey>
+loom stream payments <publicKey> --json
+loom stream payments --help
 ```
 
 ### loom submit
