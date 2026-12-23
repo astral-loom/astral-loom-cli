@@ -13,7 +13,11 @@ import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
-import { formatBigIntSafe, parseCliScValArg } from './soroban-invoke.js';
+import { parseCliScValArg } from '../soroban/scval-parser.js';
+
+function formatBigIntSafe(value: unknown): string {
+  return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
