@@ -79,6 +79,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom xdr decode](#loom-xdr-decode)
     - [loom xdr encode](#loom-xdr-encode)
     - [loom xdr fee-bump](#loom-xdr-fee-bump)
+    - [loom xdr validate](#loom-xdr-validate)
     - [loom xdr verify-sig](#loom-xdr-verify-sig)
 
 ## loom
@@ -2103,6 +2104,7 @@ loom xdr --help
 - [`loom xdr decode`](#loom-xdr-decode) — Decode a base64 XDR string into JSON
 - [`loom xdr encode`](#loom-xdr-encode) — Encode JSON into a canonical base64 XDR string
 - [`loom xdr fee-bump`](#loom-xdr-fee-bump) — Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source
+- [`loom xdr validate`](#loom-xdr-validate) — Validate a transaction envelope: operations, fees, timebounds, memo, and signatures
 - [`loom xdr verify-sig`](#loom-xdr-verify-sig) — Verify which public keys signed an envelope and whether weights meet thresholds
 
 #### loom xdr decode
@@ -2204,6 +2206,38 @@ loom xdr fee-bump [options] <innerXdr>
 loom xdr fee-bump <innerXdr>
 loom xdr fee-bump <innerXdr> --json
 loom xdr fee-bump --help
+```
+
+#### loom xdr validate
+
+Validate a transaction envelope: operations, fees, timebounds, memo, and signatures
+
+**Usage**
+
+```sh
+loom xdr validate [options] <xdrString>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrString>` | Yes | Base64 encoded TransactionEnvelope XDR string | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--strict` | Exit with code 1 on warnings such as an infinite timeout or zero signatures | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the validation checklist as JSON | — |
+
+**Examples**
+
+```sh
+loom xdr validate <xdrString>
+loom xdr validate <xdrString> --json
+loom xdr validate --help
 ```
 
 #### loom xdr verify-sig
