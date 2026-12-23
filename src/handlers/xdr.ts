@@ -10,6 +10,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { InputError, readTextInput } from '../io/input.js';
 import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
+import { formatJsonSafe, safeDecodeScVal } from './contract-trace.js';
 import { readConfig } from '../commands/config.js';
 import { resolveNetwork } from '../network.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
@@ -411,6 +412,509 @@ export async function runVerifySig(
 
 /** Smallest per-operation fee the network accepts, in stroops. */
 export const MIN_BASE_FEE_STROOPS = 100n;
+
+export type LedgerChangeKind = 'created' | 'updated' | 'removed' | 'state' | 'restored';
+
+export interface LedgerChangeReport {
+  scope: string;
+  operationIndex: number | null;
+  type: LedgerChangeKind;
+  entryType: string;
+  key: string;
+  lastModifiedLedgerSeq: number | null;
+  data: unknown;
+}
+
+export interface MetaChangesSummary {
+  total: number;
+  created: number;
+  updated: number;
+  removed: number;
+  state: number;
+  restored: number;
+}
+
+export interface MetaChangesSection {
+  summary: MetaChangesSummary;
+  created: LedgerChangeReport[];
+  updated: LedgerChangeReport[];
+  removed: LedgerChangeReport[];
+  state: LedgerChangeReport[];
+  restored: LedgerChangeReport[];
+}
+
+export interface ContractEventReport {
+  scope: string;
+  stage: string | null;
+  type: string;
+  contractId: string | null;
+  topics: unknown[];
+  data: unknown;
+}
+
+export interface DiagnosticEventReport extends ContractEventReport {
+  inSuccessfulContractCall: boolean;
+}
+
+export interface MetaOperationReport {
+  index: number;
+  changes: LedgerChangeReport[];
+  events: ContractEventReport[];
+}
+
+export interface MetaReport {
+  metaVersion: string;
+  operationCount: number;
+  changes: MetaChangesSection;
+  operations: MetaOperationReport[];
+  returnValue: unknown;
+  returnValueXdr: string | null;
+  events: ContractEventReport[];
+  diagnosticEvents: DiagnosticEventReport[];
+}
+
+export interface OperationResultReport {
+  index: number;
+  code: string;
+  operationType: string | null;
+  resultCode: string;
+  success: boolean;
+  details: unknown;
+}
+
+export interface InnerTransactionResultReport {
+  transactionHash: string;
+  feeChargedStroops: string;
+  transactionCode: string;
+  operationResults: OperationResultReport[];
+}
+
+export interface TransactionResultReport {
+  feeChargedStroops: string;
+  transactionCode: string;
+  success: boolean;
+  operationResults: OperationResultReport[];
+  inner: InnerTransactionResultReport | null;
+}
+
+export interface InspectMetaReport {
+  meta: MetaReport | null;
+  result: TransactionResultReport | null;
+}
+
+const LEDGER_CHANGE_NAMES: Record<xdr.LedgerEntryChange['type'], LedgerChangeKind> = {
+  ledgerEntryCreated: 'created',
+  ledgerEntryUpdated: 'updated',
+  ledgerEntryRemoved: 'removed',
+  ledgerEntryState: 'state',
+  ledgerEntryRestored: 'restored',
+};
+
+const OPERATION_RESULT_FIELDS: Record<string, string> = {
+  bumpSequence: 'bumpSeqResult',
+};
+
+function describeLedgerChange(
+  change: xdr.LedgerEntryChange,
+  scope: string,
+  operationIndex: number | null,
+): LedgerChangeReport {
+  const type = LEDGER_CHANGE_NAMES[change.type];
+  if (change.type === 'ledgerEntryRemoved') {
+    const key = change.removed;
+    return {
+      scope,
+      operationIndex,
+      type,
+      entryType: key.type,
+      key: JSON.stringify(key.toJson()),
+      lastModifiedLedgerSeq: null,
+      data: key.toJson(),
+    };
+  }
+  const entry = change.value;
+  return {
+    scope,
+    operationIndex,
+    type,
+    entryType: entry.data.type,
+    key: JSON.stringify(entry.data.toJson()),
+    lastModifiedLedgerSeq: entry.lastModifiedLedgerSeq,
+    data: entry.toJson(),
+  };
+}
+
+function describeContractEvent(
+  event: xdr.ContractEvent,
+  scope: string,
+  stage: string | null,
+): ContractEventReport {
+  const rawContractId = event.contractId?.value;
+  const body = event.body.v0;
+  return {
+    scope,
+    stage,
+    type: event.type.name,
+    contractId:
+      rawContractId && rawContractId.length === 32
+        ? StrKey.encodeContract(Buffer.from(rawContractId))
+        : null,
+    topics: body.topics.map((topic) => safeDecodeScVal(topic)),
+    data: safeDecodeScVal(body.data),
+  };
+}
+
+function describeDiagnosticEvent(event: xdr.DiagnosticEvent): DiagnosticEventReport {
+  return {
+    ...describeContractEvent(event.event, 'diagnostic', null),
+    inSuccessfulContractCall: event.inSuccessfulContractCall,
+  };
+}
+
+/** Decode a TransactionMeta XDR into ledger changes, Soroban values, and events. */
+export function decodeTransactionMeta(meta: xdr.TransactionMeta): MetaReport {
+  const changes: LedgerChangeReport[] = [];
+  const operations: MetaOperationReport[] = [];
+  const events: ContractEventReport[] = [];
+  let diagnosticEvents: DiagnosticEventReport[] = [];
+  let returnValue: unknown = null;
+  let returnValueXdr: string | null = null;
+
+  const addScopeChanges = (
+    list: readonly xdr.LedgerEntryChange[],
+    scope: string,
+    operationIndex: number | null = null,
+  ): LedgerChangeReport[] => {
+    const reports = list.map((change) => describeLedgerChange(change, scope, operationIndex));
+    changes.push(...reports);
+    return reports;
+  };
+
+  const addOperation = (
+    index: number,
+    opChanges: readonly xdr.LedgerEntryChange[],
+    opEvents: readonly xdr.ContractEvent[] = [],
+  ): void => {
+    const scope = `operation ${index}`;
+    const changeReports = addScopeChanges(opChanges, scope, index);
+    const eventReports = opEvents.map((event) => describeContractEvent(event, scope, null));
+    events.push(...eventReports);
+    operations.push({ index, changes: changeReports, events: eventReports });
+  };
+
+  switch (meta.type) {
+    case 'operations':
+      meta.operations.forEach((operation, index) => addOperation(index, operation.changes));
+      break;
+    case 'v1':
+      addScopeChanges(meta.v1.txChanges, 'txChanges');
+      meta.v1.operations.forEach((operation, index) => addOperation(index, operation.changes));
+      break;
+    case 'v2':
+      addScopeChanges(meta.v2.txChangesBefore, 'txChangesBefore');
+      meta.v2.operations.forEach((operation, index) => addOperation(index, operation.changes));
+      addScopeChanges(meta.v2.txChangesAfter, 'txChangesAfter');
+      break;
+    case 'v3': {
+      addScopeChanges(meta.v3.txChangesBefore, 'txChangesBefore');
+      meta.v3.operations.forEach((operation, index) => addOperation(index, operation.changes));
+      addScopeChanges(meta.v3.txChangesAfter, 'txChangesAfter');
+      const soroban = meta.v3.sorobanMeta;
+      if (soroban) {
+        returnValue = safeDecodeScVal(soroban.returnValue);
+        returnValueXdr = soroban.returnValue.toXDR('base64');
+        events.push(
+          ...soroban.events.map((event) => describeContractEvent(event, 'sorobanMeta', null)),
+        );
+        diagnosticEvents = soroban.diagnosticEvents.map((event) => describeDiagnosticEvent(event));
+      }
+      break;
+    }
+    case 'v4': {
+      addScopeChanges(meta.v4.txChangesBefore, 'txChangesBefore');
+      meta.v4.operations.forEach((operation, index) =>
+        addOperation(index, operation.changes, operation.events),
+      );
+      addScopeChanges(meta.v4.txChangesAfter, 'txChangesAfter');
+      const soroban = meta.v4.sorobanMeta;
+      if (soroban?.returnValue) {
+        returnValue = safeDecodeScVal(soroban.returnValue);
+        returnValueXdr = soroban.returnValue.toXDR('base64');
+      }
+      events.push(
+        ...meta.v4.events.map((txEvent) =>
+          describeContractEvent(txEvent.event, 'transaction', txEvent.stage.name),
+        ),
+      );
+      diagnosticEvents = meta.v4.diagnosticEvents.map((event) => describeDiagnosticEvent(event));
+      break;
+    }
+  }
+
+  const grouped: Record<LedgerChangeKind, LedgerChangeReport[]> = {
+    created: [],
+    updated: [],
+    removed: [],
+    state: [],
+    restored: [],
+  };
+  for (const change of changes) {
+    grouped[change.type].push(change);
+  }
+  const summary: MetaChangesSummary = {
+    total: changes.length,
+    created: grouped.created.length,
+    updated: grouped.updated.length,
+    removed: grouped.removed.length,
+    state: grouped.state.length,
+    restored: grouped.restored.length,
+  };
+
+  return {
+    metaVersion: meta.type,
+    operationCount: operations.length,
+    changes: { summary, ...grouped },
+    operations,
+    returnValue,
+    returnValueXdr,
+    events,
+    diagnosticEvents,
+  };
+}
+
+function operationResultCode(tr: xdr.OperationResultTr): string {
+  const field = OPERATION_RESULT_FIELDS[tr.type] ?? `${tr.type}Result`;
+  const result = (tr as unknown as Record<string, { type: string }>)[field];
+  return result.type;
+}
+
+function describeOperationResult(
+  result: xdr.OperationResult,
+  index: number,
+): OperationResultReport {
+  if (result.type !== 'opInner') {
+    return {
+      index,
+      code: result.type,
+      operationType: null,
+      resultCode: result.type,
+      success: false,
+      details: null,
+    };
+  }
+  const tr = result.tr;
+  const resultCode = operationResultCode(tr);
+  return {
+    index,
+    code: result.type,
+    operationType: tr.type,
+    resultCode,
+    success: resultCode.endsWith('Success'),
+    details: tr.toJson(),
+  };
+}
+
+function describeOperationResults(
+  results: readonly xdr.OperationResult[],
+): OperationResultReport[] {
+  return results.map((result, index) => describeOperationResult(result, index));
+}
+
+function resultOperations(result: unknown): readonly xdr.OperationResult[] {
+  const container = result as { results?: readonly xdr.OperationResult[] };
+  return container.results ?? [];
+}
+
+function decodeInnerResult(pair: xdr.InnerTransactionResultPair): InnerTransactionResultReport {
+  const result = pair.result.result;
+  return {
+    transactionHash: pair.transactionHash.toXDR('hex'),
+    feeChargedStroops: pair.result.feeCharged.toString(),
+    transactionCode: result.type,
+    operationResults: describeOperationResults(resultOperations(result)),
+  };
+}
+
+/** Decode a TransactionResult XDR into fee, status, and per-operation result codes. */
+export function decodeTransactionResult(
+  transactionResult: xdr.TransactionResult,
+): TransactionResultReport {
+  const result = transactionResult.result;
+  const isFeeBump =
+    result.type === 'txFeeBumpInnerSuccess' || result.type === 'txFeeBumpInnerFailed';
+  const inner = isFeeBump ? decodeInnerResult(result.innerResultPair) : null;
+  return {
+    feeChargedStroops: transactionResult.feeCharged.toString(),
+    transactionCode: result.type,
+    success: result.type === 'txSuccess' || result.type === 'txFeeBumpInnerSuccess',
+    operationResults: describeOperationResults(resultOperations(result)),
+    inner,
+  };
+}
+
+function formatInlineValue(value: unknown): string {
+  if (value === undefined || value === null) return 'void';
+  if (typeof value === 'bigint') return value.toString();
+  if (value instanceof Uint8Array || Buffer.isBuffer(value)) {
+    return `0x${Buffer.from(value).toString('hex')}`;
+  }
+  if (typeof value === 'string') return value;
+  return formatJsonSafe(value, 0);
+}
+
+type RenderTable = (head: string[], rows: string[][]) => string;
+
+function renderOperationResultsTable(
+  results: readonly OperationResultReport[],
+  renderTable: RenderTable,
+): string {
+  return renderTable(
+    ['#', 'Operation', 'Result', 'Success'],
+    results.map((entry) => [
+      String(entry.index),
+      entry.operationType ?? '-',
+      entry.resultCode,
+      entry.success ? 'yes' : 'no',
+    ]),
+  );
+}
+
+function formatMetaReport(meta: MetaReport, renderTable: RenderTable): string {
+  const lines: string[] = [
+    `TransactionMeta (${meta.metaVersion})`,
+    `Operations: ${meta.operationCount}`,
+  ];
+  const summary = meta.changes.summary;
+  lines.push(
+    `Ledger changes: ${summary.total} total (created ${summary.created}, updated ${summary.updated}, removed ${summary.removed}, state ${summary.state}, restored ${summary.restored})`,
+  );
+  const changeRows: string[][] = [];
+  for (const entry of [
+    ...meta.changes.created,
+    ...meta.changes.updated,
+    ...meta.changes.removed,
+    ...meta.changes.state,
+    ...meta.changes.restored,
+  ]) {
+    changeRows.push([
+      entry.scope,
+      entry.type,
+      entry.entryType,
+      entry.lastModifiedLedgerSeq === null ? '-' : String(entry.lastModifiedLedgerSeq),
+    ]);
+  }
+  if (changeRows.length > 0) {
+    lines.push('');
+    lines.push(renderTable(['Scope', 'Change', 'Entry type', 'Ledger'], changeRows));
+  }
+  if (meta.returnValueXdr !== null) {
+    lines.push('');
+    lines.push(`Return value: ${formatInlineValue(meta.returnValue)}`);
+    lines.push(`Return value XDR: ${meta.returnValueXdr}`);
+  }
+  lines.push(`Contract events: ${meta.events.length}`);
+  if (meta.events.length > 0) {
+    lines.push(
+      renderTable(
+        ['Scope', 'Stage', 'Type', 'Contract', 'Topics', 'Data'],
+        meta.events.map((event) => [
+          event.scope,
+          event.stage ?? '-',
+          event.type,
+          event.contractId ?? '-',
+          event.topics.map((topic) => formatInlineValue(topic)).join(', '),
+          formatInlineValue(event.data),
+        ]),
+      ),
+    );
+  }
+  lines.push(`Diagnostic events: ${meta.diagnosticEvents.length}`);
+  if (meta.diagnosticEvents.length > 0) {
+    lines.push(
+      renderTable(
+        ['Type', 'Contract', 'Successful call', 'Topics', 'Data'],
+        meta.diagnosticEvents.map((event) => [
+          event.type,
+          event.contractId ?? '-',
+          event.inSuccessfulContractCall ? 'yes' : 'no',
+          event.topics.map((topic) => formatInlineValue(topic)).join(', '),
+          formatInlineValue(event.data),
+        ]),
+      ),
+    );
+  }
+  return lines.join('\n');
+}
+
+function formatResultReport(result: TransactionResultReport, renderTable: RenderTable): string {
+  const lines: string[] = [
+    'TransactionResult',
+    `Transaction code: ${result.transactionCode} (${result.success ? 'success' : 'failed'})`,
+    `Fee charged: ${result.feeChargedStroops} stroops`,
+    `Operation results: ${result.operationResults.length}`,
+  ];
+  if (result.operationResults.length > 0) {
+    lines.push(renderOperationResultsTable(result.operationResults, renderTable));
+  }
+  if (result.inner) {
+    lines.push('');
+    lines.push('Inner transaction result:');
+    lines.push(`  Transaction hash: ${result.inner.transactionHash}`);
+    lines.push(`  Transaction code: ${result.inner.transactionCode}`);
+    lines.push(`  Fee charged: ${result.inner.feeChargedStroops} stroops`);
+    lines.push(`  Operation results: ${result.inner.operationResults.length}`);
+    if (result.inner.operationResults.length > 0) {
+      lines.push(renderOperationResultsTable(result.inner.operationResults, renderTable));
+    }
+  }
+  return lines.join('\n');
+}
+
+export interface InspectMetaOptions {
+  result?: string;
+  json?: boolean;
+}
+
+export async function runInspectMeta(
+  xdrArg: string | undefined,
+  options: InspectMetaOptions,
+): Promise<void> {
+  try {
+    if (xdrArg === undefined && options.result === undefined) {
+      throw new InputError('Provide a TransactionMeta XDR string or --result <resultXdr>.');
+    }
+    const report: InspectMetaReport = { meta: null, result: null };
+    if (xdrArg !== undefined) {
+      const meta = xdr.TransactionMeta.fromXDR(xdrArg.trim(), 'base64');
+      report.meta = decodeTransactionMeta(meta);
+    }
+    if (options.result !== undefined) {
+      const result = xdr.TransactionResult.fromXDR(options.result.trim(), 'base64');
+      report.result = decodeTransactionResult(result);
+    }
+
+    if (options.json) {
+      logSafe(formatJsonSafe(report));
+    } else {
+      // Loaded here so the other `xdr` subcommands never load cli-table3.
+      const { renderTable } = await import('../ui/table.js');
+      if (report.meta) {
+        console.log(formatMetaReport(report.meta, renderTable));
+      }
+      if (report.result) {
+        console.log(formatResultReport(report.result, renderTable));
+      }
+    }
+  } catch (error: unknown) {
+    process.exitCode = 1;
+    const message = formatRedactedError(error);
+    if (options.json) {
+      errorSafe(JSON.stringify(sanitizeError({ error: message })));
+    } else {
+      errorSafe('❌ XDR inspect-meta error:', message);
+    }
+  }
+}
 
 export class FeeBumpError extends Error {
   constructor(message: string) {
