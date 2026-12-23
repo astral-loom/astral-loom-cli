@@ -1,51 +1,10 @@
 import { Command } from 'commander';
-import {
-  Account,
-  Contract,
-  StrKey,
-  TransactionBuilder,
-  contract,
-  rpc,
-  scValToNative,
-  xdr,
-} from '@stellar/stellar-sdk';
-import { readConfig } from './config.js';
-import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
-import { getErrorHints, printErrorHints } from '../errors/hints.js';
-import { redactSecrets, sanitizeError } from '../security/redact.js';
-import { errorSafe } from '../utils/logger.js';
-import { addPrintXdrOption } from '../utils/dry-run.js';
-import { withSpinner } from '../ui/spinner.js';
-import {
-  type InteractiveTerminal,
-  formatEquivalentCommand,
-  isInteractiveTerminal,
-  promptInvocation,
-} from '../soroban/interactive.js';
-import { parseCliScValArg } from '../soroban/scval-parser.js';
-
-/**
- * Where `--interactive` reads answers and writes prompts. Prompts go to
- * stderr so stdout carries only the result, `--json` included. Tests replace
- * these fields.
- */
-export const interactiveTerminal: InteractiveTerminal & { isInteractive: () => boolean } = {
-  input: process.stdin,
-  output: process.stderr,
-  isInteractive: () => isInteractiveTerminal(process.stdin, process.stderr),
-};
-
-export function formatBigIntSafe(value: unknown): string {
-  return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
-}
+import { SIMULATION_SOURCE_ACCOUNT } from '../network.js';
 
 /**
  * Command metadata only. The handler lives in `src/handlers/soroban-invoke.ts` and is
  * imported when the command runs, so `loom --help` never loads the Stellar SDK.
  */
-import { Command } from 'commander';
-import { SIMULATION_SOURCE_ACCOUNT } from '../network.js';
-
 export const sorobanInvokeCommand = new Command('soroban-invoke')
   .description('Simulate a Soroban smart contract invocation')
   .argument('<contractId>', 'Contract ID (C...)')
