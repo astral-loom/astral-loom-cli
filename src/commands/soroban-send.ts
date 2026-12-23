@@ -8,7 +8,6 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
-import { readConfig } from './config.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
@@ -71,7 +70,6 @@ export const sorobanSendCommand = new Command('soroban-send')
         }
 
         const keypair = Keypair.fromSecret(options.secret);
-        const config = readConfig();
         const resolved = resolveNetwork(options.network);
         const rpcUrl = options.rpcUrl ?? resolved.rpcUrl;
         if (!rpcUrl) {
