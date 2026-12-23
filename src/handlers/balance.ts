@@ -1,6 +1,7 @@
 import type { Command } from 'commander';
 import { Horizon, StrKey } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
+import { resolveAddressOrAlias } from '../config/aliases.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
@@ -21,8 +22,16 @@ export async function runBalance(
   command: Command,
 ): Promise<void> {
   try {
-    if (!StrKey.isValidEd25519PublicKey(publicKey)) {
-      const message = redactSecrets(`Invalid Stellar public key: "${publicKey}"`);
+    const savedConfig = readConfig();
+    const isCliOption = command.getOptionValueSource('network') === 'cli';
+    const targetNetwork = isCliOption
+      ? options.network
+      : savedConfig.network || options.network || 'testnet';
+    const netConfig = resolveNetwork(targetNetwork);
+
+    const resolvedKey = resolveAddressOrAlias(publicKey, netConfig.name);
+    if (!StrKey.isValidEd25519PublicKey(resolvedKey)) {
+      const message = redactSecrets(`Invalid Stellar public key: "${resolvedKey}"`);
       if (options.json) {
         errorSafe(JSON.stringify({ error: message, hint: [] }));
       } else {
@@ -32,12 +41,6 @@ export async function runBalance(
       return;
     }
 
-    const savedConfig = readConfig();
-    const isCliOption = command.getOptionValueSource('network') === 'cli';
-    const targetNetwork = isCliOption
-      ? options.network
-      : savedConfig.network || options.network || 'testnet';
-    const netConfig = resolveNetwork(targetNetwork);
     const horizonUrl = options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl;
     validateEndpointUrl(horizonUrl, { allowHttpLocalhost: options.allowHttp === true });
 
@@ -46,19 +49,19 @@ export async function runBalance(
     });
 
     if (!options.json) {
-      console.log(`Querying ${netConfig.name} for account: ${publicKey}\n`);
+      console.log(`Querying ${netConfig.name} for account: ${resolvedKey}\n`);
     }
 
     const account = await withSpinner(
       `Fetching balances on ${netConfig.name}...`,
-      () => server.accounts().accountId(publicKey).call(),
+      () => server.accounts().accountId(resolvedKey).call(),
       { json: options.json },
     );
 
     if (options.json) {
       console.log(
         JSON.stringify({
-          account: publicKey,
+          account: resolvedKey,
           network: netConfig.name,
           balances: account.balances,
         }),

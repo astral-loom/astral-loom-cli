@@ -26,6 +26,9 @@ import { airgapCommand } from './commands/airgap.js';
 import { helpExportCommand } from './commands/help-export.js';
 import { contractBatchCommand } from './commands/contract-batch.js';
 import { selfCheckCommand } from './commands/self-check.js';
+import { aliasCommand } from './commands/alias.js';
+import { sorobanCommand } from './commands/soroban-extend-ttl.js';
+import { snapshotCommand } from './commands/snapshot.js';
 import { CLI_VERSION } from './version.js';
 
 /**
@@ -77,6 +80,9 @@ export function createProgram(): Command {
   program.addCommand(helpExportCommand);
   program.addCommand(contractBatchCommand);
   program.addCommand(selfCheckCommand);
+  program.addCommand(aliasCommand);
+  program.addCommand(sorobanCommand);
+  program.addCommand(snapshotCommand);
 
   return program;
 }

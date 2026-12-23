@@ -10,6 +10,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
+import { resolveAddressOrAlias } from '../config/aliases.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
@@ -78,8 +79,21 @@ export async function runSorobanInvoke(
   };
 
   try {
-    if (!StrKey.isValidContract(contractId)) {
-      usageError(`Invalid Soroban contract ID: "${contractId}"`, ExitCode.VALIDATION_ERROR);
+    const savedConfig = readConfig();
+    const isCliNetwork = command.getOptionValueSource('network') === 'cli';
+    const targetNetwork = isCliNetwork
+      ? options.network
+      : savedConfig.network || options.network || 'testnet';
+    const netConfig = resolveNetwork(targetNetwork);
+    const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+    validateEndpointUrl(rpcUrl, { allowHttpLocalhost: options.allowHttp === true });
+    const rpcServerOptions = {
+      allowHttp: options.allowHttp === true && rpcUrl.startsWith('http://'),
+    };
+
+    const resolvedContractId = resolveAddressOrAlias(contractId, netConfig.name);
+    if (!StrKey.isValidContract(resolvedContractId)) {
+      usageError(`Invalid Soroban contract ID: "${resolvedContractId}"`, ExitCode.VALIDATION_ERROR);
       return;
     }
 
@@ -105,18 +119,6 @@ export async function runSorobanInvoke(
       return;
     }
 
-    const savedConfig = readConfig();
-    const isCliNetwork = command.getOptionValueSource('network') === 'cli';
-    const targetNetwork = isCliNetwork
-      ? options.network
-      : savedConfig.network || options.network || 'testnet';
-    const netConfig = resolveNetwork(targetNetwork);
-    const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
-    validateEndpointUrl(rpcUrl, { allowHttpLocalhost: options.allowHttp === true });
-    const rpcServerOptions = {
-      allowHttp: options.allowHttp === true && rpcUrl.startsWith('http://'),
-    };
-
     let server: rpc.Server | undefined;
     let methodName: string;
     let scValArgs: xdr.ScVal[];
@@ -124,12 +126,12 @@ export async function runSorobanInvoke(
       server = new rpc.Server(rpcUrl, rpcServerOptions);
       let spec: contract.Spec;
       try {
-        const wasm = await server.getContractWasmByContractId(contractId);
+        const wasm = await server.getContractWasmByContractId(resolvedContractId);
         spec = contract.Spec.fromWasm(wasm);
       } catch (error: unknown) {
         const reason = error instanceof Error ? error.message : String(error);
         throw new Error(
-          `Could not read the contract spec of ${contractId}: ${reason}. A Stellar Asset ` +
+          `Could not read the contract spec of ${resolvedContractId}: ${reason}. A Stellar Asset ` +
             'Contract has no WASM spec; call it without --interactive.',
           { cause: error },
         );
@@ -138,7 +140,7 @@ export async function runSorobanInvoke(
         spec,
         method,
         terminal: interactiveTerminal,
-        parse: parseCliScValArg,
+        parse: (argStr) => parseCliScValArg(argStr, netConfig.name),
       });
       methodName = prompted.method;
       scValArgs = prompted.args;
@@ -146,7 +148,7 @@ export async function runSorobanInvoke(
       out.write('\nEquivalent command:\n');
       out.write(
         `  ${formatEquivalentCommand({
-          contractId,
+          contractId: resolvedContractId,
           method: methodName,
           tokens: prompted.tokens,
           network: netConfig.name,
@@ -166,7 +168,7 @@ export async function runSorobanInvoke(
     } else {
       methodName = method as string;
       try {
-        scValArgs = args.map((argStr) => parseCliScValArg(argStr));
+        scValArgs = args.map((argStr) => parseCliScValArg(argStr, netConfig.name));
       } catch (error) {
         throw new CliError(`Invalid argument: ${errorMessage(error)}`, ExitCode.VALIDATION_ERROR, {
           cause: error,
@@ -174,8 +176,9 @@ export async function runSorobanInvoke(
       }
     }
 
-    const contractClient = new Contract(contractId);
-    const account = new Account(options.source, '0');
+    const resolvedSource = resolveAddressOrAlias(options.source, netConfig.name);
+    const contractClient = new Contract(resolvedContractId);
+    const account = new Account(resolvedSource, '0');
     const tx = new TransactionBuilder(account, {
       fee: '100',
       networkPassphrase: netConfig.networkPassphrase,
@@ -189,7 +192,7 @@ export async function runSorobanInvoke(
       if (options.json) {
         console.log(
           JSON.stringify({
-            contractId,
+            contractId: resolvedContractId,
             method: methodName,
             network: netConfig.name,
             xdr: txXdr,
@@ -204,7 +207,9 @@ export async function runSorobanInvoke(
     const simServer = server ?? new rpc.Server(rpcUrl, rpcServerOptions);
 
     if (!options.json) {
-      console.log(`Simulating ${methodName} on contract ${contractId} (${netConfig.name})...`);
+      console.log(
+        `Simulating ${methodName} on contract ${resolvedContractId} (${netConfig.name})...`,
+      );
     }
 
     const simResult = await withSpinner(
@@ -251,7 +256,7 @@ export async function runSorobanInvoke(
         console.log(
           JSON.stringify(
             {
-              contractId,
+              contractId: resolvedContractId,
               method: methodName,
               network: netConfig.name,
               minResourceFee: simResult.minResourceFee,

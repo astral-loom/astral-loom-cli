@@ -9,6 +9,7 @@ import {
   TransactionBuilder,
 } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
+import { resolveAddressOrAlias } from '../config/aliases.js';
 import { resolveNetwork, type CliNetworkConfig } from '../network.js';
 import { withSpinner } from '../ui/spinner.js';
 import { InputError } from '../io/input.js';
@@ -466,6 +467,28 @@ export async function runAccountMultisigSetup(
     } else {
       errorSafe('Error building multisig setup:', message);
       printErrorHints(error);
+    }
+    process.exitCode = 1;
+  }
+}
+
+export function runAccountResolve(
+  addressOrAlias: string,
+  options: { network: string; json?: boolean },
+): void {
+  try {
+    const resolved = resolveAddressOrAlias(addressOrAlias, options.network);
+    if (options.json) {
+      console.log(JSON.stringify({ input: addressOrAlias, address: resolved }));
+      return;
+    }
+    console.log(resolved);
+  } catch (error: unknown) {
+    const message = redactSecrets(error instanceof Error ? error.message : String(error));
+    if (options.json) {
+      errorSafe(JSON.stringify({ error: message }));
+    } else {
+      errorSafe(message);
     }
     process.exitCode = 1;
   }
