@@ -1,10 +1,10 @@
+import { Command } from 'commander';
+import { SIMULATION_SOURCE_ACCOUNT } from '../network.js';
+
 /**
  * Command metadata only. The handler lives in `src/handlers/soroban-invoke.ts` and is
  * imported when the command runs, so `loom --help` never loads the Stellar SDK.
  */
-import { Command } from 'commander';
-import { SIMULATION_SOURCE_ACCOUNT } from '../network.js';
-
 export const sorobanInvokeCommand = new Command('soroban-invoke')
   .description('Simulate a Soroban smart contract invocation')
   .argument('<contractId>', 'Contract ID (C...)')
