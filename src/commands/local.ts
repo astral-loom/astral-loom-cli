@@ -1,5 +1,4 @@
 import { Command } from 'commander';
-import { StrKey } from '@stellar/stellar-sdk';
 import { readConfig, writeConfig } from './config.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
 import { redactSecrets } from '../security/redact.js';
@@ -289,6 +288,7 @@ localCommand
   .option('--json', 'Output result as JSON')
   .action(async (publicKey: string, options: { json?: boolean }) => {
     try {
+      const { StrKey } = await import('@stellar/stellar-sdk');
       if (!StrKey.isValidEd25519PublicKey(publicKey)) {
         throw new Error(`Invalid Stellar public key: "${publicKey}"`);
       }

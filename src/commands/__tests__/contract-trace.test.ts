@@ -35,14 +35,14 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
   };
 });
 
+import { contractCommand } from '../contract-trace.js';
 import {
   buildTraceTree,
-  contractCommand,
   extractDiagnosticEventsFromMeta,
   formatJsonSafe,
   formatTraceTree,
   safeDecodeScVal,
-} from '../contract-trace.js';
+} from '../../handlers/contract-trace.js';
 
 const contractIdA = StrKey.encodeContract(Buffer.alloc(32, 1));
 const contractIdB = StrKey.encodeContract(Buffer.alloc(32, 2));

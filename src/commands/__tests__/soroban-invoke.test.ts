@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   rpcUrl: '',
   rpcAllowHttp: false,
   simulateMock: vi.fn(),
+  wasmMock: vi.fn(),
 }));
 
 vi.mock('../config.js', () => ({
@@ -26,12 +27,18 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
         simulateTransaction(tx: unknown) {
           return state.simulateMock(tx);
         }
+        getContractWasmByContractId(contractId: string) {
+          return state.wasmMock(contractId);
+        }
       },
     },
   };
 });
 
-import { parseCliScValArg, sorobanInvokeCommand } from '../soroban-invoke.js';
+import { PassThrough } from 'node:stream';
+import { sorobanInvokeCommand } from '../soroban-invoke.js';
+import { interactiveTerminal, parseCliScValArg } from '../../handlers/soroban-invoke.js';
+import { specEntries, wasmWithSpec } from '../../soroban/__tests__/spec-fixture.js';
 
 const validContractId = StrKey.encodeContract(Buffer.alloc(32, 3));
 const validAccount = Keypair.random().publicKey();
@@ -378,5 +385,237 @@ describe('soroban-invoke command', () => {
     ]);
     expect(process.exitCode).toBe(2);
     expect(errorSpy).toHaveBeenCalledWith('❌ Error:', expect.stringContaining('Invalid argument'));
+  });
+});
+
+describe('soroban-invoke --interactive', () => {
+  const contractId = StrKey.encodeContract(Buffer.alloc(32, 3));
+  const from = Keypair.random().publicKey();
+  const to = Keypair.random().publicKey();
+  const original = { ...interactiveTerminal };
+  let logSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let written = '';
+
+  function answer(lines: string[], { tty = true } = {}) {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    written = '';
+    output.on('data', (chunk) => {
+      written += String(chunk);
+    });
+    input.end(lines.map((line) => `${line}\n`).join(''));
+    interactiveTerminal.input = input;
+    interactiveTerminal.output = output;
+    interactiveTerminal.isInteractive = () => tty;
+  }
+
+  function simulatedCall() {
+    const tx = state.simulateMock.mock.calls[0][0] as {
+      operations: { func: { invokeContract: { functionName: unknown; args: xdr.ScVal[] } } }[];
+    };
+    const call = tx.operations[0].func.invokeContract;
+    return { method: String(call.functionName), args: call.args };
+  }
+
+  function success() {
+    return {
+      id: 'i1',
+      latestLedger: 600,
+      minResourceFee: '77',
+      transactionData: {},
+      result: { retval: xdr.ScVal.scvU32(1), auth: [] },
+    };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.config = {};
+    state.wasmMock.mockResolvedValue(wasmWithSpec(specEntries));
+    state.simulateMock.mockResolvedValue(success());
+    process.exitCode = undefined;
+    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    Object.assign(interactiveTerminal, original);
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
+  });
+
+  it('lists methods, prompts for typed arguments, prints the equivalent command and simulates', async () => {
+    answer(['1', from, to, '250']);
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', contractId, '--interactive']);
+
+    expect(state.wasmMock).toHaveBeenCalledWith(contractId);
+    expect(simulatedCall().method).toBe('transfer');
+    expect(simulatedCall().args.map((arg) => arg.type)).toEqual([
+      'scvAddress',
+      'scvAddress',
+      'scvI128',
+    ]);
+    expect(written).toContain('1) transfer(from: Address, to: Address, amount: i128) -> ()');
+    expect(written).toContain(
+      `Equivalent command:\n  loom soroban-invoke ${contractId} transfer address:${from} ` +
+        `address:${to} i128:250 -n testnet\n`,
+    );
+    expect(written).not.toContain('⚠️');
+    expect(logSpy).toHaveBeenCalledWith('✅ Simulation Success!');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('runs the printed command to the same invocation without --interactive', async () => {
+    answer(['transfer', from, to, '250']);
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', contractId, '--interactive']);
+    const interactive = simulatedCall();
+    const printed = written.split('Equivalent command:\n  ')[1].split('\n')[0].split(' ');
+
+    state.simulateMock.mockClear();
+    await sorobanInvokeCommand.parseAsync(['node', ...printed.slice(1)]);
+    const direct = simulatedCall();
+    expect(direct.method).toBe(interactive.method);
+    expect(direct.args.map((arg) => arg.toXDR('base64'))).toEqual(
+      interactive.args.map((arg) => arg.toXDR('base64')),
+    );
+  });
+
+  it('prompts only for the arguments when the method is given, and keeps stdout JSON-only', async () => {
+    answer([]);
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      contractId,
+      'ping',
+      '--interactive',
+      '--json',
+      '--rpc-url',
+      'https://rpc.example',
+      '--source',
+      from,
+    ]);
+    expect(written).not.toContain('Methods:');
+    expect(written).toContain(
+      `loom soroban-invoke ${contractId} ping -n testnet --rpc-url https://rpc.example ` +
+        `--source ${from} --json`,
+    );
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(logSpy.mock.calls[0][0]))).toMatchObject({
+      contractId,
+      method: 'ping',
+      minResourceFee: '77',
+    });
+  });
+
+  it('warns when an argument has no exact form in the CLI syntax', async () => {
+    answer(['{"x":"5","blob":"ff"}', '["a"]', '{"w":1}', '3']);
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      contractId,
+      'place',
+      '--interactive',
+    ]);
+    expect(written).toContain("⚠️  big (U256): loom's argument syntax has no exact form");
+    expect(simulatedCall().args.map((arg) => arg.type)).toEqual([
+      'scvMap',
+      'scvVec',
+      'scvMap',
+      'scvU256',
+    ]);
+  });
+
+  it('prints the XDR of the prompted call with --print-xdr', async () => {
+    answer([]);
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      contractId,
+      'ping',
+      '--interactive',
+      '--print-xdr',
+      '--json',
+    ]);
+    expect(state.simulateMock).not.toHaveBeenCalled();
+    expect(JSON.parse(String(logSpy.mock.calls[0][0]))).toMatchObject({ method: 'ping' });
+    expect(written).toContain('--json --print-xdr');
+  });
+
+  it('rejects a non-TTY at once, without fetching the spec or waiting for input', async () => {
+    answer([], { tty: false });
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', contractId, '--interactive']);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('--interactive needs an interactive terminal (TTY)'),
+    );
+    expect(state.wasmMock).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      contractId,
+      '--interactive',
+      '--json',
+    ]);
+    expect(JSON.parse(String(errorSpy.mock.calls.at(-1)?.[0])).error).toContain(
+      'needs an interactive terminal',
+    );
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('rejects arguments given together with --interactive', async () => {
+    answer([]);
+    await sorobanInvokeCommand.parseAsync([
+      'node',
+      'soroban-invoke',
+      contractId,
+      'transfer',
+      'u32:1',
+      '--interactive',
+    ]);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('do not pass arguments with it'));
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('checks the real stdin and stderr by default', () => {
+    expect(original.isInteractive()).toBe(
+      process.stdin.isTTY === true && process.stderr.isTTY === true,
+    );
+  });
+
+  it('requires the method without --interactive', async () => {
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', contractId]);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Missing <method>'));
+    expect(process.exitCode).toBe(1);
+    expect(state.simulateMock).not.toHaveBeenCalled();
+  });
+
+  it('explains a contract whose spec cannot be read, and input that ends early', async () => {
+    answer([]);
+    state.wasmMock.mockRejectedValueOnce(new Error('contract code not found'));
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', contractId, '--interactive']);
+    expect(errorSpy).toHaveBeenCalledWith(
+      '❌ Error:',
+      expect.stringContaining(
+        'Could not read the contract spec of ' + contractId + ': contract code not found',
+      ),
+    );
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+    state.wasmMock.mockRejectedValueOnce('boom');
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', contractId, '--interactive']);
+    expect(errorSpy).toHaveBeenCalledWith('❌ Error:', expect.stringContaining(': boom.'));
+
+    process.exitCode = undefined;
+    answer(['1', from]);
+    await sorobanInvokeCommand.parseAsync(['node', 'soroban-invoke', contractId, '--interactive']);
+    expect(errorSpy).toHaveBeenCalledWith(
+      '❌ Error:',
+      'Input ended before every value was entered',
+    );
+    expect(state.simulateMock).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
   });
 });

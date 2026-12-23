@@ -1,6 +1,13 @@
-import { Networks } from '@stellar/stellar-sdk';
-import { validateEndpointUrl } from './security/url-guard.js';
-import { CliError, ExitCode } from './exit-codes.js';
+/**
+ * Network passphrases, inlined rather than imported from `@stellar/stellar-sdk`
+ * so that command registration (and `loom --help`) never loads the SDK.
+ * `src/__tests__/network.test.ts` pins them to the SDK's `Networks` constants.
+ */
+export const NETWORK_PASSPHRASES = {
+  PUBLIC: 'Public Global Stellar Network ; September 2015',
+  TESTNET: 'Test SDF Network ; September 2015',
+  FUTURENET: 'Test SDF Future Network ; October 2022',
+} as const;
 
 export type CliNetworkName = 'mainnet' | 'testnet' | 'futurenet';
 
@@ -24,7 +31,7 @@ export const CLI_NETWORKS: Record<CliNetworkName, CliNetworkConfig> = {
     name: 'testnet',
     horizonUrl: 'https://horizon-testnet.stellar.org',
     rpcUrl: 'https://soroban-testnet.stellar.org',
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase: NETWORK_PASSPHRASES.TESTNET,
     explorerBase: 'https://stellar.expert/explorer/testnet',
     friendbotUrl: 'https://friendbot.stellar.org',
   },
@@ -32,14 +39,14 @@ export const CLI_NETWORKS: Record<CliNetworkName, CliNetworkConfig> = {
     name: 'mainnet',
     horizonUrl: 'https://horizon.stellar.org',
     rpcUrl: 'https://mainnet.sorobanrpc.com',
-    networkPassphrase: Networks.PUBLIC,
+    networkPassphrase: NETWORK_PASSPHRASES.PUBLIC,
     explorerBase: 'https://stellar.expert/explorer/public',
   },
   futurenet: {
     name: 'futurenet',
     horizonUrl: 'https://horizon-futurenet.stellar.org',
     rpcUrl: 'https://rpc-futurenet.stellar.org',
-    networkPassphrase: Networks.FUTURENET,
+    networkPassphrase: NETWORK_PASSPHRASES.FUTURENET,
     explorerBase: 'https://stellar.expert/explorer/futurenet',
     friendbotUrl: 'https://friendbot-futurenet.stellar.org',
   },

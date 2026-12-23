@@ -21,8 +21,8 @@ import {
   operationThresholdLevel,
   requiredThresholdLevel,
   verifyEnvelopeSignatures,
-  xdrCommand,
-} from '../xdr.js';
+} from '../../handlers/xdr.js';
+import { xdrCommand } from '../xdr.js';
 
 const TEST_CONTRACT_ID = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
 

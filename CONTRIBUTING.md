@@ -32,19 +32,23 @@ We welcome contributions to `astral-loom-cli`! Please follow these guidelines to
 - **Formatting & Linting:** Run `npm run format` and `npm run lint` before committing.
 - **Exit Codes:** Use `CliError` and the constants in `src/exit-codes.ts` (or call `handleCommandError(err)`) so every failure sets the documented semantic exit code. See the exit code table in `README.md`.
 - **Network Resolution:** Always resolve networks through `src/network.ts` (`resolveNetwork`) so `testnet`, `mainnet`, and `futurenet` behave consistently.
-- **Coverage Gate:** CI enforces >= 95% statements/functions/lines and >= 90% branches via `vitest.config.ts`.
+- **Coverage Gate:** CI enforces >= 95% statements/functions/lines and >= 90% branches via `vitest.config.mts`.
 
 ## Adding Commands
 
-Create a new command module in `src/commands/<name>.ts`, add unit tests in `src/commands/__tests__/<name>.test.ts`, and register it in `createProgram()` inside `src/index.ts`. Reuse shared response builders from `src/testing/fixtures.ts` instead of duplicating large `@stellar/stellar-sdk` mocks.
+Commands are split in two so that `loom --help` stays fast:
 
-## End-to-End Tests
+- `src/commands/<name>.ts` holds only the `commander` metadata (name, arguments, options, description). It may import `commander` and SDK-free helpers such as `src/network.ts`, nothing heavier.
+- `src/handlers/<name>.ts` holds the code that runs, and is where `@stellar/stellar-sdk`, `cli-table3` and other heavy modules are imported. The command's action loads it with `await import('../handlers/<name>.js')`.
 
-`npm run test:e2e` builds `dist/index.js` and runs `src/__tests__/e2e-subprocess.test.ts`. The test spawns the built CLI as a real subprocess against offline mock Horizon and Soroban RPC servers from `src/testing/mock-servers.ts`, using a temporary `HOME` directory. It runs identically on Windows and Linux with no external network access.
+Register the command in `createProgram()` inside `src/program.ts`, and add unit tests in `src/commands/__tests__/<name>.test.ts`. `src/__tests__/lazy-loading.test.ts` fails if `--help` starts loading the SDK or `cli-table3` again.
 
-To capture a sanitized Testnet response for a new fixture, use the optional recorder (it redacts headers, keys, bearer tokens, and Stellar secret seeds before writing):
+Use the shared helpers rather than raw `fs`/`os` calls: `writeFileAtomic()` and `checkFilePermissions()` (`src/io/atomic-write.ts`) for files holding config or keys, `readTextFile()` (`src/io/text.ts`) for user-supplied text files, `homeFile()` (`src/io/paths.ts`) for paths under the home directory, and `renderTable()` (`src/ui/table.ts`) for tables.
+
+## Startup Benchmark
 
 ```bash
-npm run record-fixture -- --url https://horizon-testnet.stellar.org/fee_stats --out fixtures/fee-stats.json
-npm run record-fixture -- --rpc-url https://soroban-testnet.stellar.org --out fixtures/rpc-health.json
+npm run build
+npm run bench:startup            # p50/p95 of 10 cold starts each for --help and --version
+npm run bench:startup -- --runs 20 --json
 ```
