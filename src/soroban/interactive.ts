@@ -376,18 +376,51 @@ export async function promptInvocation(options: {
     );
   }
 
-  const rl = createInterface({
-    input: terminal.input,
-    output: terminal.output,
-    terminal: terminal.input.isTTY === true,
-  });
-  const lines = rl[Symbol.asyncIterator]();
+  const isTerminal = terminal.input.isTTY === true;
+  const rl = isTerminal
+    ? createInterface({ input: terminal.input, output: terminal.output, terminal: true })
+    : undefined;
+  const lines: AsyncIterator<unknown> = rl
+    ? (rl[Symbol.asyncIterator]() as AsyncIterator<unknown>)
+    : ((terminal.input as unknown as AsyncIterable<unknown>)[
+        Symbol.asyncIterator
+      ]() as AsyncIterator<unknown>);
+  let buffer = '';
+  let inputEnded = false;
+  const nextLine = async (): Promise<string> => {
+    while (true) {
+      const newline = buffer.indexOf('\n');
+      if (newline >= 0) {
+        const line = buffer.slice(0, newline).replace(/\r$/, '');
+        buffer = buffer.slice(newline + 1);
+        return line;
+      }
+      if (inputEnded) {
+        if (buffer.length > 0) {
+          const line = buffer;
+          buffer = '';
+          return line;
+        }
+        throw new InputEndedError();
+      }
+      const next = await lines.next();
+      if (next.done) {
+        inputEnded = true;
+      } else {
+        buffer += typeof next.value === 'string' ? next.value : String(next.value);
+      }
+    }
+  };
   const ask = async (prompt: string): Promise<string> => {
-    rl.setPrompt(prompt);
-    rl.prompt();
-    const next = await lines.next();
-    if (next.done) throw new InputEndedError();
-    return next.value;
+    if (rl) {
+      rl.setPrompt(prompt);
+      rl.prompt();
+      const next = await lines.next();
+      if (next.done) throw new InputEndedError();
+      return String(next.value);
+    }
+    terminal.output.write(prompt);
+    return nextLine();
   };
 
   try {
@@ -447,6 +480,6 @@ export async function promptInvocation(options: {
     }
     return { method, args, tokens, inexact };
   } finally {
-    rl.close();
+    rl?.close();
   }
 }

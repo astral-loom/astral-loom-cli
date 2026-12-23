@@ -246,6 +246,15 @@ Both `loom soroban-invoke` and `loom contract trace` convert positional `[args..
 | `u128:` | `u128:340282366920938463463374607431768211455` | `scvU128` | Unsigned 128-bit integer (`BigInt`) |
 | `i128:` | `i128:10000000` | `scvI128` | Signed 128-bit integer (`BigInt`, common for token amounts) |
 | `void:` | `void:` | `scvVoid` | Unit / void value (empty value after colon) |
+| `u256:` | `u256:115792089237316195423570985008687907853269984665640564039457584007913129639935` | `scvU256` | Unsigned 256-bit integer (`BigInt`) |
+| `i256:` | `i256:-1` | `scvI256` | Signed 256-bit integer (`BigInt`) |
+| `bytes:` | `bytes:0xdeadbeef` / `bytes:3q2+7w==` | `scvBytes` | `0x` or bare even-length hex, or base64 (`base64:` forces base64). Also used for `BytesN<N>` |
+| `vec:` | `vec:["address:G...","i128:500"]` | `scvVec` | JSON array; string elements may carry a typed prefix |
+| `map:` | `map:{"symbol:limit":"i128:5000"}` | `scvMap` | JSON object; keys and values may carry typed prefixes, plain keys are strings. Keys are sorted as the host requires; duplicates are rejected |
+| `struct:` | `struct:{"owner":"address:G...","amount":"i128:5"}` | `scvMap` (symbol keys) | Contract struct: field names become `Symbol` keys, sorted |
+| `option:` | `option:none` / `option:u32:5` | `scvVoid` / inner value | `Option<T>`: `none` encodes as void, otherwise the typed inner value |
+
+Integer prefixes are range-checked: negative values for unsigned types and values above or below a type's limits are rejected with a descriptive error. Inside `vec:`/`map:`/`struct:` JSON, untyped strings stay strings (bare `G...`/`C...` become addresses), whole numbers become `u64`/`i64`, `true`/`false` become `bool`, `null` becomes void, and nested arrays and objects become `vec` and `map`. Use a typed string such as `"i128:..."` for anything larger than a JavaScript safe integer.
 
 ### Shell Quoting Examples
 
