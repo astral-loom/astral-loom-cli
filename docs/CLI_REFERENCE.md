@@ -67,6 +67,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-verify-wasm](#loom-soroban-verify-wasm)
   - [loom submit](#loom-submit)
   - [loom tx](#loom-tx)
+    - [loom tx batch-payment](#loom-tx-batch-payment)
+    - [loom tx build-payment](#loom-tx-build-payment)
     - [loom tx claimable-claim](#loom-tx-claimable-claim)
     - [loom tx claimable-create](#loom-tx-claimable-create)
     - [loom tx clawback](#loom-tx-clawback)
@@ -1813,6 +1815,8 @@ loom tx --help
 
 **Subcommands**
 
+- [`loom tx batch-payment`](#loom-tx-batch-payment) — Build payment transactions for a CSV/JSON payout manifest, chunked by operation limit
+- [`loom tx build-payment`](#loom-tx-build-payment) — Build an unsigned payment (or create-account) transaction
 - [`loom tx claimable-claim`](#loom-tx-claimable-claim) — Build a transaction that claims a claimable balance
 - [`loom tx claimable-create`](#loom-tx-claimable-create) — Build a transaction that creates a claimable balance
 - [`loom tx clawback`](#loom-tx-clawback) — Build unsigned regulated asset clawback or claimable-balance clawback transactions
@@ -1821,6 +1825,76 @@ loom tx --help
 - [`loom tx simulate-batch`](#loom-tx-simulate-batch) — Validate a sequential batch of XDR envelopes with virtual sequence state
 - [`loom tx trustline`](#loom-tx-trustline) — Build a transaction that adds, updates or removes an asset trustline
 - [`loom tx watch-submit`](#loom-tx-watch-submit) — Submit an XDR envelope, recover from Horizon 504/503 timeouts, and optionally fee-bump
+
+#### loom tx batch-payment
+
+Build payment transactions for a CSV/JSON payout manifest, chunked by operation limit
+
+**Usage**
+
+```sh
+loom tx batch-payment [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--source <publicKey>` | Account that funds the payouts (G...) Required. | — |
+| `--file <path>` | Manifest: .csv with destination,amount[,asset] rows, or .json array of {destination, amount, asset} Required. | — |
+| `--chunk-size <n>` | Payments per transaction (1-100) | `100` |
+| `--sequence <number>` | Current sequence number of the source account; skips Horizon (offline) | — |
+| `--fee <stroops>` | Base fee per operation in stroops (default 100) | — |
+| `--timeout <seconds>` | Transaction validity window in seconds (default 180) | — |
+| `--dry-run` | Validate and print the chunk plan without building envelopes | — |
+| `--out-dir <dir>` | Write numbered XDR envelopes and manifest.json to this directory | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the plan or built envelopes as JSON | — |
+
+**Examples**
+
+```sh
+loom tx batch-payment
+loom tx batch-payment --json
+loom tx batch-payment --help
+```
+
+#### loom tx build-payment
+
+Build an unsigned payment (or create-account) transaction
+
+**Usage**
+
+```sh
+loom tx build-payment [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--source <publicKey>` | Account that sends the payment (G...) Required. | — |
+| `--destination <address>` | Recipient account (G...) or muxed account (M...) Required. | — |
+| `--amount <decimal>` | Amount to send (up to 7 decimal places) Required. | — |
+| `--asset <asset>` | Asset to send (XLM or CODE:ISSUER) | `XLM` |
+| `--sequence <number>` | Current sequence number of the source account; skips Horizon (offline) | — |
+| `--fee <stroops>` | Base fee per operation in stroops (default 100) | — |
+| `--timeout <seconds>` | Transaction validity window in seconds (default 180) | — |
+| `--memo-text <text>` | Text memo (up to 28 bytes) | — |
+| `--memo-id <id>` | ID memo (unsigned 64-bit integer) | — |
+| `--memo-hash <hex>` | Hash memo (32 bytes as 64 hex characters) | — |
+| `--memo-return <hex>` | Return-hash memo (32 bytes as 64 hex characters) | — |
+| `--auto-create` | Build createAccount instead when the destination is unfunded and the asset is XLM | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the summary and XDR as JSON | — |
+
+**Examples**
+
+```sh
+loom tx build-payment
+loom tx build-payment --json
+loom tx build-payment --help
+```
 
 #### loom tx claimable-claim
 
