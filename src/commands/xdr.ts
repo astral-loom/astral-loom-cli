@@ -8,6 +8,7 @@ import type {
   DecodeOptions,
   EncodeOptions,
   FeeBumpOptions,
+  InspectMetaOptions,
   VerifySigOptions,
 } from '../handlers/xdr.js';
 
@@ -60,6 +61,17 @@ export const verifySigCommand = xdrCommand
   .action(async (xdrString: string, options: VerifySigOptions, command: Command) => {
     const { runVerifySig } = await import('../handlers/xdr.js');
     await runVerifySig(xdrString, options, command);
+  });
+
+export const inspectMetaCommand = xdrCommand
+  .command('inspect-meta')
+  .description('Decode TransactionMeta and TransactionResult XDR into ledger changes and events')
+  .argument('[xdrString]', 'Base64 encoded TransactionMeta XDR string')
+  .option('--result <resultXdr>', 'Base64 encoded TransactionResult XDR string to decode')
+  .option('--json', 'Output the decoded metadata and results as structured JSON')
+  .action(async (xdrString: string | undefined, options: InspectMetaOptions) => {
+    const { runInspectMeta } = await import('../handlers/xdr.js');
+    await runInspectMeta(xdrString, options);
   });
 
 export const feeBumpCommand = xdrCommand

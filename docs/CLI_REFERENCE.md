@@ -79,6 +79,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom xdr decode](#loom-xdr-decode)
     - [loom xdr encode](#loom-xdr-encode)
     - [loom xdr fee-bump](#loom-xdr-fee-bump)
+    - [loom xdr inspect-meta](#loom-xdr-inspect-meta)
     - [loom xdr verify-sig](#loom-xdr-verify-sig)
 
 ## loom
@@ -2103,6 +2104,7 @@ loom xdr --help
 - [`loom xdr decode`](#loom-xdr-decode) — Decode a base64 XDR string into JSON
 - [`loom xdr encode`](#loom-xdr-encode) — Encode JSON into a canonical base64 XDR string
 - [`loom xdr fee-bump`](#loom-xdr-fee-bump) — Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source
+- [`loom xdr inspect-meta`](#loom-xdr-inspect-meta) — Decode TransactionMeta and TransactionResult XDR into ledger changes and events
 - [`loom xdr verify-sig`](#loom-xdr-verify-sig) — Verify which public keys signed an envelope and whether weights meet thresholds
 
 #### loom xdr decode
@@ -2204,6 +2206,37 @@ loom xdr fee-bump [options] <innerXdr>
 loom xdr fee-bump <innerXdr>
 loom xdr fee-bump <innerXdr> --json
 loom xdr fee-bump --help
+```
+
+#### loom xdr inspect-meta
+
+Decode TransactionMeta and TransactionResult XDR into ledger changes and events
+
+**Usage**
+
+```sh
+loom xdr inspect-meta [options] [xdrString]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[xdrString]` | No | Base64 encoded TransactionMeta XDR string | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--result <resultXdr>` | Base64 encoded TransactionResult XDR string to decode | — |
+| `--json` | Output the decoded metadata and results as structured JSON | — |
+
+**Examples**
+
+```sh
+loom xdr inspect-meta
+loom xdr inspect-meta --json
+loom xdr inspect-meta --help
 ```
 
 #### loom xdr verify-sig
