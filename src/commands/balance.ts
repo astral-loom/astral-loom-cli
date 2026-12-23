@@ -8,6 +8,8 @@ export const balanceCommand = new Command('balance')
   .description('Check account balances and trustlines')
   .argument('<publicKey>', 'Public key of the account')
   .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--horizon-url <url>', 'Custom Horizon endpoint URL')
+  .option('--allow-http', 'Allow http://localhost endpoints for local development')
   .option('--json', 'Output result as JSON, with error hints under a hint field')
   .action(
     async (publicKey: string, options: { network: string; json?: boolean }, command: Command) => {

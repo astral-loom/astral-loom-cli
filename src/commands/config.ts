@@ -4,12 +4,16 @@ import { checkFilePermissions, writeFileAtomic } from '../io/atomic-write.js';
 import { homeFile } from '../io/paths.js';
 import { readTextFile } from '../io/text.js';
 import { VALID_NETWORK_NAMES } from '../network.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
+import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
 
 export const CONFIG_PATH = homeFile('.loomrc.json');
 
 /** Permission warnings already printed, so a REPL session warns once per file and mode. */
 const printedWarnings = new Set<string>();
+
+const ENDPOINT_CONFIG_KEYS = new Set(['rpcUrl', 'horizonUrl', 'rpc_url', 'horizon_url']);
 
 export function readConfig(): Record<string, string> {
   if (!existsSync(CONFIG_PATH)) return {};
@@ -48,16 +52,26 @@ export const configCommand = new Command('config').description('Manage loom CLI 
 configCommand
   .command('set <key> <value>')
   .description('Set a configuration value (e.g., config set network testnet)')
-  .action((key: string, value: string) => {
-    if (key === 'network' && !(VALID_NETWORK_NAMES as string[]).includes(value)) {
-      errorSafe(`Invalid network "${value}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`);
-      process.exitCode = 1;
-      return;
+  .option('--allow-http', 'Allow http://localhost endpoints for local development')
+  .action((key: string, value: string, options: { allowHttp?: boolean }) => {
+    try {
+      if (key === 'network' && !(VALID_NETWORK_NAMES as string[]).includes(value)) {
+        const message = `Invalid network "${value}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`;
+        errorSafe(message);
+        handleCommandError(new CliError(message, ExitCode.VALIDATION_ERROR));
+        return;
+      }
+      if (ENDPOINT_CONFIG_KEYS.has(key)) {
+        validateEndpointUrl(value, { allowHttpLocalhost: options.allowHttp === true });
+      }
+      const config = readConfig();
+      config[key] = value;
+      writeConfig(config);
+      console.log(`Set ${key} = ${value}`);
+    } catch (error: unknown) {
+      errorSafe('Invalid configuration:', errorMessage(error));
+      handleCommandError(error);
     }
-    const config = readConfig();
-    config[key] = value;
-    writeConfig(config);
-    console.log(`Set ${key} = ${value}`);
   });
 
 configCommand

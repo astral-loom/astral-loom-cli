@@ -53,6 +53,25 @@
 
 All CLI error paths redact Stellar secret seeds, 12/24-word mnemonics, and bearer tokens before writing to stderr or JSON error output.
 
+### 🔢 Exit Codes
+
+Every command exits with a stable, semantic code so scripts and CI pipelines can branch on the failure type.
+
+| Code | Constant | Meaning |
+|---|---|---|
+| `0` | `OK` | Command completed successfully. |
+| `1` | `GENERAL_ERROR` | Unclassified runtime error, including a rejected transaction without a more specific code. |
+| `2` | `VALIDATION_ERROR` | Invalid CLI input, arguments, configuration, URL, contract ID, public key, or XDR. |
+| `3` | `NETWORK_ERROR` | Horizon, Soroban RPC, Friendbot, or transport failure. |
+| `4` | `SIMULATION_ERROR` | Soroban simulation failed or returned an incomplete result. |
+| `5` | `RESTORE_REQUIRED` | Simulation requires archived contract state to be restored first. |
+| `6` | `AUTH_ERROR` | Transaction or simulation authorization failed. |
+| `7` | `TIMEOUT_ERROR` | Request or RPC operation timed out. |
+
+### 🔒 Custom Endpoint Safety
+
+Custom `--rpc-url`, `--horizon-url`, and saved `rpcUrl` / `horizonUrl` values are validated before use. HTTPS is required by default. Dangerous schemes (`file:`, `javascript:`, `data:`), cloud metadata and link-local addresses (`169.254.169.254`, `fd00:ec2::254`), and private network ranges are blocked. For local development only, `http://localhost`, `http://127.0.0.1`, and `http://[::1]` are allowed when you pass `--allow-http`.
+
 ### 🌍 Ecosystem Architecture
 
 Astral Loom is a modular suite of three independently installable tools built on `@stellar/stellar-sdk`:

@@ -8,6 +8,8 @@ import { withSpinner } from '../ui/spinner.js';
 import { InputError, readTextInput } from '../io/input.js';
 import { confirmMainnetAction, isMainnetPassphrase } from '../security/mainnet-guard.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
+import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
 
 export async function runSubmit(
@@ -37,11 +39,14 @@ export async function runSubmit(
   }
 
   try {
+    const savedConfig = readConfig();
     const isCliOption = command.getOptionValueSource('network') === 'cli';
     const targetNetwork = isCliOption
       ? options.network
-      : readConfig().network || options.network || 'testnet';
+      : savedConfig.network || options.network || 'testnet';
     const netConfig = resolveNetwork(targetNetwork);
+    const horizonUrl = options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl;
+    validateEndpointUrl(horizonUrl, { allowHttpLocalhost: options.allowHttp === true });
 
     if (isMainnetPassphrase(netConfig.networkPassphrase)) {
       const confirmed = await confirmMainnetAction({
@@ -63,13 +68,24 @@ export async function runSubmit(
       }
     }
 
-    const server = new Horizon.Server(netConfig.horizonUrl);
+    const server = new Horizon.Server(horizonUrl, {
+      allowHttp: options.allowHttp === true && horizonUrl.startsWith('http://'),
+    });
 
     if (!options.json) {
       console.log(`Submitting transaction to ${netConfig.name}...\n`);
     }
 
-    const transaction = TransactionBuilder.fromXDR(xdrInput, netConfig.networkPassphrase);
+    let transaction;
+    try {
+      transaction = TransactionBuilder.fromXDR(xdrInput, netConfig.networkPassphrase);
+    } catch (error) {
+      throw new CliError(
+        `Invalid transaction XDR: ${errorMessage(error)}`,
+        ExitCode.VALIDATION_ERROR,
+        { cause: error },
+      );
+    }
     const response = await withSpinner(
       `Submitting transaction to ${netConfig.name}...`,
       () => server.submitTransaction(transaction),
@@ -90,7 +106,7 @@ export async function runSubmit(
     }
     console.log(`Explorer: ${explorer}`);
   } catch (error: unknown) {
-    process.exitCode = 1;
+    handleCommandError(error);
 
     const err = error instanceof Error ? error : new Error(String(error));
     const maybeSdkErr = error as {

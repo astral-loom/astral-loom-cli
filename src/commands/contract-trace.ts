@@ -21,6 +21,7 @@ contractCommand
   .option('--tx-hash <hash>', 'Confirmed transaction hash to trace instead of live simulation')
   .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
   .option('--rpc-url <url>', 'Custom Soroban RPC endpoint URL')
+  .option('--allow-http', 'Allow http://localhost endpoints for local development')
   .option(
     '-s, --source <address>',
     'Source account address used for live simulation',
@@ -36,6 +37,7 @@ contractCommand
         txHash?: string;
         network: string;
         rpcUrl?: string;
+        allowHttp?: boolean;
         source: string;
         json?: boolean;
       },

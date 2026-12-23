@@ -1,3 +1,6 @@
+import { CliError, ExitCode } from './exit-codes.js';
+import { validateEndpointUrl } from './security/url-guard.js';
+
 /**
  * Network passphrases, inlined rather than imported from `@stellar/stellar-sdk`
  * so that command registration (and `loom --help`) never loads the SDK.
@@ -58,7 +61,15 @@ export function resolveNetwork(name: string): CliNetworkConfig {
   const key = name as CliNetworkName;
   const config = Object.hasOwn(CLI_NETWORKS, key) ? CLI_NETWORKS[key] : undefined;
   if (!config) {
-    throw new Error(`Unknown network "${name}". Valid networks: ${VALID_NETWORK_NAMES.join(', ')}`);
+    throw new CliError(
+      `Unknown network "${name}". Valid networks: ${VALID_NETWORK_NAMES.join(', ')}`,
+      ExitCode.VALIDATION_ERROR,
+    );
+  }
+  validateEndpointUrl(config.horizonUrl);
+  validateEndpointUrl(config.rpcUrl);
+  if (config.friendbotUrl) {
+    validateEndpointUrl(config.friendbotUrl);
   }
   return config;
 }

@@ -22,6 +22,7 @@ We welcome contributions to `astral-loom-cli`! Please follow these guidelines to
    npm run typecheck
    npm run test:coverage
    npm run build
+   npm run test:e2e
    node dist/index.js --help
    ```
 
@@ -29,7 +30,7 @@ We welcome contributions to `astral-loom-cli`! Please follow these guidelines to
 
 - **TypeScript:** Strict TypeScript throughout `src/`.
 - **Formatting & Linting:** Run `npm run format` and `npm run lint` before committing.
-- **Exit Codes:** Every CLI failure path must set `process.exitCode = 1` so shell scripts and CI jobs detect failures.
+- **Exit Codes:** Use `CliError` and the constants in `src/exit-codes.ts` (or call `handleCommandError(err)`) so every failure sets the documented semantic exit code. See the exit code table in `README.md`.
 - **Network Resolution:** Always resolve networks through `src/network.ts` (`resolveNetwork`) so `testnet`, `mainnet`, and `futurenet` behave consistently.
 - **Coverage Gate:** CI enforces >= 95% statements/functions/lines and >= 90% branches via `vitest.config.mts`.
 
