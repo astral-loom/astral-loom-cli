@@ -26,7 +26,7 @@ import { formatAssetDisplay, parseCliAsset } from '../utils/asset.js';
 import { errorSafe } from '../utils/logger.js';
 import { formatPredicate, parsePredicate, toClaimPredicate } from '../xdr/predicates.js';
 
-interface TxOptions {
+export interface TxOptions {
   source: string;
   network: string;
   json?: boolean;
@@ -61,7 +61,7 @@ export interface ClaimableClaimOptions extends TxOptions {
 
 type TxOperation = Parameters<TransactionBuilder['addOperation']>[0];
 
-const TX_TIMEOUT_SECONDS = 180;
+export const TX_TIMEOUT_SECONDS = 180;
 const MAX_SLIPPAGE_BPS = 5000;
 const MAX_CLAIMANTS = 10;
 
@@ -69,24 +69,24 @@ const MAX_CLAIMANTS = 10;
 // Shared helpers
 // ---------------------------------------------------------------------------
 
-function resolveTxNetwork(options: TxOptions, command: Command): CliNetworkConfig {
+export function resolveTxNetwork(options: TxOptions, command: Command): CliNetworkConfig {
   const isCliOption = command.getOptionValueSource('network') === 'cli';
   return resolveNetwork(isCliOption ? options.network : readConfig().network || options.network);
 }
 
-function assertPublicKey(value: string, flag: string): void {
+export function assertPublicKey(value: string, flag: string): void {
   if (!StrKey.isValidEd25519PublicKey(value)) {
     throw new InputError(`Invalid ${flag} "${value}". Expected a Stellar public key (G...).`);
   }
 }
 
-function parsePositiveAmount(value: string, flag: string): bigint {
+export function parsePositiveAmount(value: string, flag: string): bigint {
   const stroops = parseAmountToStroops(value);
   if (stroops === 0n) throw new InputError(`${flag} must be greater than 0.`);
   return stroops;
 }
 
-function assetId(asset: Asset): string {
+export function assetId(asset: Asset): string {
   return formatAssetDisplay(asset, { fullIssuer: true });
 }
 
@@ -132,7 +132,7 @@ function printResult(
 }
 
 /** Run a builder and report any failure with exit code 1. */
-async function reportFailures(
+export async function reportFailures(
   label: string,
   options: TxOptions,
   run: () => Promise<void>,

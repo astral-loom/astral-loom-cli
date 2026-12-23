@@ -21,6 +21,7 @@ import {
   pathPaymentCommand,
   trustlineCommand,
 } from './tx-build.js';
+import { batchPaymentCommand, buildPaymentCommand } from './tx-payment.js';
 import { CliNetworkConfig, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { confirmMainnetAction, isMainnetPassphrase } from '../security/mainnet-guard.js';
@@ -1537,3 +1538,5 @@ txCommand.addCommand(pathPaymentCommand);
 txCommand.addCommand(trustlineCommand);
 txCommand.addCommand(claimableCreateCommand);
 txCommand.addCommand(claimableClaimCommand);
+txCommand.addCommand(buildPaymentCommand);
+txCommand.addCommand(batchPaymentCommand);
