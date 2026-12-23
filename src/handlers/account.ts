@@ -12,6 +12,13 @@ import { readConfig } from '../commands/config.js';
 import { resolveNetwork, type CliNetworkConfig } from '../network.js';
 import { withSpinner } from '../ui/spinner.js';
 import { InputError } from '../io/input.js';
+import {
+  CliError,
+  ExitCode,
+  errorMessage,
+  exitCodeForHttpStatus,
+  handleCommandError,
+} from '../exit-codes.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
@@ -44,10 +51,9 @@ export async function runAccountCreate(options: {
   try {
     const netConfig = resolveNetwork(options.network);
     if (!netConfig.friendbotUrl) {
-      console.error(
-        `Friendbot funding is not available on "${netConfig.name}". Use testnet or futurenet.`,
-      );
-      process.exitCode = 1;
+      const message = `Friendbot funding is not available on "${netConfig.name}". Use testnet or futurenet.`;
+      errorSafe(message);
+      handleCommandError(new CliError(message, ExitCode.VALIDATION_ERROR));
       return;
     }
 
@@ -85,13 +91,16 @@ export async function runAccountCreate(options: {
       } catch {
         // Keep raw text if response is not JSON (e.g. HTML 502/503)
       }
-      console.error('FAILED! Friendbot responded with an error:', detail);
-      process.exitCode = 1;
+      const safeDetail = redactSecrets(detail);
+      errorSafe('FAILED! Friendbot responded with an error:', safeDetail);
+      handleCommandError(
+        new CliError(`Friendbot error: ${safeDetail}`, exitCodeForHttpStatus(response.status)),
+      );
     }
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error('Error creating account:', message);
-    process.exitCode = 1;
+    const message = redactSecrets(errorMessage(error));
+    errorSafe('Error creating account:', message);
+    handleCommandError(error);
   }
 }
 

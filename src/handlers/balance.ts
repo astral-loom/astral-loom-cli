@@ -3,6 +3,10 @@ import { Horizon, StrKey } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
 import { resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
+import { redactSecrets, sanitizeError } from '../security/redact.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
+import { CliError, ExitCode, handleCommandError } from '../exit-codes.js';
+import { errorSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
 import { renderTable } from '../ui/table.js';
 
@@ -13,28 +17,33 @@ function truncateIssuer(issuer: string): string {
 
 export async function runBalance(
   publicKey: string,
-  options: { network: string; json?: boolean },
+  options: { network: string; horizonUrl?: string; allowHttp?: boolean; json?: boolean },
   command: Command,
 ): Promise<void> {
   try {
     if (!StrKey.isValidEd25519PublicKey(publicKey)) {
-      const message = `Invalid Stellar public key: "${publicKey}"`;
+      const message = redactSecrets(`Invalid Stellar public key: "${publicKey}"`);
       if (options.json) {
-        console.error(JSON.stringify({ error: message, hint: [] }));
+        errorSafe(JSON.stringify({ error: message, hint: [] }));
       } else {
-        console.error(message);
+        errorSafe(message);
       }
-      process.exitCode = 1;
+      handleCommandError(new CliError(message, ExitCode.VALIDATION_ERROR));
       return;
     }
 
+    const savedConfig = readConfig();
     const isCliOption = command.getOptionValueSource('network') === 'cli';
     const targetNetwork = isCliOption
       ? options.network
-      : readConfig().network || options.network || 'testnet';
+      : savedConfig.network || options.network || 'testnet';
     const netConfig = resolveNetwork(targetNetwork);
+    const horizonUrl = options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl;
+    validateEndpointUrl(horizonUrl, { allowHttpLocalhost: options.allowHttp === true });
 
-    const server = new Horizon.Server(netConfig.horizonUrl);
+    const server = new Horizon.Server(horizonUrl, {
+      allowHttp: options.allowHttp === true && horizonUrl.startsWith('http://'),
+    });
 
     if (!options.json) {
       console.log(`Querying ${netConfig.name} for account: ${publicKey}\n`);
@@ -83,13 +92,13 @@ export async function runBalance(
 
     console.log(renderTable(['Asset', 'Issuer', 'Balance', 'Limit'], rows));
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = redactSecrets(error instanceof Error ? error.message : String(error));
     if (options.json) {
-      console.error(JSON.stringify({ error: message, hint: getErrorHints(error) }));
+      errorSafe(JSON.stringify(sanitizeError({ error: message, hint: getErrorHints(error) })));
     } else {
-      console.error('Error fetching balance:', message);
+      errorSafe('Error fetching balance:', message);
       printErrorHints(error);
     }
-    process.exitCode = 1;
+    handleCommandError(error);
   }
 }

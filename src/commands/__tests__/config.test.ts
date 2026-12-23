@@ -110,7 +110,7 @@ describe('config command', () => {
 
     await mod.configCommand.parseAsync(['node', 'config', 'set', 'network', 'bogus']);
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid network "bogus"'));
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBe(2);
     expect(mod.readConfig()).toEqual({ network: 'mainnet' });
   });
 

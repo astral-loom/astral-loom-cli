@@ -442,6 +442,8 @@ loom balance [options] <publicKey>
 | Option | Description | Default |
 | --- | --- | --- |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--horizon-url <url>` | Custom Horizon endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
 | `--json` | Output result as JSON, with error hints under a hint field | — |
 
 **Examples**
@@ -531,6 +533,12 @@ loom config set [options] <key> <value>
 | --- | --- | --- | --- |
 | `<key>` | Yes | — | — |
 | `<value>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
 
 **Examples**
 
@@ -685,6 +693,7 @@ loom contract trace [options] [contractId] [method] [args...]
 | `--tx-hash <hash>` | Confirmed transaction hash to trace instead of live simulation | — |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
 | `-s, --source <address>` | Source account address used for live simulation | `GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF` |
 | `--json` | Export the structured call tree as JSON | — |
 
@@ -1333,6 +1342,7 @@ loom soroban-invoke [options] <contractId> [method] [args...]
 | --- | --- | --- |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
 | `-s, --source <address>` | Source account address used for simulation | `GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF` |
 | `--json` | Output result as JSON, with error hints under a hint field | — |
 | `--interactive` | Read the contract spec and prompt for the method and each typed argument (needs a TTY) | — |
@@ -1466,6 +1476,8 @@ loom submit [options] [xdr]
 | Option | Description | Default |
 | --- | --- | --- |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--horizon-url <url>` | Custom Horizon endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
 | `--file <path>` | Read signed transaction XDR from a file | — |
 | `--xdr-file <path>` | Alias for --file <path> | — |
 | `--stdin` | Read signed transaction XDR from stdin | — |

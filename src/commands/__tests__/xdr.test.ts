@@ -16,6 +16,7 @@ import {
   nativeToScVal,
   xdr,
 } from '@stellar/stellar-sdk';
+import { createSignedTransactionEnvelopeXdr } from '../../testing/fixtures.js';
 import {
   hintForPublicKey,
   operationThresholdLevel,

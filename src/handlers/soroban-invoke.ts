@@ -13,6 +13,14 @@ import { readConfig } from '../commands/config.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
+import { validateEndpointUrl } from '../security/url-guard.js';
+import {
+  CliError,
+  ExitCode,
+  errorMessage,
+  handleCommandError,
+  resolveSimulationExitCode,
+} from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
 import {
@@ -51,6 +59,7 @@ export async function runSorobanInvoke(
   options: {
     network: string;
     rpcUrl?: string;
+    allowHttp?: boolean;
     source: string;
     json?: boolean;
     printXdr?: boolean;
@@ -58,19 +67,19 @@ export async function runSorobanInvoke(
   },
   command: Command,
 ): Promise<void> {
-  const usageError = (text: string) => {
+  const usageError = (text: string, code: ExitCode = ExitCode.GENERAL_ERROR) => {
     const message = redactSecrets(`❌ ${text}`);
     if (options.json) {
       errorSafe(JSON.stringify({ error: message, hint: [] }));
     } else {
       errorSafe(message);
     }
-    process.exitCode = 1;
+    process.exitCode = code;
   };
 
   try {
     if (!StrKey.isValidContract(contractId)) {
-      usageError(`Invalid Soroban contract ID: "${contractId}"`);
+      usageError(`Invalid Soroban contract ID: "${contractId}"`, ExitCode.VALIDATION_ERROR);
       return;
     }
 
@@ -103,12 +112,16 @@ export async function runSorobanInvoke(
       : savedConfig.network || options.network || 'testnet';
     const netConfig = resolveNetwork(targetNetwork);
     const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+    validateEndpointUrl(rpcUrl, { allowHttpLocalhost: options.allowHttp === true });
+    const rpcServerOptions = {
+      allowHttp: options.allowHttp === true && rpcUrl.startsWith('http://'),
+    };
 
     let server: rpc.Server | undefined;
     let methodName: string;
     let scValArgs: xdr.ScVal[];
     if (options.interactive) {
-      server = new rpc.Server(rpcUrl);
+      server = new rpc.Server(rpcUrl, rpcServerOptions);
       let spec: contract.Spec;
       try {
         const wasm = await server.getContractWasmByContractId(contractId);
@@ -152,7 +165,13 @@ export async function runSorobanInvoke(
       out.write('\n');
     } else {
       methodName = method as string;
-      scValArgs = args.map((argStr) => parseCliScValArg(argStr));
+      try {
+        scValArgs = args.map((argStr) => parseCliScValArg(argStr));
+      } catch (error) {
+        throw new CliError(`Invalid argument: ${errorMessage(error)}`, ExitCode.VALIDATION_ERROR, {
+          cause: error,
+        });
+      }
     }
 
     const contractClient = new Contract(contractId);
@@ -182,7 +201,7 @@ export async function runSorobanInvoke(
       return;
     }
 
-    const simServer = server ?? new rpc.Server(rpcUrl);
+    const simServer = server ?? new rpc.Server(rpcUrl, rpcServerOptions);
 
     if (!options.json) {
       console.log(`Simulating ${methodName} on contract ${contractId} (${netConfig.name})...`);
@@ -204,13 +223,13 @@ export async function runSorobanInvoke(
         errorSafe('❌ Simulation Error:', simError);
         printErrorHints(simResult.error);
       }
-      process.exitCode = 1;
+      handleCommandError(new CliError(simResult.error, resolveSimulationExitCode(simResult.error)));
       return;
     }
 
     if (rpc.Api.isSimulationRestore(simResult)) {
       if (options.json) {
-        console.error(
+        errorSafe(
           JSON.stringify({
             error: 'RESTORE_REQUIRED',
             restoreMinResourceFee: simResult.restorePreamble.minResourceFee,
@@ -218,15 +237,11 @@ export async function runSorobanInvoke(
           }),
         );
       } else {
-        console.error('⚠️  Simulation requires state restoration before invocation.');
-        console.error(
-          'Restore Min Resource Fee:',
-          simResult.restorePreamble.minResourceFee,
-          'stroops',
-        );
+        errorSafe('⚠️  Simulation requires state restoration before invocation.');
+        errorSafe('Restore Min Resource Fee:', simResult.restorePreamble.minResourceFee, 'stroops');
         printErrorHints('RESTORE_REQUIRED');
       }
-      process.exitCode = 1;
+      handleCommandError(new CliError('RESTORE_REQUIRED', ExitCode.RESTORE_REQUIRED));
       return;
     }
 
@@ -260,16 +275,16 @@ export async function runSorobanInvoke(
         errorSafe(`❌ ${message}`);
         printErrorHints(message);
       }
-      process.exitCode = 1;
+      handleCommandError(new CliError(message, ExitCode.SIMULATION_ERROR));
     }
   } catch (error: unknown) {
-    const message = redactSecrets(error instanceof Error ? error.message : String(error));
+    const message = redactSecrets(errorMessage(error));
     if (options.json) {
       errorSafe(JSON.stringify(sanitizeError({ error: message, hint: getErrorHints(error) })));
     } else {
       errorSafe('❌ Error:', message);
       printErrorHints(error);
     }
-    process.exitCode = 1;
+    handleCommandError(error);
   }
 }

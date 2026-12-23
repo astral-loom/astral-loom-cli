@@ -1,3 +1,6 @@
+import { CliError, ExitCode } from './exit-codes.js';
+import { validateEndpointUrl } from './security/url-guard.js';
+
 /**
  * Network passphrases, inlined rather than imported from `@stellar/stellar-sdk`
  * so that command registration (and `loom --help`) never loads the SDK.

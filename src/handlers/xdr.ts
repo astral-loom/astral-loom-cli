@@ -9,6 +9,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { InputError, readTextInput } from '../io/input.js';
+import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 import { readConfig } from '../commands/config.js';
 import { resolveNetwork } from '../network.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
@@ -70,7 +71,13 @@ export async function runDecodeXdr(
     logSafe(JSON.stringify(decoded.value, undefined, spacing));
   } catch (error: unknown) {
     errorSafe(`Failed to decode XDR as ${xdrType}:`, formatRedactedError(error));
-    process.exitCode = 1;
+    handleCommandError(
+      new CliError(
+        `Failed to decode XDR as ${xdrType}: ${errorMessage(error)}`,
+        ExitCode.VALIDATION_ERROR,
+        { cause: error },
+      ),
+    );
   }
 }
 
