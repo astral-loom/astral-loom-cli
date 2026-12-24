@@ -1,4 +1,5 @@
 import { Command } from 'commander';
+import { Keypair } from '@stellar/stellar-sdk';
 import { readFileSync } from 'node:fs';
 import type { Readable } from 'node:stream';
 import {
@@ -14,6 +15,13 @@ import {
   validateKeyName,
   type KeystoreEntry,
 } from '../keystore/store.js';
+import {
+  deriveSep5Node,
+  generateMnemonic,
+  mnemonicToSeed,
+  sep5Path,
+  type MnemonicWordCount,
+} from '../keystore/hd.js';
 import { hashMessage, signMessage, verifyMessage } from '../keystore/sep53.js';
 import { errorSafe } from '../utils/logger.js';
 
@@ -151,6 +159,42 @@ interface PasswordOptions {
   json?: boolean;
 }
 
+const MAX_HD_ACCOUNTS = 1000;
+
+interface GenerateHdOptions {
+  words?: string;
+  accounts?: string;
+  revealMnemonic?: boolean;
+  json?: boolean;
+}
+
+interface HdAccountPreview {
+  index: number;
+  path: string;
+  publicKey: string;
+}
+
+function parseWordCount(raw: string = '12'): MnemonicWordCount {
+  if (raw === '12') return 12;
+  if (raw === '24') return 24;
+  throw new KeystoreError('Invalid --words: expected 12 or 24.');
+}
+
+function parseAccountCount(raw: string = '1'): number {
+  if (!/^\d+$/.test(raw)) {
+    throw new KeystoreError(
+      `Invalid --accounts: expected an integer from 1 to ${MAX_HD_ACCOUNTS}.`,
+    );
+  }
+  const count = Number(raw);
+  if (!Number.isSafeInteger(count) || count < 1 || count > MAX_HD_ACCOUNTS) {
+    throw new KeystoreError(
+      `Invalid --accounts: expected an integer from 1 to ${MAX_HD_ACCOUNTS}.`,
+    );
+  }
+  return count;
+}
+
 export function createKeysCommand(deps: KeysCommandDeps = {}): Command {
   const env = deps.env ?? process.env;
   const prompt = deps.prompt ?? ((label: string) => promptHidden(label));
@@ -223,6 +267,45 @@ export function createKeysCommand(deps: KeysCommandDeps = {}): Command {
         assertAbsent(name);
         const passphrase = await resolvePassphrase(options);
         printEntry(generateKey(name, passphrase, dir()), options.json, 'Generated');
+      } catch (error) {
+        fail(error);
+      }
+    });
+
+  keys
+    .command('generate-hd')
+    .description('Generate an offline BIP-39 mnemonic and preview SEP-0005 accounts')
+    .option('--words <12|24>', 'Mnemonic word count', '12')
+    .option('--accounts <count>', 'Number of SEP-0005 accounts to preview (1-1000)', '1')
+    .option('--reveal-mnemonic', 'Print the mnemonic instead of masking it')
+    .option('--json', 'Output the mnemonic and derived public keys as JSON')
+    .action((options: GenerateHdOptions): void => {
+      try {
+        const wordCount = parseWordCount(options.words);
+        const accountCount = parseAccountCount(options.accounts);
+        const mnemonic = generateMnemonic(wordCount);
+        const seed = mnemonicToSeed(mnemonic);
+        const accounts: HdAccountPreview[] = Array.from({ length: accountCount }, (_, index) => {
+          const node = deriveSep5Node(seed, index);
+          const keypair = Keypair.fromRawEd25519Seed(node.privateKey);
+          return { index, path: sep5Path(index), publicKey: keypair.publicKey() };
+        });
+        if (options.json) {
+          console.log(JSON.stringify({ words: wordCount, mnemonic, accounts }, null, 2));
+          return;
+        }
+        if (options.revealMnemonic) {
+          console.log(`Mnemonic: ${mnemonic}`);
+          console.log(
+            '⚠️  Anyone with this mnemonic controls all derived accounts. Never share it or commit it.',
+          );
+        } else {
+          console.log('Mnemonic: [hidden]  Pass --reveal-mnemonic to print it.');
+        }
+        console.log('Accounts:');
+        for (const account of accounts) {
+          console.log(`  ${account.index}  ${account.path}  ${account.publicKey}`);
+        }
       } catch (error) {
         fail(error);
       }

@@ -42,6 +42,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom keys add](#loom-keys-add)
     - [loom keys address](#loom-keys-address)
     - [loom keys generate](#loom-keys-generate)
+    - [loom keys generate-hd](#loom-keys-generate-hd)
     - [loom keys list](#loom-keys-list)
     - [loom keys remove](#loom-keys-remove)
     - [loom keys sign-message](#loom-keys-sign-message)
@@ -971,6 +972,7 @@ loom keys --help
 - [`loom keys add`](#loom-keys-add) — Encrypt an existing secret key under a name
 - [`loom keys address`](#loom-keys-address) — Show the public key for a stored key (never decrypts)
 - [`loom keys generate`](#loom-keys-generate) — Generate a new keypair and store it encrypted under a name
+- [`loom keys generate-hd`](#loom-keys-generate-hd) — Generate an offline BIP-39 mnemonic and preview SEP-0005 accounts
 - [`loom keys list`](#loom-keys-list) — List stored key names and public keys (never decrypts)
 - [`loom keys remove`](#loom-keys-remove) — Delete a stored key
 - [`loom keys sign-message`](#loom-keys-sign-message) — Sign a message with a stored key using SEP-0053
@@ -1069,6 +1071,33 @@ loom keys generate [options] <name>
 loom keys generate <name>
 loom keys generate <name> --json
 loom keys generate --help
+```
+
+#### loom keys generate-hd
+
+Generate an offline BIP-39 mnemonic and preview SEP-0005 accounts
+
+**Usage**
+
+```sh
+loom keys generate-hd [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--words <12\|24>` | Mnemonic word count | `12` |
+| `--accounts <count>` | Number of SEP-0005 accounts to preview (1-1000) | `1` |
+| `--reveal-mnemonic` | Print the mnemonic instead of masking it | — |
+| `--json` | Output the mnemonic and derived public keys as JSON | — |
+
+**Examples**
+
+```sh
+loom keys generate-hd
+loom keys generate-hd --json
+loom keys generate-hd --help
 ```
 
 #### loom keys list
