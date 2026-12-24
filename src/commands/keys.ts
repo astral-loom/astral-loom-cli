@@ -12,6 +12,7 @@ import {
   validateKeyName,
   type KeystoreEntry,
 } from '../keystore/store.js';
+import { deriveSep5Keypair, MAX_INDEX } from '../keystore/hd.js';
 import { errorSafe } from '../utils/logger.js';
 
 export interface KeysCommandDeps {
@@ -126,6 +127,25 @@ interface PasswordOptions {
   json?: boolean;
 }
 
+interface ImportMnemonicOptions extends PasswordOptions {
+  index?: string;
+  mnemonicEnv?: string;
+  passphraseEnv?: string;
+  dryRun?: boolean;
+}
+
+function parseIndex(raw: string | undefined): number {
+  if (raw === undefined) return 0;
+  if (!/^\d+$/.test(raw)) {
+    throw new KeystoreError(`Invalid --index: expected a non-negative integer up to ${MAX_INDEX}.`);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value > MAX_INDEX) {
+    throw new KeystoreError(`Invalid --index: expected a non-negative integer up to ${MAX_INDEX}.`);
+  }
+  return value;
+}
+
 export function createKeysCommand(deps: KeysCommandDeps = {}): Command {
   const env = deps.env ?? process.env;
   const prompt = deps.prompt ?? ((label: string) => promptHidden(label));
@@ -198,6 +218,56 @@ export function createKeysCommand(deps: KeysCommandDeps = {}): Command {
         assertAbsent(name);
         const passphrase = await resolvePassphrase(options);
         printEntry(generateKey(name, passphrase, dir()), options.json, 'Generated');
+      } catch (error) {
+        fail(error);
+      }
+    });
+
+  keys
+    .command('import-mnemonic <name>')
+    .description('Derive a Stellar key from a BIP-39 mnemonic using SEP-0005')
+    .option('--index <n>', "Account index for m/44'/148'/<n>'", '0')
+    .option('--mnemonic-env <envVar>', 'Read the BIP-39 mnemonic from this environment variable')
+    .option(
+      '--passphrase-env <envVar>',
+      'Read the optional BIP-39 passphrase from this environment variable',
+    )
+    .option(
+      '--password-env <envVar>',
+      'Read the keystore passphrase from this environment variable',
+    )
+    .option('--dry-run', 'Print derived public keys for indices 0..N without storing')
+    .option('--json', 'Output the stored key entry as JSON')
+    .action(async (name: string, options: ImportMnemonicOptions): Promise<void> => {
+      try {
+        const index = parseIndex(options.index);
+        if (options.dryRun) validateKeyName(name);
+        else assertAbsent(name);
+        const mnemonic =
+          options.mnemonicEnv !== undefined
+            ? fromEnv(options.mnemonicEnv, 'mnemonic')
+            : await prompt('Mnemonic: ');
+        const mnemonicPassphrase =
+          options.passphraseEnv !== undefined
+            ? fromEnv(options.passphraseEnv, 'BIP-39 passphrase')
+            : '';
+        if (options.dryRun) {
+          const derived: { index: number; publicKey: string }[] = [];
+          for (let account = 0; account <= index; account += 1) {
+            const keypair = deriveSep5Keypair(mnemonic, account, mnemonicPassphrase);
+            derived.push({ index: account, publicKey: keypair.publicKey() });
+          }
+          if (options.json) {
+            console.log(JSON.stringify(derived, null, 2));
+          } else {
+            for (const item of derived) console.log(item.publicKey);
+          }
+          return;
+        }
+        const keypair = deriveSep5Keypair(mnemonic, index, mnemonicPassphrase);
+        const password = await resolvePassphrase({ passwordEnv: options.passwordEnv });
+        const entry = addKey(name, keypair.secret(), password, dir());
+        printEntry(entry, options.json, 'Imported');
       } catch (error) {
         fail(error);
       }
