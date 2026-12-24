@@ -11,6 +11,8 @@ import {
   listKeys,
   removeKey,
   resolveKeystoreDir,
+  rotateAllKeyPasswords,
+  rotateKeyPassword,
   validateKeyName,
   type KeystoreEntry,
 } from '../keystore/store.js';
@@ -336,6 +338,74 @@ export function createKeysCommand(deps: KeysCommandDeps = {}): Command {
         fail(error);
       }
     });
+
+  keys
+    .command('rotate-password [name]')
+    .description('Re-encrypt stored key(s) with a new passphrase and fresh salt and IV')
+    .option('--all', 'Rotate every stored key')
+    .option(
+      '--old-password-env <envVar>',
+      'Read the current passphrase from this environment variable',
+    )
+    .option('--new-password-env <envVar>', 'Read the new passphrase from this environment variable')
+    .option('--json', 'Output the rotated key entries as JSON')
+    .action(
+      async (
+        name: string | undefined,
+        options: {
+          all?: boolean;
+          oldPasswordEnv?: string;
+          newPasswordEnv?: string;
+          json?: boolean;
+        },
+      ): Promise<void> => {
+        try {
+          if (options.all && name !== undefined) {
+            throw new KeystoreError('Provide either a key name or --all, not both.');
+          }
+          if (!options.all && name === undefined) {
+            throw new KeystoreError('A key name or --all is required.');
+          }
+          const oldPassphrase =
+            options.oldPasswordEnv !== undefined
+              ? fromEnv(options.oldPasswordEnv, 'current passphrase')
+              : await prompt('Current passphrase: ');
+          let newPassphrase: string;
+          if (options.newPasswordEnv !== undefined) {
+            newPassphrase = fromEnv(options.newPasswordEnv, 'new passphrase');
+          } else {
+            newPassphrase = await prompt('New passphrase: ');
+            const confirmation = await prompt('Confirm new passphrase: ');
+            if (newPassphrase !== confirmation) {
+              throw new KeystoreError('New passphrases do not match. Nothing was rotated.');
+            }
+          }
+          if (options.all) {
+            const entries = rotateAllKeyPasswords(oldPassphrase, newPassphrase, dir());
+            if (options.json) {
+              console.log(JSON.stringify(entries, null, 2));
+            } else if (entries.length === 0) {
+              console.log('No keys stored.');
+            } else {
+              console.log(`Rotated passwords for ${entries.length} key(s).`);
+              for (const entry of entries) {
+                console.log(`${entry.name}  ${entry.publicKey}`);
+              }
+            }
+            return;
+          }
+          const entry = rotateKeyPassword(name as string, oldPassphrase, newPassphrase, dir());
+          if (options.json) {
+            console.log(JSON.stringify(entry, null, 2));
+          } else {
+            console.log(`Rotated password for key "${entry.name}".`);
+            console.log(`Public key: ${entry.publicKey}`);
+          }
+        } catch (error) {
+          fail(error);
+        }
+      },
+    );
 
   keys
     .command('sign-message [message]')
