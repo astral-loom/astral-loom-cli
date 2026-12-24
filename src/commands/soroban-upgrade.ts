@@ -176,8 +176,8 @@ export const sorobanUpgradeCommand = new Command('soroban-upgrade')
       if (breaking && !options.allowBreaking) {
         throw new Error(
           'Breaking ABI changes detected (removed or signature-changed methods). ' +
-          'Review the diff and pass --allow-breaking only if the upgrade is intentional.\n' +
-          formatSpecDiff(diff, 'on-chain', 'local WASM'),
+            'Review the diff and pass --allow-breaking only if the upgrade is intentional.\n' +
+            formatSpecDiff(diff, 'on-chain', 'local WASM'),
         );
       }
 
@@ -189,7 +189,11 @@ export const sorobanUpgradeCommand = new Command('soroban-upgrade')
       const source = await resolveSource(sourceInput, options.passwordEnv);
       const uploadOperation = Operation.uploadContractWasm({ wasm: wasmBytes });
       const uploadTxHash = await simulateAndSubmit(
-        server, source, net.networkPassphrase, uploadOperation, Boolean(options.dryRun),
+        server,
+        source,
+        net.networkPassphrase,
+        uploadOperation,
+        Boolean(options.dryRun),
       );
       if (options.dryRun) {
         const report: UpgradeReport = {
@@ -210,11 +214,20 @@ export const sorobanUpgradeCommand = new Command('soroban-upgrade')
         xdr.ScVal.scvBytesN(Buffer.from(wasmHash, 'hex')),
       );
       const upgradeTxHash = await simulateAndSubmit(
-        server, source, net.networkPassphrase, upgradeOperation, false,
+        server,
+        source,
+        net.networkPassphrase,
+        upgradeOperation,
+        false,
       );
       const report: UpgradeReport = {
-        contractId, network: net.name, wasmHash, wasmSize: wasmBytes.length, diff,
-        status: 'upgraded', ...(uploadTxHash ? { uploadTxHash } : {}),
+        contractId,
+        network: net.name,
+        wasmHash,
+        wasmSize: wasmBytes.length,
+        diff,
+        status: 'upgraded',
+        ...(uploadTxHash ? { uploadTxHash } : {}),
         ...(upgradeTxHash ? { upgradeTxHash } : {}),
       };
       if (options.json) console.log(JSON.stringify(report, null, 2));

@@ -23,10 +23,7 @@ describe('soroban-upgrade helpers', () => {
   });
 
   it('classifies removed and signature-changed methods as breaking', () => {
-    const removed = diffSpecs(
-      [method('removed_method', xdr.ScSpecTypeDef.scSpecTypeVoid())],
-      [],
-    );
+    const removed = diffSpecs([method('removed_method', xdr.ScSpecTypeDef.scSpecTypeVoid())], []);
     const changed = diffSpecs(
       [method('balance', xdr.ScSpecTypeDef.scSpecTypeI128())],
       [method('balance', xdr.ScSpecTypeDef.scSpecTypeU128())],
