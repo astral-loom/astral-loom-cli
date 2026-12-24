@@ -253,17 +253,21 @@ export function parseCustomHeaders(input: HeaderInput): Record<string, string> {
     const entry = String(rawEntry).trim();
     if (entry.length === 0) continue;
 
-    if (entry.startsWith('{')) {
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(entry);
-      } catch {
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(entry);
+    } catch {
+      if (entry.startsWith('{') || entry.startsWith('[')) {
         throw new Error('Invalid HTTP header JSON: unable to parse header object.');
       }
-      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      // Fall through to normal header parsing for non-JSON entries.
+      parsedJson = undefined;
+    }
+    if (parsedJson !== undefined) {
+      if (parsedJson === null || typeof parsedJson !== 'object' || Array.isArray(parsedJson)) {
         throw new Error('Invalid HTTP header JSON: expected an object of header names to values.');
       }
-      Object.assign(result, parseCustomHeaders(parsed as Record<string, string>));
+      Object.assign(result, parseCustomHeaders(parsedJson as Record<string, string>));
       continue;
     }
 

@@ -1,5 +1,15 @@
 import { CliError, ExitCode } from './exit-codes.js';
 import { validateEndpointUrl } from './security/url-guard.js';
+import { Horizon, rpc } from '@stellar/stellar-sdk';
+import {
+  getTransportConfig,
+  parseCustomHeaders,
+  parseRetryAfter,
+  parseRetriesOption,
+  withRetry,
+  isRetryableStatus,
+  parseTimeoutOption,
+} from './http/transport.js';
 
 /**
  * Network passphrases, inlined rather than imported from `@stellar/stellar-sdk`

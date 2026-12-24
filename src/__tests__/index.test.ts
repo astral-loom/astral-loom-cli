@@ -49,6 +49,8 @@ describe('CLI entry point', () => {
       'alias',
       'soroban',
       'snapshot',
+      'init',
+      'completion',
     ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');

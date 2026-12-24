@@ -23,10 +23,21 @@ accountCommand
   .description('Create and fund a new testnet or futurenet account via Friendbot')
   .option('-n, --network <network>', 'Network to fund on (testnet or futurenet)', 'testnet')
   .option('--reveal-secret', 'Print the secret key instead of masking it')
-  .action(async (options: { network: string; revealSecret?: boolean }) => {
-    const { runAccountCreate } = await import('../handlers/account.js');
-    await runAccountCreate(options);
-  });
+  .option('--retries <n>', 'Number of retry attempts')
+  .option('--timeout <ms>', 'Request timeout in milliseconds')
+  .option('--header <header>', 'Custom HTTP header (repeatable)', collectRepeatable, [])
+  .action(
+    async (options: {
+      network: string;
+      revealSecret?: boolean;
+      retries?: string;
+      timeout?: string;
+      header?: string[];
+    }) => {
+      const { runAccountCreate } = await import('../handlers/account.js');
+      await runAccountCreate(options);
+    },
+  );
 
 accountCommand
   .command('vanity')

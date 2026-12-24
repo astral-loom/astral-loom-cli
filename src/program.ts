@@ -16,6 +16,8 @@ import { sorobanDiffCommand } from './commands/soroban-diff.js';
 import { sorobanVerifyWasmCommand } from './commands/soroban-verify-wasm.js';
 import { sorobanStorageCommand } from './commands/soroban-storage.js';
 import { configCommand } from './commands/config.js';
+import { initCommand } from './commands/init.js';
+import { completionCommand } from './commands/completion.js';
 import { keysCommand } from './commands/keys.js';
 import { contractCommand } from './commands/contract-trace.js';
 import { contractFootprintCommand } from './commands/contract-footprint.js';
@@ -30,6 +32,8 @@ import { aliasCommand } from './commands/alias.js';
 import { sorobanCommand } from './commands/soroban-extend-ttl.js';
 import { snapshotCommand } from './commands/snapshot.js';
 import { CLI_VERSION } from './version.js';
+import { configureLogger } from './logger.js';
+import { configureTransport } from './http/transport.js';
 
 /**
  * Builds the `loom` program synchronously from command metadata.
@@ -47,7 +51,42 @@ export function createProgram(): Command {
   program
     .name('loom')
     .description('Astral Loom CLI - Command-line tools for Stellar & Soroban developers')
-    .version(CLI_VERSION);
+    .version(CLI_VERSION)
+    .option('--quiet', 'Suppress non-essential output')
+    .option('-v, --verbose', 'Verbose output')
+    .option('--debug', 'Debug output')
+    .option('--no-color', 'Disable color output')
+    .option('--timeout <ms>', 'Request timeout in milliseconds')
+    .option('--retries <n>', 'Number of retry attempts')
+    .option(
+      '--header <header>',
+      'Custom HTTP header (repeatable)',
+      (value: string, previous: string[]) => [...previous, value],
+      [],
+    );
+
+  program.hook('preAction', () => {
+    const opts = program.opts() as {
+      quiet?: boolean;
+      verbose?: boolean;
+      debug?: boolean;
+      color?: boolean;
+      timeout?: string;
+      retries?: string;
+      header?: string[];
+    };
+    configureLogger({
+      quiet: opts.quiet,
+      verbose: opts.verbose,
+      debug: opts.debug,
+      color: opts.color,
+    });
+    configureTransport({
+      timeoutMs: opts.timeout !== undefined ? Number(opts.timeout) : undefined,
+      retries: opts.retries !== undefined ? Number(opts.retries) : undefined,
+      headers: opts.header,
+    });
+  });
 
   program.addCommand(accountCommand);
   program.addCommand(xdrCommand);
@@ -83,6 +122,8 @@ export function createProgram(): Command {
   program.addCommand(aliasCommand);
   program.addCommand(sorobanCommand);
   program.addCommand(snapshotCommand);
+  program.addCommand(initCommand);
+  program.addCommand(completionCommand);
 
   return program;
 }

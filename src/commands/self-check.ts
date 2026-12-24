@@ -1,6 +1,6 @@
 import { Command } from 'commander';
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { Horizon, rpc } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
 import { resolveNetwork } from '../network.js';
@@ -136,7 +136,7 @@ export function readInstalledSdkVersion(reader: PackageReader = nodePackageReade
   }
   for (;;) {
     try {
-      const manifest = JSON.parse(reader.readFile(join(directory, 'package.json'))) as {
+      const manifest = JSON.parse(reader.readFile(`${directory}/package.json`)) as {
         name?: unknown;
         version?: unknown;
       };

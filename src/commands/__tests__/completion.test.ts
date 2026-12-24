@@ -165,7 +165,7 @@ describe('completion command', () => {
       expect(bash).toContain('account create');
       expect(bash).toContain('soroban-invoke');
       expect(bash).toContain('config get');
-      expect(bash).toContain('__loom_config_keys');
+      expect(bash).toContain('_loom_config_keys');
       expect(bash).toContain('--network|-n');
       expect(bash).toContain('testnet mainnet futurenet');
       expect(bash).toContain('--quiet');

@@ -27,17 +27,21 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom alias remove](#loom-alias-remove)
     - [loom alias set](#loom-alias-set)
   - [loom balance](#loom-balance)
+  - [loom completion](#loom-completion)
   - [loom config](#loom-config)
     - [loom config get](#loom-config-get)
     - [loom config list](#loom-config-list)
+    - [loom config migrate](#loom-config-migrate)
     - [loom config set](#loom-config-set)
     - [loom config unset](#loom-config-unset)
+    - [loom config validate](#loom-config-validate)
   - [loom contract](#loom-contract)
     - [loom contract footprint-analyze](#loom-contract-footprint-analyze)
     - [loom contract state-diff](#loom-contract-state-diff)
     - [loom contract trace](#loom-contract-trace)
   - [loom contract-batch](#loom-contract-batch)
   - [loom help-export](#loom-help-export)
+  - [loom init](#loom-init)
   - [loom keys](#loom-keys)
     - [loom keys add](#loom-keys-add)
     - [loom keys address](#loom-keys-address)
@@ -96,6 +100,13 @@ loom [options] [command]
 | Option | Description | Default |
 | --- | --- | --- |
 | `-V, --version` | output the version number | — |
+| `--quiet` | Suppress non-essential output | — |
+| `-v, --verbose` | Verbose output | — |
+| `--debug` | Debug output | — |
+| `--no-color` | Disable color output | — |
+| `--timeout <ms>` | Request timeout in milliseconds | — |
+| `--retries <n>` | Number of retry attempts | — |
+| `--header <header>` | Custom HTTP header (repeatable) | `[]` |
 
 **Examples**
 
@@ -109,10 +120,12 @@ loom --help
 - [`loom airgap`](#loom-airgap) — Air-gapped offline signing bundles (export, inspect, sign, import)
 - [`loom alias`](#loom-alias) — Manage address book and contract aliases (@name)
 - [`loom balance`](#loom-balance) — Check account balances and trustlines
+- [`loom completion`](#loom-completion) — Generate shell autocompletion scripts for bash, zsh, fish, or PowerShell
 - [`loom config`](#loom-config) — Manage loom CLI configuration
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
 - [`loom contract-batch`](#loom-contract-batch) — Run bounded parallel read-only Soroban contract simulations from a JSON manifest
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
+- [`loom init`](#loom-init) — Scaffold a Stellar/Soroban project configuration
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
 - [`loom repl`](#loom-repl) — Start an interactive session that keeps network, aliases and $last between commands
@@ -174,6 +187,9 @@ loom account create [options]
 | --- | --- | --- |
 | `-n, --network <network>` | Network to fund on (testnet or futurenet) | `testnet` |
 | `--reveal-secret` | Print the secret key instead of masking it | — |
+| `--retries <n>` | Number of retry attempts | — |
+| `--timeout <ms>` | Request timeout in milliseconds | — |
+| `--header <header>` | Custom HTTP header (repeatable) | `[]` |
 
 **Examples**
 
@@ -641,6 +657,36 @@ loom balance <publicKey> --json
 loom balance --help
 ```
 
+### loom completion
+
+Generate shell autocompletion scripts for bash, zsh, fish, or PowerShell
+
+**Usage**
+
+```sh
+loom completion [options] [shell]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[shell]` | No | Shell to generate completions for (bash, zsh, fish, powershell) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-s, --shell <shell>` | Shell to generate completions for | — |
+| `--install-help` | Print installation instructions for each shell | — |
+
+**Examples**
+
+```sh
+loom completion
+loom completion --help
+```
+
 ### loom config
 
 Manage loom CLI configuration
@@ -661,8 +707,10 @@ loom config --help
 
 - [`loom config get`](#loom-config-get) — Get a configuration value
 - [`loom config list`](#loom-config-list) — List all configuration values
+- [`loom config migrate`](#loom-config-migrate) — Migrate legacy ~/.loomrc.json to the current schema version
 - [`loom config set`](#loom-config-set) — Set a configuration value (e.g., config set network testnet)
 - [`loom config unset`](#loom-config-unset) — Remove a configuration value
+- [`loom config validate`](#loom-config-validate) — Validate ~/.loomrc.json against the config schema
 
 #### loom config get
 
@@ -702,6 +750,23 @@ loom config list [options]
 ```sh
 loom config list
 loom config list --help
+```
+
+#### loom config migrate
+
+Migrate legacy ~/.loomrc.json to the current schema version
+
+**Usage**
+
+```sh
+loom config migrate [options]
+```
+
+**Examples**
+
+```sh
+loom config migrate
+loom config migrate --help
 ```
 
 #### loom config set
@@ -755,6 +820,30 @@ loom config unset [options] <key>
 ```sh
 loom config unset <key>
 loom config unset --help
+```
+
+#### loom config validate
+
+Validate ~/.loomrc.json against the config schema
+
+**Usage**
+
+```sh
+loom config validate [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output validation results as JSON | — |
+
+**Examples**
+
+```sh
+loom config validate
+loom config validate --json
+loom config validate --help
 ```
 
 ### loom contract
@@ -943,6 +1032,34 @@ loom help-export [options]
 ```sh
 loom help-export
 loom help-export --help
+```
+
+### loom init
+
+Scaffold a Stellar/Soroban project configuration
+
+**Usage**
+
+```sh
+loom init [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-t, --template <template>` | Project template (minimal \| soroban-dapp \| ci-scripts) | `minimal` |
+| `-n, --network <network>` | Target network (testnet \| mainnet \| futurenet) | `testnet` |
+| `-d, --dir <path>` | Target directory (defaults to the current directory) | — |
+| `--force` | Overwrite existing scaffold files | — |
+| `--json` | Output scaffold results as JSON | — |
+
+**Examples**
+
+```sh
+loom init
+loom init --json
+loom init --help
 ```
 
 ### loom keys

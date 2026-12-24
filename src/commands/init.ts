@@ -336,7 +336,7 @@ export const initCommand = new Command('init')
     } catch (error: unknown) {
       const message = redactSecrets(error instanceof Error ? error.message : String(error));
       if (options.json) {
-        errorSafe(JSON.stringify({ ok: false, error: message }));
+        errorSafe(JSON.stringify({ ok: false, error: message }, null, 2));
       } else {
         errorSafe('❌ Failed to initialize project:', message);
       }

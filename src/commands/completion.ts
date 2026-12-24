@@ -130,10 +130,37 @@ function syntheticVersionOption(command: Command): CompletionOptionInfo | undefi
 export function collectCompletionTree(command: Command, parentPath = ''): CompletionCommandInfo {
   const name = command.name();
   const path = parentPath ? `${parentPath} ${name}` : name;
+  const GLOBAL_OPTION_FLAGS = new Set([
+    '--quiet',
+    '--verbose',
+    '--debug',
+    '--no-color',
+    '--timeout',
+    '--retries',
+    '--header',
+  ]);
+  const ownOptions = command.options.filter((opt) => !opt.hidden);
+  const inheritedOptions: Option[] = [];
+  let parent = command.parent;
+  while (parent) {
+    for (const opt of parent.options) {
+      const key = opt.long ?? opt.flags;
+      if (
+        !opt.hidden &&
+        GLOBAL_OPTION_FLAGS.has(key) &&
+        !ownOptions.some((existing) => existing.flags === opt.flags) &&
+        !inheritedOptions.some((existing) => existing.flags === opt.flags)
+      ) {
+        inheritedOptions.push(opt);
+      }
+    }
+    parent = parent.parent;
+  }
   const options: CompletionOptionInfo[] = [
     syntheticHelpOption(command),
     ...(syntheticVersionOption(command) ? [syntheticVersionOption(command)!] : []),
-    ...command.options.filter((opt) => !opt.hidden).map(extractCompletionOption),
+    ...ownOptions.map(extractCompletionOption),
+    ...inheritedOptions.map(extractCompletionOption),
   ];
 
   return {

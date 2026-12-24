@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, copyFileSync, chmodSync } from 'fs';
 import { checkFilePermissions, writeFileAtomic } from '../io/atomic-write.js';
 import { homeFile } from '../io/paths.js';
 import { readTextFile } from '../io/text.js';
@@ -7,12 +7,7 @@ import { VALID_NETWORK_NAMES } from '../network.js';
 import { validateEndpointUrl } from '../security/url-guard.js';
 import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
-import {
-  validateConfig,
-  migrateConfig,
-  SCHEMA_VERSION,
-  type LoomConfig,
-} from '../config/schema.js';
+import { validateConfig, migrateConfig, SCHEMA_VERSION } from '../config/schema.js';
 
 export const CONFIG_PATH = homeFile('.loomrc.json');
 
@@ -51,6 +46,60 @@ export function readConfig(): Record<string, string> {
  */
 export function writeConfig(config: Record<string, string>): void {
   writeFileAtomic(CONFIG_PATH, JSON.stringify(config, null, 2), { mode: 0o600 });
+}
+
+export const BACKUP_PATH = `${CONFIG_PATH}.bak`;
+
+export function readConfigRaw(): Record<string, unknown> {
+  if (!existsSync(CONFIG_PATH)) return {};
+  let raw: string;
+  try {
+    raw = readFileSync(CONFIG_PATH, 'utf8') as unknown as string;
+  } catch (error: unknown) {
+    throw new Error(
+      `Invalid JSON in config file: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error('Invalid JSON in config file');
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return {};
+  }
+  return parsed as Record<string, unknown>;
+}
+
+export function validateConfigFile(): {
+  valid: boolean;
+  errors: { path: string; message: string }[];
+} {
+  const raw = readConfigRaw();
+  const result = validateConfig(raw);
+  return { valid: result.valid, errors: result.errors };
+}
+
+export function migrateConfigFile(): { migrated: boolean; backupPath: string } {
+  const raw = readConfigRaw();
+  if (existsSync(CONFIG_PATH)) {
+    copyFileSync(CONFIG_PATH, BACKUP_PATH);
+    try {
+      chmodSync(BACKUP_PATH, 0o600);
+    } catch {
+      // ignore permission errors on platforms that don't support chmod
+    }
+  }
+  const migrated = migrateConfig(raw);
+  writeFileSync(CONFIG_PATH, JSON.stringify(migrated, null, 2));
+  try {
+    chmodSync(CONFIG_PATH, 0o600);
+  } catch {
+    // ignore
+  }
+  return { migrated: true, backupPath: BACKUP_PATH };
 }
 
 export const configCommand = new Command('config').description('Manage loom CLI configuration');
