@@ -45,6 +45,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom keys address](#loom-keys-address)
     - [loom keys generate](#loom-keys-generate)
     - [loom keys generate-hd](#loom-keys-generate-hd)
+    - [loom keys import-mnemonic](#loom-keys-import-mnemonic)
     - [loom keys list](#loom-keys-list)
     - [loom keys remove](#loom-keys-remove)
     - [loom keys rotate-password](#loom-keys-rotate-password)
@@ -1036,6 +1037,7 @@ loom keys --help
 - [`loom keys address`](#loom-keys-address) — Show the public key for a stored key (never decrypts)
 - [`loom keys generate`](#loom-keys-generate) — Generate a new keypair and store it encrypted under a name
 - [`loom keys generate-hd`](#loom-keys-generate-hd) — Generate an offline BIP-39 mnemonic and preview SEP-0005 accounts
+- [`loom keys import-mnemonic`](#loom-keys-import-mnemonic) — Derive a Stellar key from a BIP-39 mnemonic using SEP-0005
 - [`loom keys list`](#loom-keys-list) — List stored key names and public keys (never decrypts)
 - [`loom keys remove`](#loom-keys-remove) — Delete a stored key
 - [`loom keys rotate-password`](#loom-keys-rotate-password) — Re-encrypt stored key(s) with a new passphrase and fresh salt and IV
@@ -1162,6 +1164,41 @@ loom keys generate-hd [options]
 loom keys generate-hd
 loom keys generate-hd --json
 loom keys generate-hd --help
+```
+
+#### loom keys import-mnemonic
+
+Derive a Stellar key from a BIP-39 mnemonic using SEP-0005
+
+**Usage**
+
+```sh
+loom keys import-mnemonic [options] <name>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<name>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--index <n>` | Account index for m/44'/148'/<n>' | `0` |
+| `--mnemonic-env <envVar>` | Read the BIP-39 mnemonic from this environment variable | — |
+| `--passphrase-env <envVar>` | Read the optional BIP-39 passphrase from this environment variable | — |
+| `--password-env <envVar>` | Read the keystore passphrase from this environment variable | — |
+| `--dry-run` | Print derived public keys for indices 0..N without storing | — |
+| `--json` | Output the stored key entry as JSON | — |
+
+**Examples**
+
+```sh
+loom keys import-mnemonic <name>
+loom keys import-mnemonic <name> --json
+loom keys import-mnemonic --help
 ```
 
 #### loom keys list
