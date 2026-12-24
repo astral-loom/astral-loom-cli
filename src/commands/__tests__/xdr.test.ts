@@ -16,13 +16,14 @@ import {
   nativeToScVal,
   xdr,
 } from '@stellar/stellar-sdk';
+import { createSignedTransactionEnvelopeXdr } from '../../testing/fixtures.js';
 import {
   hintForPublicKey,
   operationThresholdLevel,
   requiredThresholdLevel,
   verifyEnvelopeSignatures,
-  xdrCommand,
-} from '../xdr.js';
+} from '../../handlers/xdr.js';
+import { xdrCommand } from '../xdr.js';
 
 const TEST_CONTRACT_ID = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
 
@@ -106,7 +107,7 @@ describe('xdr decode command', () => {
   });
 
   it('pretty-prints a valid TransactionEnvelope XDR by default', async () => {
-    const validXdr = makeValidXdr();
+    const validXdr = createSignedTransactionEnvelopeXdr();
     await xdrCommand.parseAsync(['node', 'xdr', 'decode', validXdr]);
 
     expect(logSpy).toHaveBeenCalledTimes(1);
@@ -117,7 +118,7 @@ describe('xdr decode command', () => {
   });
 
   it('outputs compact single-line JSON when --json is passed', async () => {
-    const validXdr = makeValidXdr();
+    const validXdr = createSignedTransactionEnvelopeXdr();
     await xdrCommand.parseAsync(['node', 'xdr', 'decode', validXdr, '--json']);
 
     const out = String(logSpy.mock.calls[0][0]);
@@ -177,7 +178,7 @@ describe('xdr decode command', () => {
       'Failed to decode XDR as TransactionEnvelope:',
       expect.any(String),
     );
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBe(2);
   });
 
   it('reads XDR from files and stdin while preserving positional support', async () => {

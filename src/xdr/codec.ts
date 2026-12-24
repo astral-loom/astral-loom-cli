@@ -1,18 +1,8 @@
 import { xdr } from '@stellar/stellar-sdk';
 
-/** XDR types supported by `loom xdr decode` and `loom xdr encode`. */
-export const SUPPORTED_XDR_TYPES = [
-  'TransactionEnvelope',
-  'ScVal',
-  'LedgerKey',
-  'Memo',
-  'Asset',
-] as const;
+import { DEFAULT_XDR_TYPE, SUPPORTED_XDR_TYPES, type SupportedXdrType } from './types.js';
 
-export type SupportedXdrType = (typeof SUPPORTED_XDR_TYPES)[number];
-
-/** Default XDR type when `--type` is omitted. */
-export const DEFAULT_XDR_TYPE: SupportedXdrType = 'TransactionEnvelope';
+export { DEFAULT_XDR_TYPE, SUPPORTED_XDR_TYPES, type SupportedXdrType };
 
 export class XdrCodecError extends Error {
   constructor(message: string) {
