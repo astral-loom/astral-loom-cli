@@ -48,10 +48,7 @@ describe('soroban-auth-sign helpers', () => {
     expect(() => decodeAuthorizationEntry('AAAA')).toThrow(/Invalid SorobanAuthorizationEntry XDR/);
   });
 
-
-  it(
-    'summarizes contract calls and nested invocations without losing readable fields',
-    async () => {
+  it('summarizes nested contract calls', async () => {
     const entry = await makeEntry();
     const summary = summarizeAuthorizationInvocation(entry.rootInvocation);
     expect(summary).toMatchObject({
@@ -357,9 +354,7 @@ describe('soroban-auth-sign command', () => {
     expect(process.exitCode).toBe(1);
   });
 
-  it(
-    'prompts for a named signer and rejects missing passphrases or invalid stored secrets',
-    async () => {
+  it('handles named signer prompts and invalid keystore credentials', async () => {
     const entry = await makeEntry();
     const encoded = entry.toXDR('base64');
 
