@@ -13,6 +13,7 @@ import { sorobanBudgetCommand } from './commands/soroban-budget.js';
 import { sorobanInspectCommand } from './commands/soroban-inspect.js';
 import { sorobanTxStatusCommand } from './commands/soroban-tx-status.js';
 import { sorobanDiffCommand } from './commands/soroban-diff.js';
+import { sorobanLedgerEntriesCommand } from './commands/soroban-ledger-entries.js';
 import { sorobanVerifyWasmCommand } from './commands/soroban-verify-wasm.js';
 import { sorobanStorageCommand } from './commands/soroban-storage.js';
 import { configCommand } from './commands/config.js';
@@ -67,6 +68,7 @@ export function createProgram(): Command {
   program.addCommand(sorobanInspectCommand);
   program.addCommand(sorobanTxStatusCommand);
   program.addCommand(sorobanDiffCommand);
+  program.addCommand(sorobanLedgerEntriesCommand);
   program.addCommand(sorobanVerifyWasmCommand);
   program.addCommand(sorobanStorageCommand);
   program.addCommand(configCommand);

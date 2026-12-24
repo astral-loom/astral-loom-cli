@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `loom soroban-ledger-entries <keyXdr...> [--from-tx <txXdr>] [--json]` fetches and decodes arbitrary base64 `LedgerKey` XDR entries from Soroban RPC, extracting read-only and read-write footprint keys from a Soroban transaction envelope, batching within the 200-key RPC limit, matching keys to entries while reporting missing keys, decoding `LedgerEntryData` into BigInt-safe JSON, and highlighting soon-to-expire entries with a `cli-table3` summary or JSON output (closes #58).
 - `loom keys import-mnemonic <name>` derives Stellar Ed25519 keys from 12/24-word BIP-39 mnemonics along SEP-0005 (`m/44'/148'/<index>'`) with checksum validation, `--index`, `--mnemonic-env`, `--passphrase-env`, `--password-env`, `--dry-run` public-key previews, encrypted keystore storage, and no secret output (closes #78).
 - `loom keys generate-hd` generates offline 12/24-word BIP-39 mnemonics from `crypto.randomBytes()` entropy, previews SEP-0005 accounts `m/44'/148'/0'` onward with `--words`, `--accounts`, masks the phrase unless `--reveal-mnemonic` or `--json`, and emits deterministic JSON for fixtures (closes #79).
 - `loom keys rotate-password [name|--all]` re-encrypts stored keyfiles with a new passphrase and freshly generated salt/IV, verifying the temporary `0600` file decrypts before atomically renaming it into place, rolling back on failure, and supporting `--old-password-env`, `--new-password-env` and `--json` (closes #80).
