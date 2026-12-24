@@ -10,8 +10,11 @@ import {
   deriveSep5Keypair,
   deriveSep5Node,
   deriveSlip10Path,
+  entropyToMnemonic,
+  generateMnemonic,
   mnemonicToSeed,
   normalizeBip39Passphrase,
+  sep5Path,
   validateMnemonic,
 } from '../hd.js';
 import { BIP39_ENGLISH_WORDS } from '../bip39-wordlist.js';
@@ -132,5 +135,41 @@ describe('SEP-0005 HD derivation', () => {
     expect(() => deriveChildKey(deriveMasterKey(TEST1_SEED), -1)).toThrow(
       /Invalid derivation index/,
     );
+    expect(() => sep5Path(-1)).toThrow(/Invalid derivation index/);
+    expect(() => sep5Path(MAX_INDEX + 1)).toThrow(/Invalid derivation index/);
+  });
+
+  it('encodes entropy into 12- and 24-word BIP-39 mnemonics', () => {
+    expect(entropyToMnemonic(Buffer.alloc(16))).toBe(TEST5_MNEMONIC);
+    const twentyFour = entropyToMnemonic(Buffer.alloc(32));
+    expect(twentyFour.split(' ')).toHaveLength(24);
+    expect(twentyFour).toBe(`${Array.from({ length: 23 }, () => 'abandon').join(' ')} art`);
+    expect(validateMnemonic(twentyFour)).toBe(true);
+    expect(() => entropyToMnemonic(Buffer.alloc(15))).toThrow(/Invalid entropy length/);
+    expect(() => entropyToMnemonic(Buffer.alloc(0))).toThrow(/Invalid entropy length/);
+  });
+
+  it('generates checksum-valid random mnemonics from fresh entropy', () => {
+    const fixed = Buffer.alloc(16, 0xff);
+    expect(generateMnemonic(12, () => fixed)).toBe(entropyToMnemonic(fixed));
+    expect(generateMnemonic(24, () => Buffer.alloc(32, 0x01))).toBe(
+      entropyToMnemonic(Buffer.alloc(32, 0x01)),
+    );
+    const twelve = generateMnemonic(12);
+    expect(twelve.split(' ')).toHaveLength(12);
+    expect(validateMnemonic(twelve)).toBe(true);
+    const twentyFour = generateMnemonic(24);
+    expect(twentyFour.split(' ')).toHaveLength(24);
+    expect(validateMnemonic(twentyFour)).toBe(true);
+    expect(() => generateMnemonic(15 as unknown as 12)).toThrow(/Invalid mnemonic word count/);
+    expect(() => generateMnemonic(12, () => Buffer.alloc(15))).toThrow(
+      /unexpected number of bytes/,
+    );
+  });
+
+  it('formats canonical SEP-0005 derivation paths', () => {
+    expect(sep5Path(0)).toBe("m/44'/148'/0'");
+    expect(sep5Path(1)).toBe("m/44'/148'/1'");
+    expect(sep5Path(2)).toBe("m/44'/148'/2'");
   });
 });

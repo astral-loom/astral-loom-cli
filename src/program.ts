@@ -29,6 +29,10 @@ import { selfCheckCommand } from './commands/self-check.js';
 import { aliasCommand } from './commands/alias.js';
 import { sorobanCommand } from './commands/soroban-extend-ttl.js';
 import { snapshotCommand } from './commands/snapshot.js';
+import { networkBenchmarkCommand } from './commands/network-benchmark.js';
+import { rpcHealthCommand } from './commands/rpc-health.js';
+import { sep10Command } from './commands/sep10.js';
+import { assetCommand } from './commands/asset.js';
 import { CLI_VERSION } from './version.js';
 
 /**
@@ -83,6 +87,10 @@ export function createProgram(): Command {
   program.addCommand(aliasCommand);
   program.addCommand(sorobanCommand);
   program.addCommand(snapshotCommand);
+  program.addCommand(networkBenchmarkCommand);
+  program.addCommand(rpcHealthCommand);
+  program.addCommand(sep10Command);
+  program.addCommand(assetCommand);
 
   return program;
 }

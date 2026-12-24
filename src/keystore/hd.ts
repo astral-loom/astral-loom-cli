@@ -1,4 +1,4 @@
-import { createHash, createHmac, pbkdf2Sync } from 'node:crypto';
+import { createHash, createHmac, pbkdf2Sync, randomBytes } from 'node:crypto';
 import { Keypair } from '@stellar/stellar-sdk';
 import { BIP39_ENGLISH_WORDS } from './bip39-wordlist.js';
 import { KeystoreError } from './store.js';
@@ -7,6 +7,9 @@ export const HARDENED_OFFSET = 0x80000000;
 export const MAX_INDEX = 0x7fffffff;
 export const STELLAR_COIN_TYPE = 148;
 export const STELLAR_PURPOSE = 44;
+
+export type MnemonicWordCount = 12 | 24;
+export type EntropySource = (size: number) => Uint8Array;
 
 export interface Slip10Node {
   privateKey: Buffer;
@@ -65,6 +68,44 @@ export function validateMnemonic(mnemonic: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function entropyToMnemonic(entropy: Uint8Array): string {
+  if (entropy.length !== 16 && entropy.length !== 32) {
+    throw new KeystoreError('Invalid entropy length: expected 16 or 32 bytes.');
+  }
+  const entropyBits = Array.from(entropy, (byte) => byte.toString(2).padStart(8, '0')).join('');
+  const checksumLength = entropyBits.length / 32;
+  const checksumBits = createHash('sha256')
+    .update(entropy)
+    .digest()[0]
+    .toString(2)
+    .padStart(8, '0')
+    .slice(0, checksumLength);
+  const bits = entropyBits + checksumBits;
+  const words: string[] = [];
+  for (let offset = 0; offset < bits.length; offset += 11) {
+    const index = Number.parseInt(bits.slice(offset, offset + 11), 2);
+    words.push(BIP39_ENGLISH_WORDS[index]);
+  }
+  return words.join(' ');
+}
+
+export function generateMnemonic(
+  words: MnemonicWordCount,
+  source: EntropySource = randomBytes,
+): string {
+  if (words !== 12 && words !== 24) {
+    throw new KeystoreError(
+      `Invalid mnemonic word count: expected 12 or 24, got ${String(words)}.`,
+    );
+  }
+  const byteLength = words === 12 ? 16 : 32;
+  const entropy = source(byteLength);
+  if (entropy.length !== byteLength) {
+    throw new KeystoreError('Entropy source returned an unexpected number of bytes.');
+  }
+  return entropyToMnemonic(entropy);
 }
 
 export function normalizeBip39Passphrase(passphrase = ''): string {
@@ -133,6 +174,11 @@ export function deriveSlip10Path(seed: string | Uint8Array, path: readonly numbe
     node = deriveChildKey(node, index);
   }
   return node;
+}
+
+export function sep5Path(index: number): string {
+  assertValidIndex(index);
+  return `m/${STELLAR_PURPOSE}'/${STELLAR_COIN_TYPE}'/${index}'`;
 }
 
 export function deriveSep5Node(seed: string | Uint8Array, index = 0): Slip10Node {
