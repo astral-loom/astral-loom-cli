@@ -64,6 +64,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-invoke](#loom-soroban-invoke)
   - [loom soroban-storage](#loom-soroban-storage)
   - [loom soroban-tx-status](#loom-soroban-tx-status)
+  - [loom soroban-upgrade](#loom-soroban-upgrade)
   - [loom soroban-verify-wasm](#loom-soroban-verify-wasm)
   - [loom submit](#loom-submit)
   - [loom tx](#loom-tx)
@@ -132,6 +133,7 @@ loom --help
 - [`loom soroban-invoke`](#loom-soroban-invoke) — Simulate a Soroban smart contract invocation
 - [`loom soroban-storage`](#loom-soroban-storage) — Read a Soroban contract instance, persistent, or temporary storage entry
 - [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
+- [`loom soroban-upgrade`](#loom-soroban-upgrade) — Safely upgrade a Soroban contract after previewing its exported ABI changes
 - [`loom soroban-verify-wasm`](#loom-soroban-verify-wasm) — Verify that a deployed Soroban contract runs the exact bytecode of a local .wasm file
 - [`loom submit`](#loom-submit) — Submit a signed transaction envelope (XDR) to the network
 - [`loom tx`](#loom-tx) — Transaction utilities and workflows
@@ -1724,6 +1726,44 @@ loom soroban-tx-status [options] <txHash>
 loom soroban-tx-status <txHash>
 loom soroban-tx-status <txHash> --json
 loom soroban-tx-status --help
+```
+
+### loom soroban-upgrade
+
+Safely upgrade a Soroban contract after previewing its exported ABI changes
+
+**Usage**
+
+```sh
+loom soroban-upgrade [options] <contractId>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<contractId>` | Yes | Deployed Soroban contract ID (C...) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--wasm <path>` | Path to the new compiled .wasm file Required. | — |
+| `--upgrade-method <name>` | Contract method that applies the WASM hash | `upgrade` |
+| `-s, --source <secretOrAlias>` | Source secret seed or named encrypted keystore key | — |
+| `-n, --network <network>` | Network (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--password-env <envVar>` | Read the named keystore passphrase from this environment variable | — |
+| `--dry-run` | Simulate WASM installation and preview ABI changes without submitting | — |
+| `--allow-breaking` | Allow removed or signature-changed contract methods | — |
+| `--json` | Output a machine-readable JSON report | — |
+
+**Examples**
+
+```sh
+loom soroban-upgrade <contractId>
+loom soroban-upgrade <contractId> --json
+loom soroban-upgrade --help
 ```
 
 ### loom soroban-verify-wasm
