@@ -40,14 +40,14 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
   };
 });
 
+import { contractFootprintCommand } from '../contract-footprint.js';
 import {
   DEFAULT_FOOTPRINT_LIMITS,
   analyzeFootprint,
   classifyLedgerKey,
-  contractFootprintCommand,
   extractFootprintFromXdr,
   formatFootprintReport,
-} from '../contract-footprint.js';
+} from '../../handlers/contract-footprint.js';
 
 const contractId = StrKey.encodeContract(Buffer.alloc(32, 1));
 const contractAddress = new Address(contractId).toScAddress();

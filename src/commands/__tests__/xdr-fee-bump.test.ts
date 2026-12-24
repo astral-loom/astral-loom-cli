@@ -21,8 +21,8 @@ import {
   innerPerOperationFee,
   parseMaxFee,
   signerFromEnv,
-  xdrCommand,
-} from '../xdr.js';
+} from '../../handlers/xdr.js';
+import { xdrCommand } from '../xdr.js';
 
 const SIGN_ENV = 'LOOM_TEST_FEE_BUMP_SECRET';
 

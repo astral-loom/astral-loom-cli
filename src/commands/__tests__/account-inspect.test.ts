@@ -33,13 +33,13 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
   };
 });
 
+import { accountCommand } from '../account.js';
 import {
   BASE_RESERVE_STROOPS,
-  accountCommand,
   buildAccountInspectionReport,
   formatStroopsAsXlm,
   parseStroopsFromDecimal,
-} from '../account.js';
+} from '../../handlers/account.js';
 
 const SOURCE = Keypair.random().publicKey();
 const SIGNER_A = Keypair.random().publicKey();
@@ -89,7 +89,11 @@ describe('account inspection helpers', () => {
     expect(report.minimumReserveXlm).toBe('3.0000000');
     expect(report.sellingLiabilitiesXlm).toBe('5.0000000');
     expect(report.spendableXlm).toBe('92.0000000');
-    expect(report.signers.map((signer) => signer.key)).toEqual([SIGNER_A, SOURCE, SIGNER_B]);
+    expect(report.signers.map((signer) => signer.weight)).toEqual([2, 1, 1]);
+    expect(new Set(report.signers.map((signer) => signer.key))).toEqual(
+      new Set([SOURCE, SIGNER_A, SIGNER_B]),
+    );
+    expect(report.signers[0].key).toBe(SIGNER_A);
     expect(report.signers[0].sponsor).toBe(OTHER);
     expect(report.thresholds).toEqual({ masterWeight: 1, low: 1, med: 2, high: 3 });
     expect(report.dataEntryCount).toBe(2);

@@ -11,6 +11,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -124,7 +125,12 @@ function deriveKey(
   });
 }
 
-function encryptSecret(name: string, keypair: Keypair, passphrase: string): StoredKeystore {
+function encryptSecret(
+  name: string,
+  keypair: Keypair,
+  passphrase: string,
+  createdAt: string = new Date().toISOString(),
+): StoredKeystore {
   const salt = randomBytes(SALT_BYTES);
   const iv = randomBytes(IV_BYTES);
   const key = deriveKey(passphrase, salt, SCRYPT_PARAMS);
@@ -136,7 +142,7 @@ function encryptSecret(name: string, keypair: Keypair, passphrase: string): Stor
       version: KEYSTORE_VERSION,
       name,
       publicKey: keypair.publicKey(),
-      createdAt: new Date().toISOString(),
+      createdAt,
       kdf: {
         name: 'scrypt',
         ...SCRYPT_PARAMS,
@@ -251,12 +257,7 @@ function validateScryptParams(
   return { N: N as number, r: r as number, p: p as number, keyLength: 32 };
 }
 
-function readStoredKeystore(name: string, dir: string): StoredKeystore {
-  const path = keystorePath(name, dir);
-  if (!existsSync(path)) {
-    throw new KeystoreError(`No key named "${name}" in the keystore.`);
-  }
-  const fileName = `${name}.json`;
+function parseStoredKeystore(name: string, path: string, fileName: string): StoredKeystore {
   let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(path, 'utf8'));
@@ -301,6 +302,14 @@ function readStoredKeystore(name: string, dir: string): StoredKeystore {
   return stored;
 }
 
+function readStoredKeystore(name: string, dir: string): StoredKeystore {
+  const path = keystorePath(name, dir);
+  if (!existsSync(path)) {
+    throw new KeystoreError(`No key named "${name}" in the keystore.`);
+  }
+  return parseStoredKeystore(name, path, `${name}.json`);
+}
+
 /** True when a key file already exists under this name. */
 export function keyExists(name: string, dir: string = resolveKeystoreDir()): boolean {
   return existsSync(keystorePath(name, dir));
@@ -328,18 +337,7 @@ export function removeKey(name: string, dir: string = resolveKeystoreDir()): Key
   return entry;
 }
 
-/**
- * Decrypt a stored secret in memory, for signing. A wrong passphrase and a
- * tampered file fail the same way, so the error gives nothing away. Callers
- * must never print or log the returned secret.
- */
-export function decryptSecret(
-  name: string,
-  passphrase: string,
-  dir: string = resolveKeystoreDir(),
-): string {
-  assertPassphrase(passphrase);
-  const stored = readStoredKeystore(name, dir);
+function decryptParsedKeystore(name: string, stored: StoredKeystore, passphrase: string): string {
   const fileName = `${name}.json`;
   const params = validateScryptParams(stored.kdf as unknown as Record<string, unknown>, fileName);
   const key = deriveKey(passphrase, Buffer.from(stored.kdf.salt, 'base64'), params);
@@ -370,4 +368,207 @@ export function decryptSecret(
     );
   }
   return secret;
+}
+
+/**
+ * Decrypt a stored secret in memory, for signing. A wrong passphrase and a
+ * tampered file fail the same way, so the error gives nothing away. Callers
+ * must never print or log the returned secret.
+ */
+export function decryptSecret(
+  name: string,
+  passphrase: string,
+  dir: string = resolveKeystoreDir(),
+): string {
+  assertPassphrase(passphrase);
+  const stored = readStoredKeystore(name, dir);
+  return decryptParsedKeystore(name, stored, passphrase);
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function removeFile(path: string): void {
+  try {
+    unlinkSync(path);
+  } catch (error) {
+    void error;
+  }
+}
+
+function cleanupTempFiles(paths: string[]): void {
+  for (const path of paths) {
+    removeFile(path);
+  }
+}
+
+function tempPathFor(name: string, dir: string): string {
+  return join(dir, `.${name}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`);
+}
+
+function writeTempStored(name: string, dir: string, stored: StoredKeystore): string {
+  const tempPath = tempPathFor(name, dir);
+  try {
+    writeFileSync(tempPath, `${JSON.stringify(stored, null, 2)}\n`, {
+      mode: 0o600,
+      flag: 'wx',
+    });
+    chmodSync(tempPath, 0o600);
+    return tempPath;
+  } catch (error) {
+    removeFile(tempPath);
+    throw new KeystoreError(
+      `Could not write temporary keystore file for key "${name}": ${errorMessage(error)}`,
+    );
+  }
+}
+
+function verifyTempKeystore(
+  name: string,
+  tempPath: string,
+  expectedSecret: string,
+  newPassphrase: string,
+): void {
+  const stored = parseStoredKeystore(name, tempPath, tempPath);
+  const decrypted = decryptParsedKeystore(name, stored, newPassphrase);
+  if (decrypted !== expectedSecret) {
+    throw new KeystoreError(`Temporary keystore file for key "${name}" did not decrypt correctly.`);
+  }
+}
+
+function encryptRotatedSecret(
+  name: string,
+  keypair: Keypair,
+  passphrase: string,
+  previous: StoredKeystore,
+): StoredKeystore {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const candidate = encryptSecret(name, keypair, passphrase, previous.createdAt);
+    if (candidate.kdf.salt !== previous.kdf.salt && candidate.cipher.iv !== previous.cipher.iv) {
+      return candidate;
+    }
+  }
+  throw new KeystoreError(`Could not generate fresh salt and IV metadata for key "${name}".`);
+}
+
+interface RotationPlan {
+  name: string;
+  dir: string;
+  path: string;
+  original: Buffer;
+  tempPath: string;
+  entry: KeystoreEntry;
+}
+
+function prepareRotation(
+  name: string,
+  dir: string,
+  oldPassphrase: string,
+  newPassphrase: string,
+): RotationPlan {
+  const stored = readStoredKeystore(name, dir);
+  const path = keystorePath(name, dir);
+  const original = readFileSync(path);
+  const secret = decryptParsedKeystore(name, stored, oldPassphrase);
+  const keypair = parseSecret(secret);
+  const rotated = encryptRotatedSecret(name, keypair, newPassphrase, stored);
+  const tempPath = writeTempStored(name, dir, rotated);
+  try {
+    verifyTempKeystore(name, tempPath, secret, newPassphrase);
+  } catch (error) {
+    removeFile(tempPath);
+    throw error;
+  }
+  return {
+    name,
+    dir,
+    path,
+    original,
+    tempPath,
+    entry: { name: rotated.name, publicKey: rotated.publicKey, createdAt: rotated.createdAt },
+  };
+}
+
+function restoreOriginal(plan: RotationPlan): void {
+  const restorePath = tempPathFor(plan.name, plan.dir);
+  try {
+    writeFileSync(restorePath, plan.original, { mode: 0o600, flag: 'wx' });
+    chmodSync(restorePath, 0o600);
+    renameSync(restorePath, plan.path);
+  } catch (error) {
+    removeFile(restorePath);
+    throw error;
+  }
+}
+
+export function rotateKeyPassword(
+  name: string,
+  oldPassphrase: string,
+  newPassphrase: string,
+  dir: string = resolveKeystoreDir(),
+): KeystoreEntry {
+  validateKeyName(name);
+  assertPassphrase(oldPassphrase);
+  assertPassphrase(newPassphrase);
+  const plan = prepareRotation(name, dir, oldPassphrase, newPassphrase);
+  try {
+    renameSync(plan.tempPath, plan.path);
+  } catch (error) {
+    removeFile(plan.tempPath);
+    throw new KeystoreError(
+      `Could not replace keystore file for key "${name}": ${errorMessage(error)}`,
+    );
+  }
+  return plan.entry;
+}
+
+export function rotateAllKeyPasswords(
+  oldPassphrase: string,
+  newPassphrase: string,
+  dir: string = resolveKeystoreDir(),
+): KeystoreEntry[] {
+  assertPassphrase(oldPassphrase);
+  assertPassphrase(newPassphrase);
+  if (!existsSync(dir)) return [];
+  const names = readdirSync(dir)
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => file.slice(0, -'.json'.length))
+    .sort();
+  if (names.length === 0) return [];
+  const plans: RotationPlan[] = [];
+  try {
+    for (const name of names) {
+      plans.push(prepareRotation(name, dir, oldPassphrase, newPassphrase));
+    }
+  } catch (error) {
+    cleanupTempFiles(plans.map((plan) => plan.tempPath));
+    throw error;
+  }
+  const committed: RotationPlan[] = [];
+  try {
+    for (const plan of plans) {
+      renameSync(plan.tempPath, plan.path);
+      committed.push(plan);
+    }
+  } catch (error) {
+    const rollbackErrors: string[] = [];
+    for (const plan of committed) {
+      try {
+        restoreOriginal(plan);
+      } catch (rollbackError) {
+        rollbackErrors.push(`${plan.name}: ${errorMessage(rollbackError)}`);
+      }
+    }
+    cleanupTempFiles(plans.map((plan) => plan.tempPath));
+    if (rollbackErrors.length > 0) {
+      throw new KeystoreError(
+        `Could not rotate all keys: ${errorMessage(error)}; rollback failed for ${rollbackErrors.join(', ')}.`,
+      );
+    }
+    throw new KeystoreError(
+      `Could not rotate all keys: ${errorMessage(error)}; original keyfiles were restored.`,
+    );
+  }
+  return plans.map((plan) => plan.entry);
 }

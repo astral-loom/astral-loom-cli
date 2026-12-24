@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PassThrough } from 'node:stream';
 import { Keypair, StrKey, xdr } from '@stellar/stellar-sdk';
-import { parseCliScValArg } from '../../commands/soroban-invoke.js';
+import { parseCliScValArg } from '../../handlers/soroban-invoke.js';
 import {
   answerToToken,
   formatEquivalentCommand,
