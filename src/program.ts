@@ -33,6 +33,7 @@ import { networkBenchmarkCommand } from './commands/network-benchmark.js';
 import { rpcHealthCommand } from './commands/rpc-health.js';
 import { sep10Command } from './commands/sep10.js';
 import { assetCommand } from './commands/asset.js';
+import { ledgerCommand } from './commands/ledger.js';
 import { CLI_VERSION } from './version.js';
 
 /**
@@ -91,6 +92,7 @@ export function createProgram(): Command {
   program.addCommand(rpcHealthCommand);
   program.addCommand(sep10Command);
   program.addCommand(assetCommand);
+  program.addCommand(ledgerCommand);
 
   return program;
 }

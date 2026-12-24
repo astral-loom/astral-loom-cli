@@ -47,6 +47,7 @@ describe('CLI entry point', () => {
       'rpc-health',
       'sep10',
       'asset',
+      'ledger',
     ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');

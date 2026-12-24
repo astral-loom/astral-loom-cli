@@ -51,6 +51,9 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom keys rotate-password](#loom-keys-rotate-password)
     - [loom keys sign-message](#loom-keys-sign-message)
     - [loom keys verify-message](#loom-keys-verify-message)
+  - [loom ledger](#loom-ledger)
+    - [loom ledger info](#loom-ledger-info)
+    - [loom ledger watch](#loom-ledger-watch)
   - [loom local](#loom-local)
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
@@ -129,6 +132,7 @@ loom --help
 - [`loom contract-batch`](#loom-contract-batch) — Run bounded parallel read-only Soroban contract simulations from a JSON manifest
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
+- [`loom ledger`](#loom-ledger) — Inspect ledger metrics or tail live ledger closes from Horizon
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
 - [`loom network-benchmark`](#loom-network-benchmark) — Benchmark Stellar Horizon and Soroban RPC endpoints
 - [`loom repl`](#loom-repl) — Start an interactive session that keeps network, aliases and $last between commands
@@ -1352,6 +1356,84 @@ loom keys verify-message [options] <publicKey> <messageOrSignature> [signatureBa
 loom keys verify-message <publicKey> <messageOrSignature>
 loom keys verify-message <publicKey> <messageOrSignature> --json
 loom keys verify-message --help
+```
+
+### loom ledger
+
+Inspect ledger metrics or tail live ledger closes from Horizon
+
+**Usage**
+
+```sh
+loom ledger [options] [command]
+```
+
+**Examples**
+
+```sh
+loom ledger --help
+```
+
+**Subcommands**
+
+- [`loom ledger info`](#loom-ledger-info) — Show metrics for a single ledger
+- [`loom ledger watch`](#loom-ledger-watch) — Stream ledgers as they close, until interrupted
+
+#### loom ledger info
+
+Show metrics for a single ledger
+
+**Usage**
+
+```sh
+loom ledger info [options] [sequence]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[sequence]` | No | Ledger sequence to inspect (defaults to the latest ledger) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the ledger as JSON | — |
+
+**Examples**
+
+```sh
+loom ledger info
+loom ledger info --json
+loom ledger info --help
+```
+
+#### loom ledger watch
+
+Stream ledgers as they close, until interrupted
+
+**Usage**
+
+```sh
+loom ledger watch [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--max-ledgers <n>` | Stop after this many ledgers | — |
+| `--json` | Emit one JSON object per ledger (NDJSON) | — |
+
+**Examples**
+
+```sh
+loom ledger watch
+loom ledger watch --json
+loom ledger watch --help
 ```
 
 ### loom local
