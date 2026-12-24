@@ -131,7 +131,9 @@ describe('soroban-auth-sign command', () => {
       invocation: { type: 'contract_call', contractId, method: 'withdraw' },
     });
     const signed = xdr.SorobanAuthorizationEntry.fromXDR(output.signedXdr, 'base64');
-    expect(inspectAuthEntry(signed).signers[0].signatures?.[0].publicKey).toBe(signer.publicKey());
+    expect(
+      inspectAuthEntry(signed).signers[0].signatures?.[0].publicKey,
+    ).toBe(signer.publicKey());
     expect(checkAuthEntryReadiness(signed, 500).ready).toBe(true);
     expect(String(logSpy.mock.calls[0][0])).not.toContain(signer.secret());
     expect(process.exitCode).toBeUndefined();
@@ -231,8 +233,14 @@ describe('soroban-auth-sign command', () => {
       rootInvocation: (await makeEntry()).rootInvocation,
     });
     await createSorobanAuthSignCommand().parseAsync([
-      'node', 'soroban-auth-sign', sourceEntry.toXDR('base64'),
-      '--secret', signer.secret(), '--offline', '--expiration-ledger', '100',
+      'node',
+      'soroban-auth-sign',
+      sourceEntry.toXDR('base64'),
+      '--secret',
+      signer.secret(),
+      '--offline',
+      '--expiration-ledger',
+      '100',
     ]);
     expect(errorSpy.mock.calls.join(' ')).toContain('Source-account authorization entries');
     expect(process.exitCode).toBe(1);
@@ -276,8 +284,24 @@ describe('soroban-auth-sign command', () => {
     const encoded = entry.toXDR('base64');
     const cases: string[][] = [
       ['node', 'soroban-auth-sign', '--secret', signer.secret()],
-      ['node', 'soroban-auth-sign', encoded, '--file', 'entry.xdr', '--secret', signer.secret()],
-      ['node', 'soroban-auth-sign', encoded, '--secret', signer.secret(), '--password-env', 'PASS'],
+      [
+        'node',
+        'soroban-auth-sign',
+        encoded,
+        '--file',
+        'entry.xdr',
+        '--secret',
+        signer.secret(),
+      ],
+      [
+        'node',
+        'soroban-auth-sign',
+        encoded,
+        '--secret',
+        signer.secret(),
+        '--password-env',
+        'PASS',
+      ],
     ];
 
     for (const args of cases) {

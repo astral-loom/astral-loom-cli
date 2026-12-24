@@ -109,7 +109,11 @@ export async function resolveExpirationLedger(
     throw new Error('--expiration-ledger is required when --offline is used.');
   }
   const latestLedger = await getLatestLedger(rpcUrl);
-  if (!Number.isSafeInteger(latestLedger) || latestLedger <= 0 || latestLedger > 0xffffffff - 100) {
+  if (
+    !Number.isSafeInteger(latestLedger) ||
+    latestLedger <= 0 ||
+    latestLedger > 0xffffffff - 100
+  ) {
     throw new Error('RPC returned an invalid latest ledger sequence.');
   }
   return latestLedger + 100;
@@ -232,16 +236,26 @@ export function createSorobanAuthSignCommand(
         };
 
         if (options.json) {
-          console.log(JSON.stringify(result, (_key, value) =>
-            typeof value === 'bigint' ? value.toString() : value, 2));
+          console.log(
+            JSON.stringify(
+              result,
+              (_key, value) => (typeof value === 'bigint' ? value.toString() : value),
+              2,
+            ),
+          );
         } else {
           console.log(
             `Signed Soroban authorization entry for ${result.signer} on ${network.name}.`,
           );
           console.log(`Expiration ledger: ${expirationLedger}`);
           console.log('Authorized contract invocations:');
-          console.log(JSON.stringify(invocation, (_key, value) =>
-            typeof value === 'bigint' ? value.toString() : value, 2));
+          console.log(
+            JSON.stringify(
+              invocation,
+              (_key, value) => (typeof value === 'bigint' ? value.toString() : value),
+              2,
+            ),
+          );
           console.log('Signed authorization entry XDR:');
           console.log(signedXdr);
         }
