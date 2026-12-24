@@ -45,6 +45,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom keys list](#loom-keys-list)
     - [loom keys remove](#loom-keys-remove)
     - [loom keys rotate-password](#loom-keys-rotate-password)
+    - [loom keys sign-message](#loom-keys-sign-message)
+    - [loom keys verify-message](#loom-keys-verify-message)
   - [loom local](#loom-local)
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
@@ -973,6 +975,8 @@ loom keys --help
 - [`loom keys list`](#loom-keys-list) — List stored key names and public keys (never decrypts)
 - [`loom keys remove`](#loom-keys-remove) — Delete a stored key
 - [`loom keys rotate-password`](#loom-keys-rotate-password) — Re-encrypt stored key(s) with a new passphrase and fresh salt and IV
+- [`loom keys sign-message`](#loom-keys-sign-message) — Sign a message with a stored key using SEP-0053
+- [`loom keys verify-message`](#loom-keys-verify-message) — Verify a SEP-0053 signed message
 
 #### loom keys add
 
@@ -1154,6 +1158,72 @@ loom keys rotate-password [options] [name]
 loom keys rotate-password
 loom keys rotate-password --json
 loom keys rotate-password --help
+```
+
+#### loom keys sign-message
+
+Sign a message with a stored key using SEP-0053
+
+**Usage**
+
+```sh
+loom keys sign-message [options] [message]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[message]` | No | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--key <name>` | Stored key name to sign with | — |
+| `--file <path>` | Read the message bytes from a file | — |
+| `--password-env <envVar>` | Read the passphrase from this environment variable | — |
+| `--json` | Output the signature as JSON | — |
+
+**Examples**
+
+```sh
+loom keys sign-message
+loom keys sign-message --json
+loom keys sign-message --help
+```
+
+#### loom keys verify-message
+
+Verify a SEP-0053 signed message
+
+**Usage**
+
+```sh
+loom keys verify-message [options] <publicKey> <messageOrSignature> [signatureBase64]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | — | — |
+| `<messageOrSignature>` | Yes | — | — |
+| `[signatureBase64]` | No | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--file <path>` | Read the message bytes from a file | — |
+| `--json` | Output the verification result as JSON | — |
+
+**Examples**
+
+```sh
+loom keys verify-message <publicKey> <messageOrSignature>
+loom keys verify-message <publicKey> <messageOrSignature> --json
+loom keys verify-message --help
 ```
 
 ### loom local
