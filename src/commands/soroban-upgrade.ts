@@ -135,7 +135,10 @@ export const sorobanUpgradeCommand = new Command('soroban-upgrade')
   .option('-s, --source <secretOrAlias>', 'Source secret seed or named encrypted keystore key')
   .option('-n, --network <network>', 'Network (testnet, mainnet, futurenet)', 'testnet')
   .option('--rpc-url <url>', 'Custom Soroban RPC endpoint URL')
-  .option('--password-env <envVar>', 'Read the named keystore passphrase from this environment variable')
+  .option(
+    '--password-env <envVar>',
+    'Read the named keystore passphrase from this environment variable',
+  )
   .option('--dry-run', 'Simulate WASM installation and preview ABI changes without submitting')
   .option('--allow-breaking', 'Allow removed or signature-changed contract methods')
   .option('--json', 'Output a machine-readable JSON report')
@@ -190,7 +193,12 @@ export const sorobanUpgradeCommand = new Command('soroban-upgrade')
       );
       if (options.dryRun) {
         const report: UpgradeReport = {
-          contractId, network: net.name, wasmHash, wasmSize: wasmBytes.length, diff, status: 'dry-run',
+          contractId,
+          network: net.name,
+          wasmHash,
+          wasmSize: wasmBytes.length,
+          diff,
+          status: 'dry-run',
         };
         if (options.json) console.log(JSON.stringify(report, null, 2));
         else console.log(formatUpgradeReport(report));
