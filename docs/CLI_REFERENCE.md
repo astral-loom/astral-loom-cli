@@ -26,6 +26,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom alias list](#loom-alias-list)
     - [loom alias remove](#loom-alias-remove)
     - [loom alias set](#loom-alias-set)
+  - [loom asset](#loom-asset)
+    - [loom asset info](#loom-asset-info)
   - [loom balance](#loom-balance)
   - [loom config](#loom-config)
     - [loom config get](#loom-config-get)
@@ -52,8 +54,12 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
     - [loom local status](#loom-local-status)
+  - [loom network-benchmark](#loom-network-benchmark)
   - [loom repl](#loom-repl)
+  - [loom rpc-health](#loom-rpc-health)
   - [loom self-check](#loom-self-check)
+  - [loom sep10](#loom-sep10)
+    - [loom sep10 auth](#loom-sep10-auth)
   - [loom snapshot](#loom-snapshot)
     - [loom snapshot diff](#loom-snapshot-diff)
   - [loom soroban](#loom-soroban)
@@ -115,6 +121,7 @@ loom --help
 - [`loom account`](#loom-account) — Manage Stellar accounts
 - [`loom airgap`](#loom-airgap) — Air-gapped offline signing bundles (export, inspect, sign, import)
 - [`loom alias`](#loom-alias) — Manage address book and contract aliases (@name)
+- [`loom asset`](#loom-asset) — Inspect Stellar assets
 - [`loom balance`](#loom-balance) — Check account balances and trustlines
 - [`loom config`](#loom-config) — Manage loom CLI configuration
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
@@ -122,8 +129,11 @@ loom --help
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
+- [`loom network-benchmark`](#loom-network-benchmark) — Benchmark Stellar Horizon and Soroban RPC endpoints
 - [`loom repl`](#loom-repl) — Start an interactive session that keeps network, aliases and $last between commands
+- [`loom rpc-health`](#loom-rpc-health) — Check Horizon and Soroban RPC health
 - [`loom self-check`](#loom-self-check) — Check that the CLI, its Stellar SDK and Node.js versions match, and that the target Horizon and Soroban RPC protocol is one the SDK can decode
+- [`loom sep10`](#loom-sep10) — Run SEP-10 Stellar Web Authentication flows
 - [`loom snapshot`](#loom-snapshot) — Export complete Horizon account and Soroban contract state to JSON
 - [`loom soroban`](#loom-soroban) — Soroban smart contract lifecycle utilities
 - [`loom soroban-bindings`](#loom-soroban-bindings) — Generate typed TypeScript client bindings from a Soroban contract spec
@@ -613,6 +623,58 @@ loom alias set [options] <name> <address>
 loom alias set <name> <address>
 loom alias set <name> <address> --json
 loom alias set --help
+```
+
+### loom asset
+
+Inspect Stellar assets
+
+**Usage**
+
+```sh
+loom asset [options] [command]
+```
+
+**Examples**
+
+```sh
+loom asset --help
+```
+
+**Subcommands**
+
+- [`loom asset info`](#loom-asset-info) — Combine Horizon asset metrics with SEP-0001 stellar.toml metadata
+
+#### loom asset info
+
+Combine Horizon asset metrics with SEP-0001 stellar.toml metadata
+
+**Usage**
+
+```sh
+loom asset info [options] <CODE:ISSUER>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<CODE:ISSUER>` | Yes | Issued asset in CODE:ISSUER format | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--no-toml` | Do not fetch stellar.toml metadata | — |
+| `--json` | Output result as JSON | — |
+
+**Examples**
+
+```sh
+loom asset info <CODE:ISSUER>
+loom asset info <CODE:ISSUER> --json
+loom asset info --help
 ```
 
 ### loom balance
@@ -1355,6 +1417,35 @@ loom local status --json
 loom local status --help
 ```
 
+### loom network-benchmark
+
+Benchmark Stellar Horizon and Soroban RPC endpoints
+
+**Usage**
+
+```sh
+loom network-benchmark [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc <url>` | Soroban RPC endpoint (repeatable) | `[]` |
+| `--horizon <url>` | Horizon endpoint (repeatable) | `[]` |
+| `--runs <n>` | Number of probes per endpoint | `5` |
+| `--timeout <ms>` | Timeout per probe in milliseconds | `5000` |
+| `--json` | Output benchmark metrics as JSON | — |
+
+**Examples**
+
+```sh
+loom network-benchmark
+loom network-benchmark --json
+loom network-benchmark --help
+```
+
 ### loom repl
 
 Start an interactive session that keeps network, aliases and $last between commands
@@ -1378,6 +1469,35 @@ loom repl [options]
 ```sh
 loom repl
 loom repl --help
+```
+
+### loom rpc-health
+
+Check Horizon and Soroban RPC health
+
+**Usage**
+
+```sh
+loom rpc-health [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Override the Soroban RPC URL | — |
+| `--horizon-url <url>` | Override the Horizon URL | — |
+| `--timeout <ms>` | Request timeout in milliseconds | `5000` |
+| `--max-lag <ledgers>` | Maximum allowed Horizon/RPC ledger drift | `5` |
+| `--json` | Output the health report as JSON | — |
+
+**Examples**
+
+```sh
+loom rpc-health
+loom rpc-health --json
+loom rpc-health --help
 ```
 
 ### loom self-check
@@ -1407,6 +1527,66 @@ loom self-check [options]
 loom self-check
 loom self-check --json
 loom self-check --help
+```
+
+### loom sep10
+
+Run SEP-10 Stellar Web Authentication flows
+
+**Usage**
+
+```sh
+loom sep10 [options] [command]
+```
+
+**Examples**
+
+```sh
+loom sep10 --help
+```
+
+**Subcommands**
+
+- [`loom sep10 auth`](#loom-sep10-auth) — Authenticate to a Stellar anchor and obtain a JWT
+
+#### loom sep10 auth
+
+Authenticate to a Stellar anchor and obtain a JWT
+
+**Usage**
+
+```sh
+loom sep10 auth [options] <domain>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<domain>` | Yes | Anchor home domain | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--account <account>` | Stellar account public key Required. | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--secret-env <envVar>` | Read the signing secret from this environment variable | — |
+| `--key-alias <alias>` | Read and decrypt a signing key from the local keystore | — |
+| `--keystore <alias>` | Alias for --key-alias | — |
+| `--key <alias>` | Alias for --key-alias | — |
+| `--password-env <envVar>` | Read the keystore passphrase from this environment variable | — |
+| `--web-auth-endpoint <url>` | Override WEB_AUTH_ENDPOINT | — |
+| `--signing-key <signingKey>` | Override the anchor signing key | — |
+| `--token-only` | Print only the raw JWT | — |
+| `--json` | Output authentication result as JSON | — |
+
+**Examples**
+
+```sh
+loom sep10 auth <domain>
+loom sep10 auth <domain> --json
+loom sep10 auth --help
 ```
 
 ### loom snapshot
