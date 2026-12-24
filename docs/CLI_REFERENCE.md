@@ -44,6 +44,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom keys generate](#loom-keys-generate)
     - [loom keys list](#loom-keys-list)
     - [loom keys remove](#loom-keys-remove)
+    - [loom keys rotate-password](#loom-keys-rotate-password)
     - [loom keys sign-message](#loom-keys-sign-message)
     - [loom keys verify-message](#loom-keys-verify-message)
   - [loom local](#loom-local)
@@ -973,6 +974,7 @@ loom keys --help
 - [`loom keys generate`](#loom-keys-generate) — Generate a new keypair and store it encrypted under a name
 - [`loom keys list`](#loom-keys-list) — List stored key names and public keys (never decrypts)
 - [`loom keys remove`](#loom-keys-remove) — Delete a stored key
+- [`loom keys rotate-password`](#loom-keys-rotate-password) — Re-encrypt stored key(s) with a new passphrase and fresh salt and IV
 - [`loom keys sign-message`](#loom-keys-sign-message) — Sign a message with a stored key using SEP-0053
 - [`loom keys verify-message`](#loom-keys-verify-message) — Verify a SEP-0053 signed message
 
@@ -1123,6 +1125,39 @@ loom keys remove [options] <name>
 loom keys remove <name>
 loom keys remove <name> --json
 loom keys remove --help
+```
+
+#### loom keys rotate-password
+
+Re-encrypt stored key(s) with a new passphrase and fresh salt and IV
+
+**Usage**
+
+```sh
+loom keys rotate-password [options] [name]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[name]` | No | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--all` | Rotate every stored key | — |
+| `--old-password-env <envVar>` | Read the current passphrase from this environment variable | — |
+| `--new-password-env <envVar>` | Read the new passphrase from this environment variable | — |
+| `--json` | Output the rotated key entries as JSON | — |
+
+**Examples**
+
+```sh
+loom keys rotate-password
+loom keys rotate-password --json
+loom keys rotate-password --help
 ```
 
 #### loom keys sign-message
