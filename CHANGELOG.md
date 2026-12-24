@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `loom keys rotate-password [name|--all]` re-encrypts stored keyfiles with a new passphrase and freshly generated salt/IV, verifying the temporary `0600` file decrypts before atomically renaming it into place, rolling back on failure, and supporting `--old-password-env`, `--new-password-env` and `--json` (closes #80).
 - `loom account vanity [--prefix <chars>] [--suffix <chars>]` searches offline for a matching keypair on `worker_threads`, with `--threads`, `--max-attempts`, `--reveal-secret` and `--json`. Impossible patterns are rejected before any worker starts, and all workers stop on the first match or Ctrl+C (closes #88).
 - `loom tx path-payment` finds the best Horizon route for a `strict-send` or `strict-receive` payment, applies `--slippage-bps` with BigInt arithmetic, and prints the hops, rate, bound and unsigned XDR (closes #93).
 - `loom tx trustline --action <add|update|remove>` builds `changeTrust` envelopes and refuses changes the network would reject, such as removing a trustline that still has a balance or liabilities. `--offline --sequence <n>` skips Horizon (closes #94).
