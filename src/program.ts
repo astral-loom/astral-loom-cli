@@ -28,6 +28,7 @@ import { contractBatchCommand } from './commands/contract-batch.js';
 import { selfCheckCommand } from './commands/self-check.js';
 import { aliasCommand } from './commands/alias.js';
 import { sorobanCommand } from './commands/soroban-extend-ttl.js';
+import { sorobanSacCommand } from './commands/soroban-sac.js';
 import { snapshotCommand } from './commands/snapshot.js';
 import { networkBenchmarkCommand } from './commands/network-benchmark.js';
 import { rpcHealthCommand } from './commands/rpc-health.js';
@@ -85,6 +86,9 @@ export function createProgram(): Command {
   program.addCommand(contractBatchCommand);
   program.addCommand(selfCheckCommand);
   program.addCommand(aliasCommand);
+  if (!sorobanCommand.commands.some((c) => c.name() === sorobanSacCommand.name())) {
+    sorobanCommand.addCommand(sorobanSacCommand);
+  }
   program.addCommand(sorobanCommand);
   program.addCommand(snapshotCommand);
   program.addCommand(networkBenchmarkCommand);
