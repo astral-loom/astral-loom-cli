@@ -1,7 +1,10 @@
 import { Command } from 'commander';
+import { Keypair } from '@stellar/stellar-sdk';
+import { readFileSync } from 'node:fs';
 import type { Readable } from 'node:stream';
 import {
   addKey,
+  decryptSecret,
   generateKey,
   getKeyEntry,
   keyExists,
@@ -9,9 +12,21 @@ import {
   listKeys,
   removeKey,
   resolveKeystoreDir,
+  rotateAllKeyPasswords,
+  rotateKeyPassword,
   validateKeyName,
   type KeystoreEntry,
 } from '../keystore/store.js';
+import {
+  deriveSep5Keypair,
+  deriveSep5Node,
+  generateMnemonic,
+  MAX_INDEX,
+  mnemonicToSeed,
+  sep5Path,
+  type MnemonicWordCount,
+} from '../keystore/hd.js';
+import { hashMessage, signMessage, verifyMessage } from '../keystore/sep53.js';
 import { errorSafe } from '../utils/logger.js';
 
 export interface KeysCommandDeps {
@@ -106,10 +121,32 @@ export async function promptHidden(
   });
 }
 
-function fail(error: unknown): void {
+function fail(error: unknown, json?: boolean): void {
   const message = error instanceof Error ? error.message : String(error);
-  errorSafe(`Error: ${message}`);
+  if (json) {
+    errorSafe(JSON.stringify({ error: message }));
+  } else {
+    errorSafe(`Error: ${message}`);
+  }
   process.exitCode = 1;
+}
+
+function loadMessage(message: string | undefined, file: string | undefined): string | Uint8Array {
+  if (message !== undefined && file !== undefined) {
+    throw new KeystoreError('Provide either a message argument or --file <path>, not both.');
+  }
+  if (file !== undefined) {
+    try {
+      return readFileSync(file);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new KeystoreError(`Could not read message file "${file}": ${detail}`);
+    }
+  }
+  if (message === undefined) {
+    throw new KeystoreError('A message is required. Pass a message argument or --file <path>.');
+  }
+  return message;
 }
 
 function printEntry(entry: KeystoreEntry, json: boolean | undefined, verb: string): void {
@@ -124,6 +161,61 @@ function printEntry(entry: KeystoreEntry, json: boolean | undefined, verb: strin
 interface PasswordOptions {
   passwordEnv?: string;
   json?: boolean;
+}
+
+interface ImportMnemonicOptions extends PasswordOptions {
+  index?: string;
+  mnemonicEnv?: string;
+  passphraseEnv?: string;
+  dryRun?: boolean;
+}
+
+function parseIndex(raw: string | undefined): number {
+  if (raw === undefined) return 0;
+  if (!/^\d+$/.test(raw)) {
+    throw new KeystoreError(`Invalid --index: expected a non-negative integer up to ${MAX_INDEX}.`);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value > MAX_INDEX) {
+    throw new KeystoreError(`Invalid --index: expected a non-negative integer up to ${MAX_INDEX}.`);
+  }
+  return value;
+}
+
+const MAX_HD_ACCOUNTS = 1000;
+
+interface GenerateHdOptions {
+  words?: string;
+  accounts?: string;
+  revealMnemonic?: boolean;
+  json?: boolean;
+}
+
+interface HdAccountPreview {
+  index: number;
+  path: string;
+  publicKey: string;
+}
+
+function parseWordCount(raw: string = '12'): MnemonicWordCount {
+  if (raw === '12') return 12;
+  if (raw === '24') return 24;
+  throw new KeystoreError('Invalid --words: expected 12 or 24.');
+}
+
+function parseAccountCount(raw: string = '1'): number {
+  if (!/^\d+$/.test(raw)) {
+    throw new KeystoreError(
+      `Invalid --accounts: expected an integer from 1 to ${MAX_HD_ACCOUNTS}.`,
+    );
+  }
+  const count = Number(raw);
+  if (!Number.isSafeInteger(count) || count < 1 || count > MAX_HD_ACCOUNTS) {
+    throw new KeystoreError(
+      `Invalid --accounts: expected an integer from 1 to ${MAX_HD_ACCOUNTS}.`,
+    );
+  }
+  return count;
 }
 
 export function createKeysCommand(deps: KeysCommandDeps = {}): Command {
@@ -204,6 +296,95 @@ export function createKeysCommand(deps: KeysCommandDeps = {}): Command {
     });
 
   keys
+    .command('import-mnemonic <name>')
+    .description('Derive a Stellar key from a BIP-39 mnemonic using SEP-0005')
+    .option('--index <n>', "Account index for m/44'/148'/<n>'", '0')
+    .option('--mnemonic-env <envVar>', 'Read the BIP-39 mnemonic from this environment variable')
+    .option(
+      '--passphrase-env <envVar>',
+      'Read the optional BIP-39 passphrase from this environment variable',
+    )
+    .option(
+      '--password-env <envVar>',
+      'Read the keystore passphrase from this environment variable',
+    )
+    .option('--dry-run', 'Print derived public keys for indices 0..N without storing')
+    .option('--json', 'Output the stored key entry as JSON')
+    .action(async (name: string, options: ImportMnemonicOptions): Promise<void> => {
+      try {
+        const index = parseIndex(options.index);
+        if (options.dryRun) validateKeyName(name);
+        else assertAbsent(name);
+        const mnemonic =
+          options.mnemonicEnv !== undefined
+            ? fromEnv(options.mnemonicEnv, 'mnemonic')
+            : await prompt('Mnemonic: ');
+        const mnemonicPassphrase =
+          options.passphraseEnv !== undefined
+            ? fromEnv(options.passphraseEnv, 'BIP-39 passphrase')
+            : '';
+        if (options.dryRun) {
+          const derived: { index: number; publicKey: string }[] = [];
+          for (let account = 0; account <= index; account += 1) {
+            const keypair = deriveSep5Keypair(mnemonic, account, mnemonicPassphrase);
+            derived.push({ index: account, publicKey: keypair.publicKey() });
+          }
+          if (options.json) {
+            console.log(JSON.stringify(derived, null, 2));
+          } else {
+            for (const item of derived) console.log(item.publicKey);
+          }
+          return;
+        }
+        const keypair = deriveSep5Keypair(mnemonic, index, mnemonicPassphrase);
+        const password = await resolvePassphrase({ passwordEnv: options.passwordEnv });
+        const entry = addKey(name, keypair.secret(), password, dir());
+        printEntry(entry, options.json, 'Imported');
+      } catch (error) {
+        fail(error);
+      }
+    });
+
+  keys
+    .command('generate-hd')
+    .description('Generate an offline BIP-39 mnemonic and preview SEP-0005 accounts')
+    .option('--words <12|24>', 'Mnemonic word count', '12')
+    .option('--accounts <count>', 'Number of SEP-0005 accounts to preview (1-1000)', '1')
+    .option('--reveal-mnemonic', 'Print the mnemonic instead of masking it')
+    .option('--json', 'Output the mnemonic and derived public keys as JSON')
+    .action((options: GenerateHdOptions): void => {
+      try {
+        const wordCount = parseWordCount(options.words);
+        const accountCount = parseAccountCount(options.accounts);
+        const mnemonic = generateMnemonic(wordCount);
+        const seed = mnemonicToSeed(mnemonic);
+        const accounts: HdAccountPreview[] = Array.from({ length: accountCount }, (_, index) => {
+          const node = deriveSep5Node(seed, index);
+          const keypair = Keypair.fromRawEd25519Seed(node.privateKey);
+          return { index, path: sep5Path(index), publicKey: keypair.publicKey() };
+        });
+        if (options.json) {
+          console.log(JSON.stringify({ words: wordCount, mnemonic, accounts }, null, 2));
+          return;
+        }
+        if (options.revealMnemonic) {
+          console.log(`Mnemonic: ${mnemonic}`);
+          console.log(
+            '⚠️  Anyone with this mnemonic controls all derived accounts. Never share it or commit it.',
+          );
+        } else {
+          console.log('Mnemonic: [hidden]  Pass --reveal-mnemonic to print it.');
+        }
+        console.log('Accounts:');
+        for (const account of accounts) {
+          console.log(`  ${account.index}  ${account.path}  ${account.publicKey}`);
+        }
+      } catch (error) {
+        fail(error);
+      }
+    });
+
+  keys
     .command('list')
     .description('List stored key names and public keys (never decrypts)')
     .option('--json', 'Output the key entries as JSON')
@@ -241,6 +422,164 @@ export function createKeysCommand(deps: KeysCommandDeps = {}): Command {
         fail(error);
       }
     });
+
+  keys
+    .command('rotate-password [name]')
+    .description('Re-encrypt stored key(s) with a new passphrase and fresh salt and IV')
+    .option('--all', 'Rotate every stored key')
+    .option(
+      '--old-password-env <envVar>',
+      'Read the current passphrase from this environment variable',
+    )
+    .option('--new-password-env <envVar>', 'Read the new passphrase from this environment variable')
+    .option('--json', 'Output the rotated key entries as JSON')
+    .action(
+      async (
+        name: string | undefined,
+        options: {
+          all?: boolean;
+          oldPasswordEnv?: string;
+          newPasswordEnv?: string;
+          json?: boolean;
+        },
+      ): Promise<void> => {
+        try {
+          if (options.all && name !== undefined) {
+            throw new KeystoreError('Provide either a key name or --all, not both.');
+          }
+          if (!options.all && name === undefined) {
+            throw new KeystoreError('A key name or --all is required.');
+          }
+          const oldPassphrase =
+            options.oldPasswordEnv !== undefined
+              ? fromEnv(options.oldPasswordEnv, 'current passphrase')
+              : await prompt('Current passphrase: ');
+          let newPassphrase: string;
+          if (options.newPasswordEnv !== undefined) {
+            newPassphrase = fromEnv(options.newPasswordEnv, 'new passphrase');
+          } else {
+            newPassphrase = await prompt('New passphrase: ');
+            const confirmation = await prompt('Confirm new passphrase: ');
+            if (newPassphrase !== confirmation) {
+              throw new KeystoreError('New passphrases do not match. Nothing was rotated.');
+            }
+          }
+          if (options.all) {
+            const entries = rotateAllKeyPasswords(oldPassphrase, newPassphrase, dir());
+            if (options.json) {
+              console.log(JSON.stringify(entries, null, 2));
+            } else if (entries.length === 0) {
+              console.log('No keys stored.');
+            } else {
+              console.log(`Rotated passwords for ${entries.length} key(s).`);
+              for (const entry of entries) {
+                console.log(`${entry.name}  ${entry.publicKey}`);
+              }
+            }
+            return;
+          }
+          const entry = rotateKeyPassword(name as string, oldPassphrase, newPassphrase, dir());
+          if (options.json) {
+            console.log(JSON.stringify(entry, null, 2));
+          } else {
+            console.log(`Rotated password for key "${entry.name}".`);
+            console.log(`Public key: ${entry.publicKey}`);
+          }
+        } catch (error) {
+          fail(error);
+        }
+      },
+    );
+
+  keys
+    .command('sign-message [message]')
+    .description('Sign a message with a stored key using SEP-0053')
+    .option('--key <name>', 'Stored key name to sign with')
+    .option('--file <path>', 'Read the message bytes from a file')
+    .option('--password-env <envVar>', 'Read the passphrase from this environment variable')
+    .option('--json', 'Output the signature as JSON')
+    .action(
+      async (
+        message: string | undefined,
+        options: PasswordOptions & { key?: string; file?: string },
+      ): Promise<void> => {
+        try {
+          if (options.key === undefined) {
+            throw new KeystoreError('A key name is required. Pass --key <name>.');
+          }
+          validateKeyName(options.key);
+          const payload = loadMessage(message, options.file);
+          const passphrase =
+            options.passwordEnv !== undefined
+              ? fromEnv(options.passwordEnv, 'passphrase')
+              : await prompt('Passphrase: ');
+          const secret = decryptSecret(options.key, passphrase, dir());
+          const entry = getKeyEntry(options.key, dir());
+          const signature = signMessage(secret, payload).toString('base64');
+          const messageHash = hashMessage(payload).toString('hex');
+          if (options.json) {
+            console.log(
+              JSON.stringify({ publicKey: entry.publicKey, signature, messageHash }, null, 2),
+            );
+          } else {
+            console.log(`Public key: ${entry.publicKey}`);
+            console.log(`Message hash: ${messageHash}`);
+            console.log(`Signature: ${signature}`);
+          }
+        } catch (error) {
+          fail(error, options.json);
+        }
+      },
+    );
+
+  keys
+    .command('verify-message <publicKey> <messageOrSignature> [signatureBase64]')
+    .description('Verify a SEP-0053 signed message')
+    .option('--file <path>', 'Read the message bytes from a file')
+    .option('--json', 'Output the verification result as JSON')
+    .action(
+      (
+        publicKey: string,
+        messageOrSignature: string,
+        signatureBase64: string | undefined,
+        options: { file?: string; json?: boolean },
+      ): void => {
+        try {
+          let message: string | undefined;
+          let signature: string;
+          if (options.file !== undefined) {
+            if (signatureBase64 !== undefined) {
+              throw new KeystoreError(
+                'Provide either a message argument or --file <path>, not both.',
+              );
+            }
+            signature = messageOrSignature;
+          } else {
+            if (signatureBase64 === undefined) {
+              throw new KeystoreError(
+                'Missing <signatureBase64>. Usage: loom keys verify-message <publicKey> <message> <signatureBase64>',
+              );
+            }
+            message = messageOrSignature;
+            signature = signatureBase64;
+          }
+          const payload = loadMessage(message, options.file);
+          const valid = verifyMessage(publicKey, payload, signature);
+          if (options.json) {
+            console.log(JSON.stringify({ publicKey, valid }, null, 2));
+          } else if (valid) {
+            console.log(`✅ Signature is valid for ${publicKey}.`);
+          } else {
+            console.log(`❌ Invalid signature for ${publicKey}.`);
+          }
+          if (!valid) {
+            process.exitCode = 1;
+          }
+        } catch (error) {
+          fail(error, options.json);
+        }
+      },
+    );
 
   keys
     .command('remove <name>')
