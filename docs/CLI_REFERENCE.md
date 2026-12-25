@@ -85,6 +85,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom tx clawback](#loom-tx-clawback)
     - [loom tx history](#loom-tx-history)
     - [loom tx path-payment](#loom-tx-path-payment)
+    - [loom tx preconditions](#loom-tx-preconditions)
     - [loom tx simulate-batch](#loom-tx-simulate-batch)
     - [loom tx trustline](#loom-tx-trustline)
     - [loom tx watch-submit](#loom-tx-watch-submit)
@@ -2173,6 +2174,7 @@ loom tx --help
 - [`loom tx clawback`](#loom-tx-clawback) — Build unsigned regulated asset clawback or claimable-balance clawback transactions
 - [`loom tx history`](#loom-tx-history) — List account operations or transactions with filtering and export
 - [`loom tx path-payment`](#loom-tx-path-payment) — Find a DEX route and build a path payment with slippage protection
+- [`loom tx preconditions`](#loom-tx-preconditions) — Attach CAP-21 preconditions to an unsigned transaction envelope
 - [`loom tx simulate-batch`](#loom-tx-simulate-batch) — Validate a sequential batch of XDR envelopes with virtual sequence state
 - [`loom tx trustline`](#loom-tx-trustline) — Build a transaction that adds, updates or removes an asset trustline
 - [`loom tx watch-submit`](#loom-tx-watch-submit) — Submit an XDR envelope, recover from Horizon 504/503 timeouts, and optionally fee-bump
@@ -2406,6 +2408,44 @@ loom tx path-payment [options]
 loom tx path-payment
 loom tx path-payment --json
 loom tx path-payment --help
+```
+
+#### loom tx preconditions
+
+Attach CAP-21 preconditions to an unsigned transaction envelope
+
+**Usage**
+
+```sh
+loom tx preconditions [options] <xdrString>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrString>` | Yes | Base64 transaction envelope XDR | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--network-passphrase <passphrase>` | Explicit network passphrase | — |
+| `--min-ledger <n>` | Earliest ledger the transaction is valid in | — |
+| `--max-ledger <n>` | Latest ledger the transaction is valid in (0 means unbounded) | — |
+| `--min-seq-num <n>` | Minimum source account sequence number | — |
+| `--min-seq-age <sec>` | Minimum source account sequence age, in seconds | — |
+| `--min-seq-ledger-gap <n>` | Minimum ledger gap since the source account last changed | — |
+| `--extra-signer <key>` | Extra required signer (repeatable, max 2) | `[]` |
+| `--json` | Output the preconditions summary and XDR as JSON | — |
+
+**Examples**
+
+```sh
+loom tx preconditions <xdrString>
+loom tx preconditions <xdrString> --json
+loom tx preconditions --help
 ```
 
 #### loom tx simulate-batch

@@ -187,6 +187,7 @@ describe('tx command wiring', () => {
       'claimable-claim',
       'build-payment',
       'batch-payment',
+      'preconditions',
     ]);
   });
 });
