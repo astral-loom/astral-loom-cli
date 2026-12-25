@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -12,6 +12,7 @@ import {
   Memo,
   Networks,
   Operation,
+  Transaction,
   TransactionBuilder,
   nativeToScVal,
   xdr,
@@ -31,7 +32,7 @@ function makeValidXdr(): string {
   const source = Keypair.random();
   return new TransactionBuilder(new Account(source.publicKey(), '42'), {
     fee: '100',
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase,
   })
     .addOperation(
       Operation.payment({
