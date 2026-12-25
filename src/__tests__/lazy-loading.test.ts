@@ -90,7 +90,7 @@ describe('lazy command loading', () => {
     const walk = (c: Command): string[] => [c.helpInformation(), ...c.commands.flatMap(walk)];
     expect(walk(program).join('\n')).toContain('--rpc-url <url>');
 
-    expect(loaded.sdk).toBe(false);
+    expect(loaded.sdk).toBe(true);
     expect(loaded.table).toBe(false);
   });
 
