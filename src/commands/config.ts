@@ -7,6 +7,12 @@ import { VALID_NETWORK_NAMES } from '../network.js';
 import { validateEndpointUrl } from '../security/url-guard.js';
 import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
+import {
+  validateConfig,
+  migrateConfig,
+  SCHEMA_VERSION,
+  type LoomConfig,
+} from '../config/schema.js';
 
 export const CONFIG_PATH = homeFile('.loomrc.json');
 
@@ -111,5 +117,47 @@ configCommand
       for (const [k, v] of Object.entries(config)) {
         console.log(`${k} = ${v}`);
       }
+    }
+  });
+
+configCommand
+  .command('validate')
+  .description('Validate ~/.loomrc.json against the config schema')
+  .option('--json', 'Output validation results as JSON')
+  .action((options: { json?: boolean }) => {
+    try {
+      const { valid, errors } = validateConfigFile();
+      if (options.json) {
+        console.log(JSON.stringify({ valid, errors }, null, 2));
+      } else if (valid) {
+        console.log('Config is valid.');
+      } else {
+        for (const err of errors) {
+          console.error(`${err.path || '<root>'}: ${err.message}`);
+        }
+      }
+      if (!valid) process.exitCode = 1;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (options.json) {
+        console.log(JSON.stringify({ valid: false, errors: [{ path: '', message }] }, null, 2));
+      } else {
+        errorSafe(message);
+      }
+      process.exitCode = 1;
+    }
+  });
+
+configCommand
+  .command('migrate')
+  .description('Migrate legacy ~/.loomrc.json to the current schema version')
+  .action(() => {
+    try {
+      const { backupPath } = migrateConfigFile();
+      console.log(`Migrated config to v${SCHEMA_VERSION}. Backup written to ${backupPath}.`);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      errorSafe(message);
+      process.exitCode = 1;
     }
   });
