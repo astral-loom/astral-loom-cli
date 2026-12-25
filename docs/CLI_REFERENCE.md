@@ -13,6 +13,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom account](#loom-account)
     - [loom account create](#loom-account-create)
     - [loom account generate](#loom-account-generate)
+    - [loom account inspect](#loom-account-inspect)
     - [loom account multisig-setup](#loom-account-multisig-setup)
     - [loom account resolve](#loom-account-resolve)
     - [loom account vanity](#loom-account-vanity)
@@ -177,6 +178,7 @@ loom account --help
 
 - [`loom account create`](#loom-account-create) — Create and fund a new testnet or futurenet account via Friendbot
 - [`loom account generate`](#loom-account-generate) — Generate a new Stellar Ed25519 keypair locally (offline)
+- [`loom account inspect`](#loom-account-inspect) — Inspect a Stellar account: sequence, reserve math, thresholds, flags, signers, and data entries
 - [`loom account multisig-setup`](#loom-account-multisig-setup) — Build and audit an atomic multi-sig setOptions transaction with lockout detection
 - [`loom account resolve`](#loom-account-resolve) — Resolve an @alias or pass through a Stellar address
 - [`loom account vanity`](#loom-account-vanity) — Search offline for a keypair whose public key has a chosen prefix or suffix
@@ -228,6 +230,37 @@ loom account generate [options]
 loom account generate
 loom account generate --json
 loom account generate --help
+```
+
+#### loom account inspect
+
+Inspect a Stellar account: sequence, reserve math, thresholds, flags, signers, and data entries
+
+**Usage**
+
+```sh
+loom account inspect [options] <publicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Public key (G...) of the account to inspect | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the inspection report as JSON | — |
+
+**Examples**
+
+```sh
+loom account inspect <publicKey>
+loom account inspect <publicKey> --json
+loom account inspect --help
 ```
 
 #### loom account multisig-setup

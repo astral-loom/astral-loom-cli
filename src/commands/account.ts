@@ -81,3 +81,18 @@ accountCommand
     const { runAccountResolve } = await import('../handlers/account.js');
     runAccountResolve(addressOrAlias, options);
   });
+
+accountCommand
+  .command('inspect')
+  .description(
+    'Inspect a Stellar account: sequence, reserve math, thresholds, flags, signers, and data entries',
+  )
+  .argument('<publicKey>', 'Public key (G...) of the account to inspect')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--json', 'Output the inspection report as JSON')
+  .action(
+    async (publicKey: string, options: { network: string; json?: boolean }, command: Command) => {
+      const { runAccountInspect } = await import('../handlers/account.js');
+      await runAccountInspect(publicKey, options, command);
+    },
+  );
