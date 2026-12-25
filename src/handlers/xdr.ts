@@ -413,6 +413,576 @@ export async function runVerifySig(
 /** Smallest per-operation fee the network accepts, in stroops. */
 export const MIN_BASE_FEE_STROOPS = 100n;
 
+/** Maximum number of operations the Stellar protocol allows in one transaction. */
+export const MAX_TRANSACTION_OPERATIONS = 100;
+
+const MAX_MEMO_TEXT_BYTES = 28;
+const UINT64_MAX = 18446744073709551615n;
+
+export type ValidationStatus = 'pass' | 'warn' | 'fail';
+
+export interface ValidationCheck {
+  id: string;
+  label: string;
+  status: ValidationStatus;
+  message: string;
+}
+
+export interface ValidationSummary {
+  pass: number;
+  warn: number;
+  fail: number;
+}
+
+export interface FeeReport {
+  totalStroops: string;
+  perOperationStroops: string;
+  operationCount: number;
+}
+
+export interface TimeBoundsReport {
+  minTime: string | null;
+  maxTime: string | null;
+  validFrom: string | null;
+  expiresAt: string | null;
+  infinite: boolean;
+  expired: boolean;
+  notYetValid: boolean;
+  remainingSeconds: number | null;
+}
+
+export interface MemoLike {
+  type: string;
+  value: string | Uint8Array | null;
+}
+
+export interface MemoReport {
+  type: string;
+  value: string | null;
+  valid: boolean;
+  reason: string;
+}
+
+export interface SignatureHintMatch {
+  index: number;
+  hint: string;
+  matchedAccounts: string[];
+  matched: boolean;
+  valid: boolean;
+}
+
+export interface InnerTransactionReport {
+  source: string;
+  sequence: string;
+  operationCount: number;
+  operationTypes: string[];
+  fee: FeeReport;
+  timeBounds: TimeBoundsReport;
+  memo: MemoReport;
+  signatures: SignatureHintMatch[];
+}
+
+export interface FeeBumpReport {
+  feeSource: string;
+  inner: InnerTransactionReport;
+}
+
+export interface EnvelopeValidation {
+  envelopeType: 'tx' | 'feeBump';
+  source: string;
+  operationCount: number;
+  operationTypes: string[];
+  fee: FeeReport;
+  timeBounds: TimeBoundsReport;
+  memo: MemoReport;
+  signatures: SignatureHintMatch[];
+  feeBump: FeeBumpReport | null;
+  checks: ValidationCheck[];
+  summary: ValidationSummary;
+  valid: boolean;
+}
+
+export interface ValidateReport {
+  network: string;
+  networkPassphrase: string;
+  strict: boolean;
+  valid: boolean;
+  passed: boolean;
+  envelopeType: 'tx' | 'feeBump' | null;
+  source: string | null;
+  operationCount: number | null;
+  operationTypes: string[];
+  fee: FeeReport | null;
+  timeBounds: TimeBoundsReport | null;
+  memo: MemoReport | null;
+  signatures: SignatureHintMatch[];
+  feeBump: FeeBumpReport | null;
+  checks: ValidationCheck[];
+  summary: ValidationSummary;
+}
+
+/** Validate a memo value and report it in a BigInt-safe form. */
+export function describeMemo(memo: MemoLike): MemoReport {
+  if (memo.type === 'none') {
+    return { type: 'none', value: null, valid: true, reason: '' };
+  }
+  if (memo.type === 'text') {
+    const raw = memo.value;
+    if (typeof raw !== 'string' && !(raw instanceof Uint8Array)) {
+      return { type: 'text', value: null, valid: false, reason: 'text memo has no value' };
+    }
+    const bytes = typeof raw === 'string' ? Buffer.from(raw, 'utf8') : Buffer.from(raw);
+    let text: string;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      return { type: 'text', value: null, valid: false, reason: 'text memo is not valid UTF-8' };
+    }
+    if (bytes.length > MAX_MEMO_TEXT_BYTES) {
+      return {
+        type: 'text',
+        value: text,
+        valid: false,
+        reason: `text memo is ${bytes.length} bytes, above the ${MAX_MEMO_TEXT_BYTES}-byte limit`,
+      };
+    }
+    return { type: 'text', value: text, valid: true, reason: '' };
+  }
+  if (memo.type === 'id') {
+    const raw = typeof memo.value === 'string' ? memo.value : '';
+    if (!/^\d+$/.test(raw)) {
+      return {
+        type: 'id',
+        value: raw,
+        valid: false,
+        reason: 'id memo must be a non-negative integer',
+      };
+    }
+    if (BigInt(raw) > UINT64_MAX) {
+      return { type: 'id', value: raw, valid: false, reason: 'id memo exceeds the uint64 maximum' };
+    }
+    return { type: 'id', value: raw, valid: true, reason: '' };
+  }
+  if (memo.type === 'hash' || memo.type === 'return') {
+    const raw = memo.value;
+    if (!(raw instanceof Uint8Array) || raw.length !== 32) {
+      const size = raw instanceof Uint8Array ? raw.length : 0;
+      const label = memo.type === 'hash' ? 'Hash' : 'Return';
+      return {
+        type: memo.type,
+        value: null,
+        valid: false,
+        reason: `${label} memo must be 32 bytes, got ${size}`,
+      };
+    }
+    return {
+      type: memo.type,
+      value: Buffer.from(raw).toString('hex'),
+      valid: true,
+      reason: '',
+    };
+  }
+  return { type: memo.type, value: null, valid: false, reason: `unknown memo type "${memo.type}"` };
+}
+
+/** Describe transaction timebounds relative to `nowSeconds` (UTC). */
+export function describeTimeBounds(
+  timeBounds: { minTime: string; maxTime: string } | undefined,
+  nowSeconds: number,
+): TimeBoundsReport {
+  const min = timeBounds?.minTime ?? '0';
+  const max = timeBounds?.maxTime ?? '0';
+  const minBig = BigInt(min);
+  const maxBig = BigInt(max);
+  const nowBig = BigInt(nowSeconds);
+  const infinite = maxBig === 0n;
+  const expired = !infinite && maxBig <= nowBig;
+  const notYetValid = minBig > nowBig;
+  return {
+    minTime: timeBounds?.minTime ?? null,
+    maxTime: timeBounds?.maxTime ?? null,
+    validFrom: minBig > 0n ? new Date(Number(minBig) * 1000).toISOString() : null,
+    expiresAt: infinite ? null : new Date(Number(maxBig) * 1000).toISOString(),
+    infinite,
+    expired,
+    notYetValid,
+    remainingSeconds: infinite || expired ? null : Number(maxBig - nowBig),
+  };
+}
+
+/** Fee totals and the rounded-up per-operation fee in stroops. */
+export function describeFee(feeStroops: string, operationCount: number): FeeReport {
+  const total = BigInt(feeStroops);
+  const divisor = BigInt(Math.max(operationCount, 1));
+  const perOperation = (total + divisor - 1n) / divisor;
+  return {
+    totalStroops: total.toString(),
+    perOperationStroops: perOperation.toString(),
+    operationCount,
+  };
+}
+
+function collectTransactionAccounts(transaction: Transaction): string[] {
+  const accounts = new Set<string>();
+  if (StrKey.isValidEd25519PublicKey(transaction.source)) {
+    accounts.add(transaction.source);
+  }
+  for (const operation of transaction.operations) {
+    if (operation.source !== undefined && StrKey.isValidEd25519PublicKey(operation.source)) {
+      accounts.add(operation.source);
+    }
+  }
+  return [...accounts];
+}
+
+function collectEnvelopeAccounts(transaction: Transaction | FeeBumpTransaction): string[] {
+  if (transaction instanceof FeeBumpTransaction) {
+    return [
+      ...new Set([
+        transaction.feeSource,
+        ...collectTransactionAccounts(transaction.innerTransaction),
+      ]),
+    ];
+  }
+  return collectTransactionAccounts(transaction);
+}
+
+/** Match each decorated signature hint to known accounts and verify matched signatures. */
+export function matchSignatureHints(
+  signatures: readonly xdr.DecoratedSignature[],
+  accountIds: readonly string[],
+  hash: Uint8Array,
+): SignatureHintMatch[] {
+  const candidates = accountIds.map((account) => ({
+    account,
+    hint: hintForPublicKey(account),
+    keypair: Keypair.fromPublicKey(account),
+  }));
+  return signatures.map((signature, index) => {
+    const hint = Buffer.from(signature.hint.toBytes()).toString('hex');
+    const signatureBytes = Buffer.from(signature.signature.toBytes());
+    const hintMatches = candidates.filter((candidate) => candidate.hint === hint);
+    return {
+      index,
+      hint,
+      matchedAccounts: hintMatches.map((candidate) => candidate.account),
+      matched: hintMatches.length > 0,
+      valid: hintMatches.some((candidate) => candidate.keypair.verify(hash, signatureBytes)),
+    };
+  });
+}
+
+function timeBoundsCheck(report: TimeBoundsReport, nowSeconds: number): ValidationCheck {
+  if (report.infinite) {
+    return {
+      id: 'timebounds',
+      label: 'Timebounds',
+      status: 'warn',
+      message: 'Infinite timeout: no maximum time bound is set.',
+    };
+  }
+  if (report.expired) {
+    const elapsed = nowSeconds - Number(report.maxTime);
+    return {
+      id: 'timebounds',
+      label: 'Timebounds',
+      status: 'fail',
+      message: `Expired at ${report.expiresAt} (UTC); expired ${elapsed}s ago.`,
+    };
+  }
+  if (report.notYetValid) {
+    return {
+      id: 'timebounds',
+      label: 'Timebounds',
+      status: 'warn',
+      message: `Not valid until ${report.validFrom} (UTC); expires at ${report.expiresAt} (UTC).`,
+    };
+  }
+  return {
+    id: 'timebounds',
+    label: 'Timebounds',
+    status: 'pass',
+    message: `Valid now; expires at ${report.expiresAt} (UTC) in ${report.remainingSeconds}s.`,
+  };
+}
+
+function signatureCheck(
+  id: string,
+  label: string,
+  matches: readonly SignatureHintMatch[],
+  unsignedMessage: string,
+  scope: string,
+): ValidationCheck {
+  if (matches.length === 0) {
+    return { id, label, status: 'warn', message: unsignedMessage };
+  }
+  const invalid = matches.filter((entry) => entry.matched && !entry.valid);
+  const unmatched = matches.filter((entry) => !entry.matched);
+  if (invalid.length > 0) {
+    return {
+      id,
+      label,
+      status: 'fail',
+      message: `${invalid.length} of ${matches.length} ${scope} signature(s) match an account hint but fail verification (wrong network or tampered).`,
+    };
+  }
+  if (unmatched.length > 0) {
+    return {
+      id,
+      label,
+      status: 'warn',
+      message: `${unmatched.length} of ${matches.length} ${scope} signature hint(s) do not match any transaction account: ${unmatched.map((entry) => entry.hint).join(', ')}.`,
+    };
+  }
+  return {
+    id,
+    label,
+    status: 'pass',
+    message: `${matches.length} ${scope} signature(s) match account hints and verify.`,
+  };
+}
+
+/** Run all offline checks for a parsed transaction or fee-bump envelope. */
+export function validateEnvelope(
+  transaction: Transaction | FeeBumpTransaction,
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+): EnvelopeValidation {
+  const feeBumpTx = transaction instanceof FeeBumpTransaction ? transaction : null;
+  const inner: Transaction = feeBumpTx ? feeBumpTx.innerTransaction : (transaction as Transaction);
+  const operationTypes = inner.operations.map((operation) => operation.type);
+  const operationCount = operationTypes.length;
+  const hash = transaction.hash();
+  const signatures = matchSignatureHints(
+    transaction.signatures,
+    collectEnvelopeAccounts(transaction),
+    hash,
+  );
+  const timeBounds = describeTimeBounds(inner.timeBounds, nowSeconds);
+  const memo = describeMemo(inner.memo);
+  const fee = describeFee(transaction.fee, feeBumpTx ? operationCount + 1 : operationCount);
+
+  const feeBump: FeeBumpReport | null = feeBumpTx
+    ? {
+        feeSource: feeBumpTx.feeSource,
+        inner: {
+          source: inner.source,
+          sequence: inner.sequence,
+          operationCount,
+          operationTypes: [...operationTypes],
+          fee: describeFee(inner.fee, operationCount),
+          timeBounds,
+          memo,
+          signatures: matchSignatureHints(
+            inner.signatures,
+            collectTransactionAccounts(inner),
+            inner.hash(),
+          ),
+        },
+      }
+    : null;
+
+  const checks: ValidationCheck[] = [];
+  checks.push({
+    id: 'envelope_type',
+    label: 'Envelope type',
+    status: 'pass',
+    message: feeBumpTx
+      ? `Fee-bump envelope: fee source ${feeBumpTx.feeSource} pays for inner tx ${inner.source} (${operationCount} operation(s)).`
+      : 'Regular transaction envelope (tx).',
+  });
+  if (operationCount === 0) {
+    checks.push({
+      id: 'operations',
+      label: 'Operation count',
+      status: 'warn',
+      message: 'Transaction has no operations.',
+    });
+  } else if (operationCount > MAX_TRANSACTION_OPERATIONS) {
+    checks.push({
+      id: 'operations',
+      label: 'Operation count',
+      status: 'fail',
+      message: `Transaction has ${operationCount} operations, exceeding the maximum of ${MAX_TRANSACTION_OPERATIONS}.`,
+    });
+  } else {
+    checks.push({
+      id: 'operations',
+      label: 'Operation count',
+      status: 'pass',
+      message: `${operationCount} operation(s) (maximum ${MAX_TRANSACTION_OPERATIONS}).`,
+    });
+  }
+  if (BigInt(fee.perOperationStroops) < MIN_BASE_FEE_STROOPS) {
+    checks.push({
+      id: 'fee',
+      label: 'Fee per operation',
+      status: 'warn',
+      message: `Fee is ${fee.totalStroops} stroops total, ${fee.perOperationStroops} stroops per operation, below the ${MIN_BASE_FEE_STROOPS}-stroop network minimum.`,
+    });
+  } else {
+    checks.push({
+      id: 'fee',
+      label: 'Fee per operation',
+      status: 'pass',
+      message: `Fee is ${fee.totalStroops} stroops total, ${fee.perOperationStroops} stroops per operation.`,
+    });
+  }
+  checks.push(timeBoundsCheck(timeBounds, nowSeconds));
+  checks.push({
+    id: 'memo',
+    label: 'Memo',
+    status: memo.valid ? 'pass' : 'fail',
+    message: memo.valid
+      ? `Memo type "${memo.type}" is valid${memo.value !== null ? `: ${memo.value}` : ''}.`
+      : `Invalid memo: ${memo.reason}.`,
+  });
+  checks.push(
+    signatureCheck(
+      'signatures',
+      'Signatures',
+      signatures,
+      'No decorated signatures; the envelope is unsigned.',
+      'envelope',
+    ),
+  );
+  if (feeBump) {
+    checks.push(
+      signatureCheck(
+        'inner_signatures',
+        'Inner signatures',
+        feeBump.inner.signatures,
+        'Inner transaction has no decorated signatures.',
+        'inner',
+      ),
+    );
+  }
+
+  const summary: ValidationSummary = { pass: 0, warn: 0, fail: 0 };
+  for (const check of checks) {
+    summary[check.status] += 1;
+  }
+
+  return {
+    envelopeType: feeBumpTx ? 'feeBump' : 'tx',
+    source: inner.source,
+    operationCount,
+    operationTypes,
+    fee,
+    timeBounds,
+    memo,
+    signatures,
+    feeBump,
+    checks,
+    summary,
+    valid: summary.fail === 0,
+  };
+}
+
+export interface ValidateOptions {
+  network: string;
+  strict?: boolean;
+  json?: boolean;
+}
+
+export async function runValidateXdr(
+  xdrString: string,
+  options: ValidateOptions,
+  command: Command,
+): Promise<void> {
+  try {
+    const isCliOption = command.getOptionValueSource('network') === 'cli';
+    const targetNetwork = isCliOption
+      ? options.network
+      : readConfig().network || options.network || 'testnet';
+    const netConfig = resolveNetwork(targetNetwork);
+
+    let report: ValidateReport;
+    try {
+      const transaction = TransactionBuilder.fromXDR(xdrString.trim(), netConfig.networkPassphrase);
+      const validation = validateEnvelope(transaction);
+      report = {
+        network: netConfig.name,
+        networkPassphrase: netConfig.networkPassphrase,
+        strict: Boolean(options.strict),
+        ...validation,
+        passed: validation.valid && (!options.strict || validation.summary.warn === 0),
+      };
+    } catch (error: unknown) {
+      report = {
+        network: netConfig.name,
+        networkPassphrase: netConfig.networkPassphrase,
+        strict: Boolean(options.strict),
+        valid: false,
+        passed: false,
+        envelopeType: null,
+        source: null,
+        operationCount: null,
+        operationTypes: [],
+        fee: null,
+        timeBounds: null,
+        memo: null,
+        signatures: [],
+        feeBump: null,
+        checks: [
+          {
+            id: 'xdr_parse',
+            label: 'XDR parsing',
+            status: 'fail',
+            message: `Malformed XDR: ${formatRedactedError(error)}`,
+          },
+        ],
+        summary: { pass: 0, warn: 0, fail: 1 },
+      };
+    }
+
+    if (options.json) {
+      logSafe(JSON.stringify(report));
+    } else {
+      // Loaded here so `xdr decode`, `encode`, `fee-bump` and `verify-sig` never load cli-table3.
+      const { renderTable } = await import('../ui/table.js');
+      console.log(`Network: ${report.network}`);
+      console.log(`Envelope type: ${report.envelopeType ?? 'unknown'}`);
+      console.log(`Source: ${report.source ?? '-'}`);
+      if (report.feeBump) {
+        console.log(`Fee source: ${report.feeBump.feeSource}`);
+      }
+      console.log('');
+      console.log(
+        renderTable(
+          ['Check', 'Status', 'Details'],
+          report.checks.map((check) => [check.label, check.status.toUpperCase(), check.message]),
+        ),
+      );
+      if (report.feeBump) {
+        const { inner } = report.feeBump;
+        console.log('\nInner transaction:');
+        console.log(`  Source: ${inner.source}`);
+        console.log(
+          `  Fee: ${inner.fee.totalStroops} stroops total, ${inner.fee.perOperationStroops} stroops per operation`,
+        );
+        console.log(`  Operations: ${inner.operationCount} (${inner.operationTypes.join(', ')})`);
+        console.log(
+          `  Memo: ${inner.memo.type}${inner.memo.value !== null ? ` (${inner.memo.value})` : ''}`,
+        );
+        console.log(`  Signatures: ${inner.signatures.length}`);
+      }
+      const { pass, warn, fail } = report.summary;
+      if (fail > 0) {
+        console.log(`\n❌ Validation failed: ${fail} failed, ${warn} warning(s).`);
+      } else if (warn > 0) {
+        console.log(
+          report.strict
+            ? `\n❌ Validation failed in strict mode: ${warn} warning(s).`
+            : `\n⚠️ Validation passed with ${warn} warning(s).`,
+        );
+      } else {
+        console.log(`\n✅ Validation passed (${pass} checks).`);
+      }
+    }
+
+    if (!report.passed) {
+      process.exitCode = 1;
+    }
 export type LedgerChangeKind = 'created' | 'updated' | 'removed' | 'state' | 'restored';
 
 export interface LedgerChangeReport {
@@ -911,6 +1481,7 @@ export async function runInspectMeta(
     if (options.json) {
       errorSafe(JSON.stringify(sanitizeError({ error: message })));
     } else {
+      errorSafe('❌ XDR validation error:', message);
       errorSafe('❌ XDR inspect-meta error:', message);
     }
   }

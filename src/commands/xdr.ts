@@ -8,6 +8,7 @@ import type {
   DecodeOptions,
   EncodeOptions,
   FeeBumpOptions,
+  ValidateOptions,
   InspectMetaOptions,
   VerifySigOptions,
 } from '../handlers/xdr.js';
@@ -63,6 +64,18 @@ export const verifySigCommand = xdrCommand
     await runVerifySig(xdrString, options, command);
   });
 
+export const validateXdrCommand = xdrCommand
+  .command('validate')
+  .description(
+    'Validate a transaction envelope: operations, fees, timebounds, memo, and signatures',
+  )
+  .argument('<xdrString>', 'Base64 encoded TransactionEnvelope XDR string')
+  .option('--strict', 'Exit with code 1 on warnings such as an infinite timeout or zero signatures')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--json', 'Output the validation checklist as JSON')
+  .action(async (xdrString: string, options: ValidateOptions, command: Command) => {
+    const { runValidateXdr } = await import('../handlers/xdr.js');
+    await runValidateXdr(xdrString, options, command);
 export const inspectMetaCommand = xdrCommand
   .command('inspect-meta')
   .description('Decode TransactionMeta and TransactionResult XDR into ledger changes and events')
