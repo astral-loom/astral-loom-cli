@@ -1,4 +1,5 @@
 import type { Command } from 'commander';
+import { writeFileSync } from 'node:fs';
 import {
   FeeBumpTransaction,
   Horizon,
@@ -16,6 +17,7 @@ import { resolveNetwork } from '../network.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
+import { sanitizeEnvelope, type SanitizeOptions } from '../xdr/sanitize.js';
 import { decodeXdr, encodeXdr, resolveXdrType, type SupportedXdrType } from '../xdr/codec.js';
 
 export interface DecodeOptions {
@@ -1102,6 +1104,51 @@ export function runFeeBump(innerXdr: string, options: FeeBumpOptions, command: C
       errorSafe(JSON.stringify(sanitizeError({ error: message })));
     } else {
       errorSafe('❌ Fee-bump error:', message);
+    }
+  }
+}
+
+export interface SanitizeCommandOptions {
+  redactMemos?: boolean;
+  redactSignatures?: boolean;
+  anonymizeAccounts?: boolean;
+  json?: boolean;
+  out?: string;
+}
+
+/**
+ * With no redaction flag, memos and signatures are redacted: the command
+ * exists to make a transaction safe to share, so the safe set is the default.
+ * Naming any flag selects exactly the categories named.
+ */
+export function resolveSanitizeOptions(options: SanitizeCommandOptions): SanitizeOptions {
+  const anyFlag = Boolean(
+    options.redactMemos || options.redactSignatures || options.anonymizeAccounts,
+  );
+  return {
+    redactMemos: anyFlag ? Boolean(options.redactMemos) : true,
+    redactSignatures: anyFlag ? Boolean(options.redactSignatures) : true,
+    anonymizeAccounts: Boolean(options.anonymizeAccounts),
+  };
+}
+
+export function runSanitizeXdr(xdrString: string, options: SanitizeCommandOptions): void {
+  try {
+    const report = sanitizeEnvelope(xdrString, resolveSanitizeOptions(options));
+    const text = JSON.stringify(report, null, options.json ? undefined : 2);
+    if (options.out) {
+      writeFileSync(options.out, `${text}\n`, 'utf8');
+      errorSafe(`Sanitized report written to ${options.out}`);
+      return;
+    }
+    logSafe(text);
+  } catch (error: unknown) {
+    process.exitCode = 1;
+    const message = redactSecrets(error instanceof Error ? error.message : String(error));
+    if (options.json) {
+      errorSafe(JSON.stringify(sanitizeError({ error: message })));
+    } else {
+      errorSafe('❌ Sanitize error:', message);
     }
   }
 }

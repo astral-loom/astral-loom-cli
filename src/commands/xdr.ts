@@ -9,6 +9,7 @@ import type {
   EncodeOptions,
   FeeBumpOptions,
   InspectMetaOptions,
+  SanitizeCommandOptions,
   VerifySigOptions,
 } from '../handlers/xdr.js';
 
@@ -92,4 +93,26 @@ export const feeBumpCommand = xdrCommand
   .action(async (innerXdr: string, options: FeeBumpOptions, command: Command) => {
     const { runFeeBump } = await import('../handlers/xdr.js');
     runFeeBump(innerXdr, options, command);
+  });
+
+export const sanitizeXdrCommand = xdrCommand
+  .command('sanitize')
+  .description(
+    'Redact memos, signatures and (optionally) account keys from a transaction XDR so it can be shared safely',
+  )
+  .argument('<xdrString>', 'Base64 transaction envelope XDR')
+  .option('--redact-memos', 'Replace the memo value (default when no redaction flag is given)')
+  .option(
+    '--redact-signatures',
+    'Replace signatures and hints (default when no redaction flag is given)',
+  )
+  .option(
+    '--anonymize-accounts',
+    'Replace account keys with deterministic pseudonyms (G_REDACTED_1, ...)',
+  )
+  .option('--json', 'Print compact single-line JSON (errors are JSON too)')
+  .option('--out <file>', 'Write the report to a file instead of stdout')
+  .action(async (xdrString: string, options: SanitizeCommandOptions) => {
+    const { runSanitizeXdr } = await import('../handlers/xdr.js');
+    runSanitizeXdr(xdrString, options);
   });
