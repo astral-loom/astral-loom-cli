@@ -42,8 +42,7 @@ function parseFieldPath(path: string): string[] {
   if (
     path.length === 0 ||
     segments.some(
-      (segment) =>
-        !VALID_PATH_SEGMENT.test(segment) || FORBIDDEN_PATH_SEGMENTS.has(segment),
+      (segment) => !VALID_PATH_SEGMENT.test(segment) || FORBIDDEN_PATH_SEGMENTS.has(segment),
     )
   ) {
     throw new Error(
@@ -56,10 +55,7 @@ function parseFieldPath(path: string): string[] {
 function selectField(value: unknown, segments: readonly string[], path: string): unknown {
   let current = value;
   for (const segment of segments) {
-    if (
-      current === null ||
-      (typeof current !== 'object' && typeof current !== 'string')
-    ) {
+    if (current === null || (typeof current !== 'object' && typeof current !== 'string')) {
       throw new Error('Field path "' + path + '" cannot be resolved at "' + segment + '".');
     }
 
@@ -86,9 +82,10 @@ async function writeLine(destination: Writable, line: string): Promise<void> {
  */
 export async function streamDecodeXdr(options: StreamXdrOptions): Promise<StreamXdrResult> {
   const type = resolveXdrType(options.type ?? DEFAULT_XDR_TYPE);
-  const selectPath = options.select;
-  const selectedSegments =
-    selectPath === undefined ? undefined : parseFieldPath(selectPath);
+  const selection =
+    options.select === undefined
+      ? undefined
+      : { path: options.select, segments: parseFieldPath(options.select) };
   const lines = createInterface({ input: options.input, crlfDelay: Infinity });
   let linesRead = 0;
   let decodedLines = 0;
@@ -105,9 +102,9 @@ export async function streamDecodeXdr(options: StreamXdrOptions): Promise<Stream
       try {
         const decoded = decodeXdr(inputLine, type);
         outputValue =
-          selectedSegments === undefined
+          selection === undefined
             ? decoded.value
-            : selectField(decoded.value, selectedSegments, selectPath ?? '');
+            : selectField(decoded.value, selection.segments, selection.path);
       } catch (error: unknown) {
         failedLines += 1;
         const message = errorMessage(error);
@@ -121,9 +118,8 @@ export async function streamDecodeXdr(options: StreamXdrOptions): Promise<Stream
         break;
       }
 
-      const serialized = JSON.stringify(
-        outputValue,
-        (_key, value: unknown) => (typeof value === 'bigint' ? value.toString() : value),
+      const serialized = JSON.stringify(outputValue, (_key, value: unknown) =>
+        typeof value === 'bigint' ? value.toString() : value,
       ) as string;
       await writeLine(options.output, redactSecrets(serialized));
       decodedLines += 1;

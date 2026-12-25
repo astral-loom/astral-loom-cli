@@ -81,6 +81,39 @@ describe('streamDecodeXdr', () => {
     expect(JSON.parse(output.read())).toEqual({ u64: '9007199254740993' });
   });
 
+  it('decodes TransactionResult and TransactionMeta streams', async () => {
+    const txResult = new xdr.TransactionResult({
+      feeCharged: 100n,
+      result: xdr.TransactionResultResult.txSuccess([]),
+      ext: xdr.TransactionResultExt.v0(),
+    }).toXdr('base64');
+    const resultOutput = captureOutput();
+
+    const resultStats = await streamDecodeXdr({
+      input: Readable.from([txResult + '\n']),
+      output: resultOutput.stream,
+      errorOutput: captureOutput().stream,
+      type: 'TransactionResult',
+      select: 'fee_charged',
+    });
+
+    expect(resultStats).toEqual({ linesRead: 1, decodedLines: 1, failedLines: 0, aborted: false });
+    expect(JSON.parse(resultOutput.read())).toBe('100');
+
+    const txMeta = xdr.TransactionMeta.operations([]).toXdr('base64');
+    const metaOutput = captureOutput();
+
+    const metaStats = await streamDecodeXdr({
+      input: Readable.from([txMeta + '\n']),
+      output: metaOutput.stream,
+      errorOutput: captureOutput().stream,
+      type: 'TransactionMeta',
+    });
+
+    expect(metaStats).toEqual({ linesRead: 1, decodedLines: 1, failedLines: 0, aborted: false });
+    expect(JSON.parse(metaOutput.read())).toEqual({ v0: [] });
+  });
+
   it('projects a selected field, including array length', async () => {
     const vector = xdr.ScVal.scvVec([xdr.ScVal.scvU32(1), xdr.ScVal.scvU32(2)]).toXdr('base64');
     const output = captureOutput();
@@ -166,7 +199,11 @@ describe('streamDecodeXdr', () => {
       continueOnError: true,
     });
 
-    const records = output.read().trimEnd().split('\n').map((line) => JSON.parse(line));
+    const records = output
+      .read()
+      .trimEnd()
+      .split('\n')
+      .map((line) => JSON.parse(line));
     expect(result).toEqual({ linesRead: 3, decodedLines: 2, failedLines: 1, aborted: false });
     expect(records).toHaveLength(3);
     expect(records[1]).toEqual({ line: 2, error: expect.any(String) });

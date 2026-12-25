@@ -98,6 +98,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom xdr encode](#loom-xdr-encode)
     - [loom xdr fee-bump](#loom-xdr-fee-bump)
     - [loom xdr inspect-meta](#loom-xdr-inspect-meta)
+    - [loom xdr stream](#loom-xdr-stream)
     - [loom xdr verify-sig](#loom-xdr-verify-sig)
 
 ## loom
@@ -2695,6 +2696,7 @@ loom xdr --help
 - [`loom xdr encode`](#loom-xdr-encode) — Encode JSON into a canonical base64 XDR string
 - [`loom xdr fee-bump`](#loom-xdr-fee-bump) — Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source
 - [`loom xdr inspect-meta`](#loom-xdr-inspect-meta) — Decode TransactionMeta and TransactionResult XDR into ledger changes and events
+- [`loom xdr stream`](#loom-xdr-stream) — Decode line-delimited base64 XDR values from stdin as NDJSON
 - [`loom xdr verify-sig`](#loom-xdr-verify-sig) — Verify which public keys signed an envelope and whether weights meet thresholds
 
 #### loom xdr decode
@@ -2717,7 +2719,7 @@ loom xdr decode [options] [xdrString]
 
 | Option | Description | Default |
 | --- | --- | --- |
-| `-t, --type <type>` | XDR type (TransactionEnvelope\|ScVal\|LedgerKey\|Memo\|Asset) | `TransactionEnvelope` |
+| `-t, --type <type>` | XDR type (TransactionEnvelope\|TransactionResult\|TransactionMeta\|ScVal\|LedgerKey\|Memo\|Asset) | `TransactionEnvelope` |
 | `--file <path>` | Read XDR from a file | — |
 | `--xdr-file <path>` | Alias for --file <path> | — |
 | `--stdin` | Read XDR from stdin | — |
@@ -2751,7 +2753,7 @@ loom xdr encode [options] [jsonString]
 
 | Option | Description | Default |
 | --- | --- | --- |
-| `-t, --type <type>` | XDR type (TransactionEnvelope\|ScVal\|LedgerKey\|Memo\|Asset) | `TransactionEnvelope` |
+| `-t, --type <type>` | XDR type (TransactionEnvelope\|TransactionResult\|TransactionMeta\|ScVal\|LedgerKey\|Memo\|Asset) | `TransactionEnvelope` |
 | `--file <path>` | Read JSON input from a file | — |
 | `--stdin` | Read JSON input from stdin | — |
 | `--json` | Output { type, xdr, byteLength } as JSON | — |
@@ -2827,6 +2829,31 @@ loom xdr inspect-meta [options] [xdrString]
 loom xdr inspect-meta
 loom xdr inspect-meta --json
 loom xdr inspect-meta --help
+```
+
+#### loom xdr stream
+
+Decode line-delimited base64 XDR values from stdin as NDJSON
+
+**Usage**
+
+```sh
+loom xdr stream [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-t, --type <type>` | XDR type (TransactionEnvelope\|TransactionResult\|TransactionMeta\|ScVal\|LedgerKey\|Memo\|Asset) | `TransactionEnvelope` |
+| `--continue-on-error` | Emit { line, error } NDJSON records and keep processing | — |
+| `--select <fieldPath>` | Output only a dot-separated field path from each decoded value | — |
+
+**Examples**
+
+```sh
+loom xdr stream
+loom xdr stream --help
 ```
 
 #### loom xdr verify-sig
