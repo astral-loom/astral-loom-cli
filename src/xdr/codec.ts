@@ -1,18 +1,8 @@
 import { xdr } from '@stellar/stellar-sdk';
 
-/** XDR types supported by `loom xdr decode` and `loom xdr encode`. */
-export const SUPPORTED_XDR_TYPES = [
-  'TransactionEnvelope',
-  'ScVal',
-  'LedgerKey',
-  'Memo',
-  'Asset',
-] as const;
+import { DEFAULT_XDR_TYPE, SUPPORTED_XDR_TYPES, type SupportedXdrType } from './types.js';
 
-export type SupportedXdrType = (typeof SUPPORTED_XDR_TYPES)[number];
-
-/** Default XDR type when `--type` is omitted. */
-export const DEFAULT_XDR_TYPE: SupportedXdrType = 'TransactionEnvelope';
+export { DEFAULT_XDR_TYPE, SUPPORTED_XDR_TYPES, type SupportedXdrType };
 
 export class XdrCodecError extends Error {
   constructor(message: string) {
@@ -70,6 +60,8 @@ interface BigIntSpec {
 
 const XDR_CODECS: Record<SupportedXdrType, XdrTypeCodec> = {
   TransactionEnvelope: xdr.TransactionEnvelope as unknown as XdrTypeCodec,
+  TransactionResult: xdr.TransactionResult as unknown as XdrTypeCodec,
+  TransactionMeta: xdr.TransactionMeta as unknown as XdrTypeCodec,
   ScVal: xdr.ScVal as unknown as XdrTypeCodec,
   LedgerKey: xdr.LedgerKey as unknown as XdrTypeCodec,
   Memo: xdr.Memo as unknown as XdrTypeCodec,

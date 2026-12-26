@@ -1,47 +1,24 @@
+/**
+ * Command metadata only. Handlers live in `src/handlers/xdr.ts` and are
+ * imported when a command runs, so `loom --help` never loads the Stellar SDK.
+ */
 import { Command } from 'commander';
-import { readFile } from 'node:fs/promises';
-import Table from 'cli-table3';
-import { StrKey, TransactionBuilder } from '@stellar/stellar-sdk';
-import { buildSep7TransactionUri, parseSep7Uri } from '../xdr/sep7.js';
-import { InputError, readTextInput } from '../io/input.js';
-import { resolveNetwork } from '../network.js';
-import { redactSecrets } from '../security/redact.js';
-import { errorSafe, logSafe } from '../utils/logger.js';
-import {
-  DEFAULT_XDR_TYPE,
-  SUPPORTED_XDR_TYPES,
-  decodeXdr,
-  encodeXdr,
-  resolveXdrType,
-  type SupportedXdrType,
-} from '../xdr/codec.js';
-
-interface DecodeOptions {
-  type: string;
-  json?: boolean;
-  file?: string;
-  xdrFile?: string;
-  stdin?: boolean;
-}
-
-interface EncodeOptions {
-  type: string;
-  json?: boolean;
-  file?: string;
-  stdin?: boolean;
-}
-
-interface HashOptions {
-  network: string;
-  networkPassphrase?: string;
-  signatureBase?: boolean;
-  json?: boolean;
-}
+import { DEFAULT_XDR_TYPE, SUPPORTED_XDR_TYPES } from '../xdr/types.js';
+import type {
+  DecodeOptions,
+  EncodeOptions,
+  FeeBumpOptions,
+  HashOptions,
+  InspectMetaOptions,
+  Sep7Options,
+  StreamOptions,
+  VerifySigOptions,
+} from '../handlers/xdr.js';
 
 const TYPE_OPTION_DESCRIPTION = `XDR type (${SUPPORTED_XDR_TYPES.join('|')})`;
 
-function formatRedactedError(error: unknown): string {
-  return redactSecrets(error instanceof Error ? error.message : String(error));
+function collectSigner(value: string, previous: string[]): string[] {
+  return [...previous, value];
 }
 
 export const xdrCommand = new Command('xdr').description('Utilities for working with XDR');
@@ -56,39 +33,8 @@ export const decodeXdrCommand = xdrCommand
   .option('--stdin', 'Read XDR from stdin')
   .option('--json', 'Output compact single-line JSON for piping into tools like jq')
   .action(async (xdrArg: string | undefined, options: DecodeOptions) => {
-    let xdrType: SupportedXdrType;
-    try {
-      xdrType = resolveXdrType(options.type);
-    } catch (error: unknown) {
-      errorSafe('❌ Invalid XDR type:', formatRedactedError(error));
-      process.exitCode = 1;
-      return;
-    }
-
-    let xdrInput: string;
-    try {
-      if (options.file !== undefined && options.xdrFile !== undefined) {
-        throw new InputError('Provide only one of --file or --xdr-file.');
-      }
-      xdrInput = await readTextInput({
-        positional: xdrArg,
-        filePath: options.file ?? options.xdrFile,
-        stdin: options.stdin,
-      });
-    } catch (error: unknown) {
-      errorSafe('❌ Input error:', formatRedactedError(error));
-      process.exitCode = 1;
-      return;
-    }
-
-    try {
-      const decoded = decodeXdr(xdrInput, xdrType);
-      const spacing = options.json ? undefined : 2;
-      logSafe(JSON.stringify(decoded.value, undefined, spacing));
-    } catch (error: unknown) {
-      errorSafe(`Failed to decode XDR as ${xdrType}:`, formatRedactedError(error));
-      process.exitCode = 1;
-    }
+    const { runDecodeXdr } = await import('../handlers/xdr.js');
+    await runDecodeXdr(xdrArg, options);
   });
 
 export const encodeXdrCommand = xdrCommand
@@ -100,39 +46,66 @@ export const encodeXdrCommand = xdrCommand
   .option('--stdin', 'Read JSON input from stdin')
   .option('--json', 'Output { type, xdr, byteLength } as JSON')
   .action(async (jsonArg: string | undefined, options: EncodeOptions) => {
-    let xdrType: SupportedXdrType;
-    try {
-      xdrType = resolveXdrType(options.type);
-    } catch (error: unknown) {
-      errorSafe('❌ Invalid XDR type:', formatRedactedError(error));
-      process.exitCode = 1;
-      return;
-    }
+    const { runEncodeXdr } = await import('../handlers/xdr.js');
+    await runEncodeXdr(jsonArg, options);
+  });
 
-    let jsonInput: string;
-    try {
-      jsonInput = await readTextInput({
-        positional: jsonArg,
-        filePath: options.file,
-        stdin: options.stdin,
-      });
-    } catch (error: unknown) {
-      errorSafe('❌ Input error:', formatRedactedError(error));
-      process.exitCode = 1;
-      return;
-    }
+export const verifySigCommand = xdrCommand
+  .command('verify-sig')
+  .description('Verify which public keys signed an envelope and whether weights meet thresholds')
+  .argument('<xdrString>', 'Base64 encoded TransactionEnvelope XDR string')
+  .option('--signer <G...>', 'Signer public key to check (repeatable)', collectSigner, [])
+  .option(
+    '--check-thresholds',
+    'Fetch source account signers and thresholds from Horizon and check operation weights',
+  )
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--json', 'Output verification result as JSON')
+  .action(async (xdrString: string, options: VerifySigOptions, command: Command) => {
+    const { runVerifySig } = await import('../handlers/xdr.js');
+    await runVerifySig(xdrString, options, command);
+  });
 
-    try {
-      const encoded = encodeXdr(jsonInput, xdrType);
-      if (options.json) {
-        logSafe(JSON.stringify(encoded));
-      } else {
-        logSafe(encoded.xdr);
-      }
-    } catch (error: unknown) {
-      errorSafe(`Failed to encode XDR as ${xdrType}:`, formatRedactedError(error));
-      process.exitCode = 1;
-    }
+export const inspectMetaCommand = xdrCommand
+  .command('inspect-meta')
+  .description('Decode TransactionMeta and TransactionResult XDR into ledger changes and events')
+  .argument('[xdrString]', 'Base64 encoded TransactionMeta XDR string')
+  .option('--result <resultXdr>', 'Base64 encoded TransactionResult XDR string to decode')
+  .option('--json', 'Output the decoded metadata and results as structured JSON')
+  .action(async (xdrString: string | undefined, options: InspectMetaOptions) => {
+    const { runInspectMeta } = await import('../handlers/xdr.js');
+    await runInspectMeta(xdrString, options);
+  });
+
+export const feeBumpCommand = xdrCommand
+  .command('fee-bump')
+  .description('Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source')
+  .argument('<innerXdr>', 'Base64 encoded signed TransactionEnvelope XDR to wrap')
+  .requiredOption('--fee-source <publicKey>', 'Public key (G...) of the account that pays the fee')
+  .requiredOption(
+    '--max-fee <stroops>',
+    'Per-operation fee in stroops the fee source will pay (at least the inner per-operation fee)',
+  )
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option(
+    '--sign-env <ENV_VAR>',
+    'Sign the fee-bump envelope with the secret seed in this environment variable',
+  )
+  .option('--json', 'Output the fee-bump envelope and hashes as JSON')
+  .action(async (innerXdr: string, options: FeeBumpOptions, command: Command) => {
+    const { runFeeBump } = await import('../handlers/xdr.js');
+    runFeeBump(innerXdr, options, command);
+  });
+
+export const streamXdrCommand = xdrCommand
+  .command('stream')
+  .description('Decode line-delimited base64 XDR values from stdin as NDJSON')
+  .option('-t, --type <type>', TYPE_OPTION_DESCRIPTION, DEFAULT_XDR_TYPE)
+  .option('--continue-on-error', 'Emit { line, error } NDJSON records and keep processing')
+  .option('--select <fieldPath>', 'Output only a dot-separated field path from each decoded value')
+  .action(async (options: StreamOptions) => {
+    const { runStreamXdr } = await import('../handlers/xdr.js');
+    await runStreamXdr(options);
   });
 
 export const hashXdrCommand = xdrCommand
@@ -144,97 +117,9 @@ export const hashXdrCommand = xdrCommand
   .option('--signature-base', 'Include the raw signature-base bytes as hexadecimal')
   .option('--json', 'Output the result as compact JSON')
   .action(async (xdrArg: string | undefined, options: HashOptions) => {
-    let xdrInput: string;
-    try {
-      xdrInput = await readTextInput({ positional: xdrArg });
-    } catch (error: unknown) {
-      errorSafe('❌ Input error:', formatRedactedError(error));
-      process.exitCode = 1;
-      return;
-    }
-
-    try {
-      const network = resolveNetwork(options.network);
-      const networkPassphrase = options.networkPassphrase ?? network.networkPassphrase;
-      if (networkPassphrase.length === 0) {
-        throw new Error('Network passphrase must not be empty.');
-      }
-
-      const transaction = TransactionBuilder.fromXdr(xdrInput, networkPassphrase);
-      const hashBytes = transaction.hash();
-      const result = {
-        hash: Buffer.from(hashBytes).toString('hex'),
-        preAuthTxSigner: StrKey.encodePreAuthTx(hashBytes),
-        ...(options.signatureBase
-          ? { signatureBase: Buffer.from(transaction.signatureBase()).toString('hex') }
-          : {}),
-      };
-
-      if (options.json) {
-        logSafe(JSON.stringify(result));
-        return;
-      }
-
-      logSafe('Transaction hash: ' + result.hash);
-      logSafe('Pre-auth transaction signer: ' + result.preAuthTxSigner);
-      if (result.signatureBase !== undefined) {
-        logSafe('Signature base: ' + result.signatureBase);
-      }
-    } catch (error: unknown) {
-      errorSafe('Failed to compute transaction hash:', formatRedactedError(error));
-      process.exitCode = 1;
-    }
+    const { runHashXdr } = await import('../handlers/xdr.js');
+    await runHashXdr(xdrArg, options);
   });
-
-interface Sep7Options {
-  fromXdr?: string;
-  parse?: string;
-  callback?: string;
-  msg?: string;
-  originDomain?: string;
-  networkPassphrase?: string;
-  signingKeyFile?: string;
-  verifyKey?: string;
-  json?: boolean;
-}
-
-function renderSep7Table(
-  result: ReturnType<typeof buildSep7TransactionUri> | ReturnType<typeof parseSep7Uri>,
-): string {
-  const table = new Table({ head: ['Field', 'Value'], style: { head: ['cyan'] } });
-  table.push(
-    ['Operation', result.operation],
-    ['URI', result.uri],
-    ['Parameters', JSON.stringify(result.parameters)],
-  );
-  if (result.transaction !== null) {
-    table.push(
-      ['Embedded XDR type', result.transaction.type],
-      ['Transaction hash', result.transaction.hash],
-      ['Source', result.transaction.source],
-      ['Sequence', result.transaction.sequence],
-      ['Fee (stroops)', result.transaction.fee],
-      [
-        'Operations',
-        result.transaction.operationCount + ': ' + result.transaction.operationTypes.join(', '),
-      ],
-    );
-  }
-  if (result.signature !== null) {
-    table.push(
-      ['Signature present', String(result.signature.present)],
-      [
-        'Signature verified',
-        result.signature.verified === null ? 'not checked' : String(result.signature.verified),
-      ],
-      ['Signing public key', result.signature.publicKey ?? 'not supplied'],
-    );
-  }
-  if (result.warnings.length > 0) {
-    table.push(['Warnings', result.warnings.join('\n')]);
-  }
-  return table.toString();
-}
 
 export const sep7XdrCommand = xdrCommand
   .command('sep7')
@@ -258,69 +143,6 @@ export const sep7XdrCommand = xdrCommand
   .option('--verify-key <G...>', 'Verify a parsed URI signature against this Ed25519 public key')
   .option('--json', 'Output decoded parameters and transaction summary as JSON')
   .action(async (options: Sep7Options) => {
-    try {
-      if ((options.fromXdr === undefined) === (options.parse === undefined)) {
-        throw new Error('Provide exactly one of --from-xdr or --parse.');
-      }
-
-      let result: ReturnType<typeof buildSep7TransactionUri> | ReturnType<typeof parseSep7Uri>;
-      if (options.fromXdr !== undefined) {
-        if (options.verifyKey !== undefined) {
-          throw new Error('--verify-key can only be used with --parse.');
-        }
-
-        const environmentSecret = process.env.LOOM_SEP7_SIGNING_SECRET;
-        if (options.signingKeyFile !== undefined && environmentSecret !== undefined) {
-          throw new Error('Use either --signing-key-file or LOOM_SEP7_SIGNING_SECRET, not both.');
-        }
-        let signingSecret: string | undefined;
-        if (options.signingKeyFile !== undefined) {
-          signingSecret = (await readFile(options.signingKeyFile, 'utf8')).trim();
-          if (!signingSecret) throw new Error('Signing key file is empty.');
-        } else if (environmentSecret !== undefined) {
-          signingSecret = environmentSecret.trim();
-          if (!signingSecret) throw new Error('LOOM_SEP7_SIGNING_SECRET is empty.');
-        }
-
-        if (options.originDomain !== undefined && signingSecret === undefined) {
-          throw new Error('Signed URIs require a key file or LOOM_SEP7_SIGNING_SECRET.');
-        }
-        if (signingSecret !== undefined && options.originDomain === undefined) {
-          throw new Error('A signing key requires --origin-domain.');
-        }
-
-        result = buildSep7TransactionUri(options.fromXdr, {
-          callback: options.callback,
-          msg: options.msg,
-          originDomain: options.originDomain,
-          networkPassphrase: options.networkPassphrase,
-          signingSecret,
-        });
-      } else {
-        if (
-          options.callback !== undefined ||
-          options.msg !== undefined ||
-          options.originDomain !== undefined ||
-          options.networkPassphrase !== undefined ||
-          options.signingKeyFile !== undefined
-        ) {
-          throw new Error('Generation options can only be used with --from-xdr.');
-        }
-        result = parseSep7Uri(options.parse!, { verifyPublicKey: options.verifyKey });
-      }
-
-      if (options.json) {
-        logSafe(JSON.stringify(result));
-      } else {
-        logSafe(renderSep7Table(result));
-      }
-    } catch (error: unknown) {
-      const message = formatRedactedError(error);
-      const inputError = message === 'Provide exactly one of --from-xdr or --parse.';
-      errorSafe(
-        inputError ? '❌ SEP-0007 input error:' : 'Failed to process SEP-0007 URI:',
-        message,
-      );
-      process.exitCode = 1;
-    }
+    const { runSep7Xdr } = await import('../handlers/xdr.js');
+    await runSep7Xdr(options);
   });
