@@ -8,7 +8,9 @@ import type {
   DecodeOptions,
   EncodeOptions,
   FeeBumpOptions,
+  HashOptions,
   InspectMetaOptions,
+  Sep7Options,
   StreamOptions,
   VerifySigOptions,
 } from '../handlers/xdr.js';
@@ -104,4 +106,43 @@ export const streamXdrCommand = xdrCommand
   .action(async (options: StreamOptions) => {
     const { runStreamXdr } = await import('../handlers/xdr.js');
     await runStreamXdr(options);
+  });
+
+export const hashXdrCommand = xdrCommand
+  .command('hash')
+  .description('Compute a Stellar transaction hash and pre-authorized transaction signer')
+  .argument('[xdrString]', 'Base64 encoded transaction envelope XDR (or - to read from stdin)')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--network-passphrase <passphrase>', 'Custom network passphrase (overrides --network)')
+  .option('--signature-base', 'Include the raw signature-base bytes as hexadecimal')
+  .option('--json', 'Output the result as compact JSON')
+  .action(async (xdrArg: string | undefined, options: HashOptions) => {
+    const { runHashXdr } = await import('../handlers/xdr.js');
+    await runHashXdr(xdrArg, options);
+  });
+
+export const sep7XdrCommand = xdrCommand
+  .command('sep7')
+  .description('Create and inspect SEP-0007 Stellar URI requests')
+  .option('--from-xdr <base64>', 'Create a web+stellar:tx URI from a base64 TransactionEnvelope')
+  .option('--parse <uri>', 'Parse and validate a web+stellar:tx or web+stellar:pay URI')
+  .option(
+    '--callback <callback>',
+    'Optional SEP-0007 callback, for example url:https://example.com/callback',
+  )
+  .option('--msg <message>', 'Optional message shown to the wallet user (maximum 300 characters)')
+  .option(
+    '--origin-domain <domain>',
+    'Originating fully qualified domain name (requires a signing key)',
+  )
+  .option(
+    '--network-passphrase <passphrase>',
+    'Network passphrase used for the embedded transaction',
+  )
+  .option('--signing-key-file <path>', 'Read the Ed25519 URI signing secret from a protected file')
+  .option('--verify-key <G...>', 'Verify a parsed URI signature against this Ed25519 public key')
+  .option('--json', 'Output decoded parameters and transaction summary as JSON')
+  .action(async (options: Sep7Options) => {
+    const { runSep7Xdr } = await import('../handlers/xdr.js');
+    await runSep7Xdr(options);
   });

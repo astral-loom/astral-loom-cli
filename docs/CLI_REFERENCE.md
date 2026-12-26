@@ -97,7 +97,9 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom xdr decode](#loom-xdr-decode)
     - [loom xdr encode](#loom-xdr-encode)
     - [loom xdr fee-bump](#loom-xdr-fee-bump)
+    - [loom xdr hash](#loom-xdr-hash)
     - [loom xdr inspect-meta](#loom-xdr-inspect-meta)
+    - [loom xdr sep7](#loom-xdr-sep7)
     - [loom xdr stream](#loom-xdr-stream)
     - [loom xdr verify-sig](#loom-xdr-verify-sig)
 
@@ -2695,7 +2697,9 @@ loom xdr --help
 - [`loom xdr decode`](#loom-xdr-decode) — Decode a base64 XDR string into JSON
 - [`loom xdr encode`](#loom-xdr-encode) — Encode JSON into a canonical base64 XDR string
 - [`loom xdr fee-bump`](#loom-xdr-fee-bump) — Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source
+- [`loom xdr hash`](#loom-xdr-hash) — Compute a Stellar transaction hash and pre-authorized transaction signer
 - [`loom xdr inspect-meta`](#loom-xdr-inspect-meta) — Decode TransactionMeta and TransactionResult XDR into ledger changes and events
+- [`loom xdr sep7`](#loom-xdr-sep7) — Create and inspect SEP-0007 Stellar URI requests
 - [`loom xdr stream`](#loom-xdr-stream) — Decode line-delimited base64 XDR values from stdin as NDJSON
 - [`loom xdr verify-sig`](#loom-xdr-verify-sig) — Verify which public keys signed an envelope and whether weights meet thresholds
 
@@ -2800,6 +2804,39 @@ loom xdr fee-bump <innerXdr> --json
 loom xdr fee-bump --help
 ```
 
+#### loom xdr hash
+
+Compute a Stellar transaction hash and pre-authorized transaction signer
+
+**Usage**
+
+```sh
+loom xdr hash [options] [xdrString]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[xdrString]` | No | Base64 encoded transaction envelope XDR (or - to read from stdin) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--network-passphrase <passphrase>` | Custom network passphrase (overrides --network) | — |
+| `--signature-base` | Include the raw signature-base bytes as hexadecimal | — |
+| `--json` | Output the result as compact JSON | — |
+
+**Examples**
+
+```sh
+loom xdr hash
+loom xdr hash --json
+loom xdr hash --help
+```
+
 #### loom xdr inspect-meta
 
 Decode TransactionMeta and TransactionResult XDR into ledger changes and events
@@ -2829,6 +2866,38 @@ loom xdr inspect-meta [options] [xdrString]
 loom xdr inspect-meta
 loom xdr inspect-meta --json
 loom xdr inspect-meta --help
+```
+
+#### loom xdr sep7
+
+Create and inspect SEP-0007 Stellar URI requests
+
+**Usage**
+
+```sh
+loom xdr sep7 [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--from-xdr <base64>` | Create a web+stellar:tx URI from a base64 TransactionEnvelope | — |
+| `--parse <uri>` | Parse and validate a web+stellar:tx or web+stellar:pay URI | — |
+| `--callback <callback>` | Optional SEP-0007 callback, for example url:https://example.com/callback | — |
+| `--msg <message>` | Optional message shown to the wallet user (maximum 300 characters) | — |
+| `--origin-domain <domain>` | Originating fully qualified domain name (requires a signing key) | — |
+| `--network-passphrase <passphrase>` | Network passphrase used for the embedded transaction | — |
+| `--signing-key-file <path>` | Read the Ed25519 URI signing secret from a protected file | — |
+| `--verify-key <G...>` | Verify a parsed URI signature against this Ed25519 public key | — |
+| `--json` | Output decoded parameters and transaction summary as JSON | — |
+
+**Examples**
+
+```sh
+loom xdr sep7
+loom xdr sep7 --json
+loom xdr sep7 --help
 ```
 
 #### loom xdr stream
