@@ -32,6 +32,7 @@ describe('CLI entry point', () => {
       'soroban-verify-wasm',
       'soroban-storage',
       'config',
+      'monitor',
       'keys',
       'contract',
       'repl',
