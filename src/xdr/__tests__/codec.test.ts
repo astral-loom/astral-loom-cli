@@ -50,6 +50,10 @@ describe('xdr codec', () => {
   describe('type resolution', () => {
     it('recognizes all supported XDR types and rejects unknown or inherited keys', () => {
       expect(DEFAULT_XDR_TYPE).toBe('TransactionEnvelope');
+      expect(SUPPORTED_XDR_TYPES).toContain('TransactionResult');
+      expect(SUPPORTED_XDR_TYPES).toContain('TransactionMeta');
+      expect(resolveXdrType('TransactionResult')).toBe('TransactionResult');
+      expect(resolveXdrType('TransactionMeta')).toBe('TransactionMeta');
       for (const type of SUPPORTED_XDR_TYPES) {
         expect(isSupportedXdrType(type)).toBe(true);
         expect(resolveXdrType(type)).toBe(type);
@@ -61,7 +65,7 @@ describe('xdr codec', () => {
 
       expect(() => resolveXdrType('BadType')).toThrow(XdrCodecError);
       expect(() => resolveXdrType('BadType')).toThrow(
-        /Unknown XDR type "BadType"\. Supported types: TransactionEnvelope, ScVal, LedgerKey, Memo, Asset\./,
+        /Unknown XDR type "BadType"\. Supported types: TransactionEnvelope, TransactionResult, TransactionMeta, ScVal, LedgerKey, Memo, Asset\./,
       );
     });
   });

@@ -17,6 +17,7 @@ import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
 import { decodeXdr, encodeXdr, resolveXdrType, type SupportedXdrType } from '../xdr/codec.js';
+import { streamDecodeXdr } from '../xdr/stream.js';
 
 export interface DecodeOptions {
   type: string;
@@ -31,6 +32,12 @@ export interface EncodeOptions {
   json?: boolean;
   file?: string;
   stdin?: boolean;
+}
+
+export interface StreamOptions {
+  type: string;
+  continueOnError?: boolean;
+  select?: string;
 }
 
 function formatRedactedError(error: unknown): string {
@@ -117,6 +124,23 @@ export async function runEncodeXdr(
     }
   } catch (error: unknown) {
     errorSafe(`Failed to encode XDR as ${xdrType}:`, formatRedactedError(error));
+    process.exitCode = 1;
+  }
+}
+
+export async function runStreamXdr(options: StreamOptions): Promise<void> {
+  try {
+    const result = await streamDecodeXdr({
+      input: process.stdin,
+      output: process.stdout,
+      errorOutput: process.stderr,
+      type: options.type,
+      continueOnError: options.continueOnError,
+      select: options.select,
+    });
+    if (result.failedLines > 0) process.exitCode = 1;
+  } catch (error: unknown) {
+    errorSafe('❌ XDR stream error:', formatRedactedError(error));
     process.exitCode = 1;
   }
 }
