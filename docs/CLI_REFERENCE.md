@@ -35,6 +35,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom config list](#loom-config-list)
     - [loom config set](#loom-config-set)
     - [loom config unset](#loom-config-unset)
+    - [loom config where](#loom-config-where)
   - [loom contract](#loom-contract)
     - [loom contract footprint-analyze](#loom-contract-footprint-analyze)
     - [loom contract state-diff](#loom-contract-state-diff)
@@ -56,6 +57,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom local config](#loom-local-config)
     - [loom local fund](#loom-local-fund)
     - [loom local status](#loom-local-status)
+  - [loom monitor](#loom-monitor)
+    - [loom monitor address](#loom-monitor-address)
   - [loom network-benchmark](#loom-network-benchmark)
   - [loom repl](#loom-repl)
   - [loom rpc-health](#loom-rpc-health)
@@ -136,6 +139,7 @@ loom --help
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
+- [`loom monitor`](#loom-monitor) — Alert on account balances and low reserves
 - [`loom network-benchmark`](#loom-network-benchmark) — Benchmark Stellar Horizon and Soroban RPC endpoints
 - [`loom repl`](#loom-repl) — Start an interactive session that keeps network, aliases and $last between commands
 - [`loom rpc-health`](#loom-rpc-health) — Check Horizon and Soroban RPC health
@@ -772,6 +776,7 @@ loom config --help
 - [`loom config list`](#loom-config-list) — List all configuration values
 - [`loom config set`](#loom-config-set) — Set a configuration value (e.g., config set network testnet)
 - [`loom config unset`](#loom-config-unset) — Remove a configuration value
+- [`loom config where`](#loom-config-where) — Show the effective value and source (cli, env, project, global, default) of every setting
 
 #### loom config get
 
@@ -806,10 +811,22 @@ List all configuration values
 loom config list [options]
 ```
 
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--sources` | Show the effective value and source of every setting | — |
+| `-n, --network <network>` | Show this network as the command-line value | — |
+| `--rpc-url <url>` | Show this RPC URL as the command-line value | — |
+| `--horizon-url <url>` | Show this Horizon URL as the command-line value | — |
+| `--json` | Output as JSON | — |
+| `--format <format>` | Output format (table, json, csv) | — |
+
 **Examples**
 
 ```sh
 loom config list
+loom config list --json
 loom config list --help
 ```
 
@@ -864,6 +881,34 @@ loom config unset [options] <key>
 ```sh
 loom config unset <key>
 loom config unset --help
+```
+
+#### loom config where
+
+Show the effective value and source (cli, env, project, global, default) of every setting
+
+**Usage**
+
+```sh
+loom config where [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Show this network as the command-line value | — |
+| `--rpc-url <url>` | Show this RPC URL as the command-line value | — |
+| `--horizon-url <url>` | Show this Horizon URL as the command-line value | — |
+| `--json` | Output as JSON | — |
+| `--format <format>` | Output format (table, json, csv) | — |
+
+**Examples**
+
+```sh
+loom config where
+loom config where --json
+loom config where --help
 ```
 
 ### loom contract
@@ -1491,6 +1536,66 @@ loom local status [options]
 loom local status
 loom local status --json
 loom local status --help
+```
+
+### loom monitor
+
+Alert on account balances and low reserves
+
+**Usage**
+
+```sh
+loom monitor [options] [command]
+```
+
+**Examples**
+
+```sh
+loom monitor --help
+```
+
+**Subcommands**
+
+- [`loom monitor address`](#loom-monitor-address) — Check an account against balance and reserve thresholds (exit 1 on a breach)
+
+#### loom monitor address
+
+Check an account against balance and reserve thresholds (exit 1 on a breach)
+
+**Usage**
+
+```sh
+loom monitor address [options] <publicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Public key (or alias) of the account to monitor | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--min-xlm <amount>` | Alert when the total XLM balance drops below this amount | — |
+| `--min-spendable-xlm <amount>` | Alert when spendable XLM (balance - minimum reserve - selling liabilities) drops below this amount | — |
+| `--asset <CODE:ISSUER>` | Issued asset whose balance to check (with --min-asset) | — |
+| `--min-asset <amount>` | Alert when the --asset balance drops below this amount | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--horizon-url <url>` | Custom Horizon endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `--json` | Output the alert status as compact JSON | — |
+| `--watch` | Keep checking until interrupted (Ctrl+C) | — |
+| `--interval <ms>` | Milliseconds between checks with --watch (minimum 1000) | `30000` |
+| `--format <format>` | Output format (table, json, compact-json, csv, ndjson) | — |
+
+**Examples**
+
+```sh
+loom monitor address <publicKey>
+loom monitor address <publicKey> --json
+loom monitor address --help
 ```
 
 ### loom network-benchmark

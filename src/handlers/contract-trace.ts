@@ -1,3 +1,4 @@
+import { bigintReplacer } from '../formatters/serialize.js';
 import type { Command } from 'commander';
 import {
   Account,
@@ -54,15 +55,10 @@ export function formatJsonSafe(value: unknown, indent = 2): string {
   return redactSecrets(
     JSON.stringify(
       value,
-      (_key, val: unknown) => {
-        if (typeof val === 'bigint') {
-          return val.toString();
-        }
-        if (val instanceof Uint8Array || Buffer.isBuffer(val)) {
-          return Buffer.from(val).toString('hex');
-        }
-        return val;
-      },
+      (key, val: unknown) =>
+        val instanceof Uint8Array || Buffer.isBuffer(val)
+          ? Buffer.from(val).toString('hex')
+          : bigintReplacer(key, val),
       indent,
     ),
   );
