@@ -530,8 +530,8 @@ export interface EnvelopeValidation {
 }
 
 export interface ValidateReport {
+  /** Network name only; the passphrase is a public identifier and is not echoed. */
   network: string;
-  networkPassphrase: string;
   strict: boolean;
   valid: boolean;
   passed: boolean;
@@ -929,7 +929,6 @@ export async function runValidateXdr(
       const validation = validateEnvelope(transaction);
       report = {
         network: netConfig.name,
-        networkPassphrase: netConfig.networkPassphrase,
         strict: Boolean(options.strict),
         ...validation,
         passed: validation.valid && (!options.strict || validation.summary.warn === 0),
@@ -937,7 +936,6 @@ export async function runValidateXdr(
     } catch (error: unknown) {
       report = {
         network: netConfig.name,
-        networkPassphrase: netConfig.networkPassphrase,
         strict: Boolean(options.strict),
         valid: false,
         passed: false,

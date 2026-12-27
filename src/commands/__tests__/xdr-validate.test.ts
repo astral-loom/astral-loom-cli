@@ -501,7 +501,7 @@ describe('xdr validate command', () => {
       expect(process.exitCode).toBeUndefined();
       const json = lastJson();
       expect(json.network).toBe(name);
-      expect(json.networkPassphrase).toBe(passphrase);
+      expect(json.networkPassphrase).toBeUndefined();
       expect(json.valid).toBe(true);
       expect(json.passed).toBe(true);
     }
