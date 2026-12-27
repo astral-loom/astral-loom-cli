@@ -9,11 +9,11 @@ import type {
   DiffCommandOptions,
   EncodeOptions,
   FeeBumpOptions,
-  ValidateOptions,
   HashOptions,
   InspectMetaOptions,
   Sep7Options,
   StreamOptions,
+  ValidateOptions,
   VerifySigOptions,
 } from '../handlers/xdr.js';
 
@@ -80,6 +80,8 @@ export const validateXdrCommand = xdrCommand
   .action(async (xdrString: string, options: ValidateOptions, command: Command) => {
     const { runValidateXdr } = await import('../handlers/xdr.js');
     await runValidateXdr(xdrString, options, command);
+  });
+
 export const inspectMetaCommand = xdrCommand
   .command('inspect-meta')
   .description('Decode TransactionMeta and TransactionResult XDR into ledger changes and events')

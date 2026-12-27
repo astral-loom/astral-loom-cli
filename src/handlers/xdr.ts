@@ -1010,6 +1010,17 @@ export async function runValidateXdr(
     if (!report.passed) {
       process.exitCode = 1;
     }
+  } catch (error: unknown) {
+    process.exitCode = 1;
+    const message = formatRedactedError(error);
+    if (options.json) {
+      errorSafe(JSON.stringify(sanitizeError({ error: message })));
+    } else {
+      errorSafe('❌ XDR validation error:', message);
+    }
+  }
+}
+
 export type LedgerChangeKind = 'created' | 'updated' | 'removed' | 'state' | 'restored';
 
 export interface LedgerChangeReport {
@@ -1508,7 +1519,6 @@ export async function runInspectMeta(
     if (options.json) {
       errorSafe(JSON.stringify(sanitizeError({ error: message })));
     } else {
-      errorSafe('❌ XDR validation error:', message);
       errorSafe('❌ XDR inspect-meta error:', message);
     }
   }
