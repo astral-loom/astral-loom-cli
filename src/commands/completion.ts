@@ -221,7 +221,7 @@ function generateBash(root: CompletionCommandInfo): string {
   lines.push('_loom_networks() {');
   lines.push(`  printf '%s\\n' ${bashNetworksList()}`);
   lines.push('}');
-  lines.push('_loom_config_keys() {');
+  lines.push('__loom_config_keys() {');
   lines.push('  if command -v loom >/dev/null 2>&1; then');
   lines.push("    loom config list 2>/dev/null | sed -n 's/[[:space:]]*=.*//p'");
   lines.push('  fi');
@@ -252,7 +252,7 @@ function generateBash(root: CompletionCommandInfo): string {
     const key = entry.path ? `"${escapeBashWordCapability(entry.path)}"` : '""';
     lines.push(`    ${key})`);
     if (entry.path === 'config get' || entry.path === 'config unset') {
-      lines.push('      COMPREPLY=( $(compgen -W "$(_loom_config_keys)" -- "$cur") )');
+      lines.push('      COMPREPLY=( $(compgen -W "$(__loom_config_keys)" -- "$cur") )');
     } else {
       const words = allWordTokens(entry);
       if (entry.path === 'config set') {

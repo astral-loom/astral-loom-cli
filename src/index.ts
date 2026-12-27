@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { createProgram } from './program.js';
+import { createProgram, formatAliasHelp } from './program.js';
 
-export { createProgram };
+export { createProgram, formatAliasHelp };
 
 if (process.env.VITEST !== 'true') {
   // parseAsync: command actions lazily import their handlers, so they are all async.

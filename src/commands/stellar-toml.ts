@@ -2,7 +2,8 @@ import * as fs from 'node:fs';
 import { Command } from 'commander';
 import { Networks, StrKey } from '@stellar/stellar-sdk';
 import Table from 'cli-table3';
-import { createHorizonServer, resolveNetwork } from '../network.js';
+import { createHorizonServer } from '../network-clients.js';
+import { resolveNetwork } from '../network.js';
 
 export const SEP0001_MAX_SIZE_BYTES = 100 * 1024; // 100 KB
 

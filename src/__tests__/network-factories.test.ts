@@ -49,16 +49,15 @@ vi.mock('@stellar/stellar-sdk', () => {
   };
 });
 
+import { CLI_NETWORKS, type CliNetworkConfig } from '../network.js';
 import {
-  CLI_NETWORKS,
   createHorizonClient,
   createHorizonServer,
   createRpcServer,
   createSorobanRpcClient,
   createSorobanRpcServer,
   createSorobanServer,
-  type CliNetworkConfig,
-} from '../network.js';
+} from '../network-clients.js';
 
 interface FakeHttpClient {
   defaults?: { timeout?: number };

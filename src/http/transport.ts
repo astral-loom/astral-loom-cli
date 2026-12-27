@@ -253,7 +253,15 @@ export function parseCustomHeaders(input: HeaderInput): Record<string, string> {
     const entry = String(rawEntry).trim();
     if (entry.length === 0) continue;
 
-    if (entry.startsWith('{')) {
+    const looksLikeJson =
+      entry.startsWith('{') ||
+      entry.startsWith('[') ||
+      entry.startsWith('"') ||
+      /^-?\d/.test(entry) ||
+      entry === 'null' ||
+      entry === 'true' ||
+      entry === 'false';
+    if (looksLikeJson) {
       let parsed: unknown;
       try {
         parsed = JSON.parse(entry);
