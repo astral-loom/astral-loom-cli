@@ -35,6 +35,7 @@ import { rpcHealthCommand } from './commands/rpc-health.js';
 import { sep10Command } from './commands/sep10.js';
 import { assetCommand } from './commands/asset.js';
 import { streamCommand } from './commands/stream.js';
+import { ledgerCommand } from './commands/ledger.js';
 import { CLI_VERSION } from './version.js';
 
 /**
@@ -95,6 +96,7 @@ export function createProgram(): Command {
   program.addCommand(sep10Command);
   program.addCommand(assetCommand);
   program.addCommand(streamCommand);
+  program.addCommand(ledgerCommand);
 
   return program;
 }
