@@ -1,4 +1,31 @@
-import { StrKey } from '@stellar/stellar-sdk';
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function isValidEd25519SecretSeed(candidate: string): boolean {
+  if (candidate.length !== 56 || candidate[0] !== 'S') return false;
+  const bytes = new Uint8Array(35);
+  let bits = 0;
+  let value = 0;
+  let idx = 0;
+  for (let i = 0; i < candidate.length; i++) {
+    const v = BASE32_ALPHABET.indexOf(candidate[i]);
+    if (v === -1) return false;
+    value = (value << 5) | v;
+    bits += 5;
+    if (bits >= 8) {
+      bytes[idx++] = (value >>> (bits - 8)) & 0xff;
+      bits -= 8;
+    }
+  }
+  if (idx !== 35 || bytes[0] !== 18 << 3) return false;
+  let crc = 0x0000;
+  for (let i = 0; i < 33; i++) {
+    crc ^= bytes[i] << 8;
+    for (let j = 0; j < 8; j++) {
+      crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+  }
+  return bytes[33] === (crc & 0xff) && bytes[34] === ((crc >>> 8) & 0xff);
+}
 
 /** Replacement text used for every detected secret. */
 export const REDACTED_SECRET = '[REDACTED_SECRET]';
@@ -17,7 +44,7 @@ const MNEMONIC_12 = new RegExp(`(?<![a-z])${WORD}(?:\\s+${WORD}){11}(?![a-z])`, 
 export function redactSecrets(text: string): string {
   return text
     .replace(SECRET_CANDIDATE, (candidate) =>
-      StrKey.isValidEd25519SecretSeed(candidate) ? REDACTED_SECRET : candidate,
+      isValidEd25519SecretSeed(candidate) ? REDACTED_SECRET : candidate,
     )
     .replace(MNEMONIC_24, REDACTED_SECRET)
     .replace(MNEMONIC_12, REDACTED_SECRET)

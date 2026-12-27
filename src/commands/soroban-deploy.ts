@@ -17,7 +17,7 @@ import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
-import { parseCliScValArg } from './soroban-invoke.js';
+import { parseCliScValArg } from '../soroban/scval-parser.js';
 
 function computeWasmSha256(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex');

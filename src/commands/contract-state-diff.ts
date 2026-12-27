@@ -11,7 +11,7 @@ import {
 } from '@stellar/stellar-sdk';
 import Table from 'cli-table3';
 import { readConfig } from './config.js';
-import { parseCliScValArg } from './soroban-invoke.js';
+import { parseCliScValArg } from '../soroban/scval-parser.js';
 import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';

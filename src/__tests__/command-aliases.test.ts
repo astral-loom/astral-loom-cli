@@ -191,7 +191,7 @@ describe('command aliases', () => {
 
     const invalid = await run('inv', 'NOT_A_CONTRACT', 'balance');
     expect(invalid).toEqual(await run('soroban-invoke', 'NOT_A_CONTRACT', 'balance'));
-    expect(invalid.exitCode).toBe(1);
+    expect(invalid.exitCode).toBe(2);
   });
 
   it('sub runs submit with the same options and saved network', async () => {

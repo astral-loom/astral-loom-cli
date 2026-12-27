@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Readable } from 'node:stream';
+import { Readable, Writable } from 'node:stream';
 import {
   Account,
   Address,
@@ -16,13 +16,14 @@ import {
   nativeToScVal,
   xdr,
 } from '@stellar/stellar-sdk';
+import { createSignedTransactionEnvelopeXdr } from '../../testing/fixtures.js';
 import {
   hintForPublicKey,
   operationThresholdLevel,
   requiredThresholdLevel,
   verifyEnvelopeSignatures,
-  xdrCommand,
-} from '../xdr.js';
+} from '../../handlers/xdr.js';
+import { xdrCommand } from '../xdr.js';
 
 const TEST_CONTRACT_ID = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
 
@@ -106,7 +107,7 @@ describe('xdr decode command', () => {
   });
 
   it('pretty-prints a valid TransactionEnvelope XDR by default', async () => {
-    const validXdr = makeValidXdr();
+    const validXdr = createSignedTransactionEnvelopeXdr();
     await xdrCommand.parseAsync(['node', 'xdr', 'decode', validXdr]);
 
     expect(logSpy).toHaveBeenCalledTimes(1);
@@ -117,7 +118,7 @@ describe('xdr decode command', () => {
   });
 
   it('outputs compact single-line JSON when --json is passed', async () => {
-    const validXdr = makeValidXdr();
+    const validXdr = createSignedTransactionEnvelopeXdr();
     await xdrCommand.parseAsync(['node', 'xdr', 'decode', validXdr, '--json']);
 
     const out = String(logSpy.mock.calls[0][0]);
@@ -177,7 +178,7 @@ describe('xdr decode command', () => {
       'Failed to decode XDR as TransactionEnvelope:',
       expect.any(String),
     );
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBe(2);
   });
 
   it('reads XDR from files and stdin while preserving positional support', async () => {
@@ -849,6 +850,101 @@ describe('xdr verify-sig command', () => {
     expect(JSON.parse(String(errorSpy.mock.calls[0][0]))).toEqual({
       error: 'Horizon is unavailable',
     });
+    expect(process.exitCode).toBe(1);
+  });
+});
+
+describe('xdr stream command', () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>;
+
+  function captureOutput(): { stream: Writable; read: () => string } {
+    let output = '';
+    const stream = new Writable({
+      write(chunk, _encoding, callback) {
+        output += Buffer.from(chunk as Uint8Array).toString('utf8');
+        callback();
+      },
+    });
+    return { stream, read: () => output };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.exitCode = undefined;
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
+  });
+
+  it('streams the default TransactionEnvelope type to stdout as compact NDJSON', async () => {
+    const stdout = captureOutput();
+    const stderr = captureOutput();
+    vi.spyOn(process, 'stdin', 'get').mockReturnValue(
+      Readable.from([makeValidXdr() + '\n']) as unknown as typeof process.stdin,
+    );
+    vi.spyOn(process, 'stdout', 'get').mockReturnValue(
+      stdout.stream as unknown as typeof process.stdout,
+    );
+    vi.spyOn(process, 'stderr', 'get').mockReturnValue(
+      stderr.stream as unknown as typeof process.stderr,
+    );
+
+    await xdrCommand.parseAsync(['node', 'xdr', 'stream']);
+
+    expect(JSON.parse(stdout.read())).toHaveProperty('tx');
+    expect(stdout.read().trimEnd().split('\n')).toHaveLength(1);
+    expect(stderr.read()).toBe('');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('emits structured error records and continues when --continue-on-error is set', async () => {
+    const valid = makeValidXdr();
+    const stdout = captureOutput();
+    vi.spyOn(process, 'stdin', 'get').mockReturnValue(
+      Readable.from([
+        valid + '\nnot-valid-xdr\n' + valid + '\n',
+      ]) as unknown as typeof process.stdin,
+    );
+    vi.spyOn(process, 'stdout', 'get').mockReturnValue(
+      stdout.stream as unknown as typeof process.stdout,
+    );
+    vi.spyOn(process, 'stderr', 'get').mockReturnValue(
+      captureOutput().stream as unknown as typeof process.stderr,
+    );
+
+    await xdrCommand.parseAsync(['node', 'xdr', 'stream', '--continue-on-error']);
+
+    const records = stdout
+      .read()
+      .trimEnd()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    expect(records).toHaveLength(3);
+    expect(records[1]).toEqual({ line: 2, error: expect.any(String) });
+    expect(process.exitCode).toBe(1);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it('reports an unsupported XDR type and sets a non-zero exit code', async () => {
+    vi.spyOn(process, 'stdin', 'get').mockReturnValue(
+      Readable.from([]) as unknown as typeof process.stdin,
+    );
+    vi.spyOn(process, 'stdout', 'get').mockReturnValue(
+      captureOutput().stream as unknown as typeof process.stdout,
+    );
+    vi.spyOn(process, 'stderr', 'get').mockReturnValue(
+      captureOutput().stream as unknown as typeof process.stderr,
+    );
+
+    await xdrCommand.parseAsync(['node', 'xdr', 'stream', '--type', 'NotAType']);
+
+    expect(errorSpy).toHaveBeenCalledWith(
+      '❌ XDR stream error:',
+      expect.stringContaining('Unknown XDR type "NotAType"'),
+    );
     expect(process.exitCode).toBe(1);
   });
 });
