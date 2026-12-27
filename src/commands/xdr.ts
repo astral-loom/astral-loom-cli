@@ -6,6 +6,7 @@ import { Command } from 'commander';
 import { DEFAULT_XDR_TYPE, SUPPORTED_XDR_TYPES } from '../xdr/types.js';
 import type {
   DecodeOptions,
+  DiffCommandOptions,
   EncodeOptions,
   FeeBumpOptions,
   HashOptions,
@@ -145,4 +146,17 @@ export const sep7XdrCommand = xdrCommand
   .action(async (options: Sep7Options) => {
     const { runSep7Xdr } = await import('../handlers/xdr.js');
     await runSep7Xdr(options);
+  });
+
+export const diffXdrCommand = xdrCommand
+  .command('diff')
+  .description('Structurally compare two base64 TransactionEnvelope XDR strings')
+  .argument('<xdrA>', 'First base64 encoded XDR envelope')
+  .argument('<xdrB>', 'Second base64 encoded XDR envelope')
+  .option('--json', 'Output machine-readable JSON')
+  .option('--ignore-signatures', 'Ignore signature differences (compare transaction payloads only)')
+  .option('--exit-code', 'Exit with code 1 if differences exist')
+  .action(async (xdrA: string, xdrB: string, options: DiffCommandOptions) => {
+    const { runDiffXdr } = await import('../handlers/xdr.js');
+    runDiffXdr(xdrA, xdrB, options);
   });

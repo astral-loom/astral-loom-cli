@@ -102,6 +102,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom tx watch-submit](#loom-tx-watch-submit)
   - [loom xdr](#loom-xdr)
     - [loom xdr decode](#loom-xdr-decode)
+    - [loom xdr diff](#loom-xdr-diff)
     - [loom xdr encode](#loom-xdr-encode)
     - [loom xdr fee-bump](#loom-xdr-fee-bump)
     - [loom xdr hash](#loom-xdr-hash)
@@ -2949,6 +2950,7 @@ loom xdr --help
 **Subcommands**
 
 - [`loom xdr decode`](#loom-xdr-decode) — Decode a base64 XDR string into JSON
+- [`loom xdr diff`](#loom-xdr-diff) — Structurally compare two base64 TransactionEnvelope XDR strings
 - [`loom xdr encode`](#loom-xdr-encode) — Encode JSON into a canonical base64 XDR string
 - [`loom xdr fee-bump`](#loom-xdr-fee-bump) — Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source
 - [`loom xdr hash`](#loom-xdr-hash) — Compute a Stellar transaction hash and pre-authorized transaction signer
@@ -2989,6 +2991,39 @@ loom xdr decode [options] [xdrString]
 loom xdr decode
 loom xdr decode --json
 loom xdr decode --help
+```
+
+#### loom xdr diff
+
+Structurally compare two base64 TransactionEnvelope XDR strings
+
+**Usage**
+
+```sh
+loom xdr diff [options] <xdrA> <xdrB>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrA>` | Yes | First base64 encoded XDR envelope | — |
+| `<xdrB>` | Yes | Second base64 encoded XDR envelope | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output machine-readable JSON | — |
+| `--ignore-signatures` | Ignore signature differences (compare transaction payloads only) | — |
+| `--exit-code` | Exit with code 1 if differences exist | — |
+
+**Examples**
+
+```sh
+loom xdr diff <xdrA> <xdrB>
+loom xdr diff <xdrA> <xdrB> --json
+loom xdr diff --help
 ```
 
 #### loom xdr encode

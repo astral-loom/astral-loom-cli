@@ -18,6 +18,7 @@ import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
 import { decodeXdr, encodeXdr, resolveXdrType, type SupportedXdrType } from '../xdr/codec.js';
+import { diffEnvelopes, type DiffEntry, type DiffResult, type JsonValue } from '../xdr/diff.js';
 import { buildSep7TransactionUri, parseSep7Uri } from '../xdr/sep7.js';
 import { streamDecodeXdr } from '../xdr/stream.js';
 
@@ -1297,4 +1298,46 @@ export async function runSep7Xdr(options: Sep7Options): Promise<void> {
     errorSafe(inputError ? '❌ SEP-0007 input error:' : 'Failed to process SEP-0007 URI:', message);
     process.exitCode = 1;
   }
+}
+
+export interface DiffCommandOptions {
+  json?: boolean;
+  ignoreSignatures?: boolean;
+  exitCode?: boolean;
+}
+
+function formatDiffValue(value: JsonValue | undefined): string {
+  return JSON.stringify(value);
+}
+
+function formatDiffEntry(entry: DiffEntry): string {
+  const path = entry.path === '' ? '(root)' : entry.path;
+  const flag = entry.risk === undefined ? '  ' : '⚠ ';
+  const tag = entry.risk === undefined ? '' : ` [HIGH-RISK: ${entry.risk}]`;
+  if (entry.kind === 'added') return `${flag}+ ${path}: ${formatDiffValue(entry.after)}${tag}`;
+  if (entry.kind === 'removed') return `${flag}- ${path}: ${formatDiffValue(entry.before)}${tag}`;
+  return `${flag}~ ${path}: ${formatDiffValue(entry.before)} -> ${formatDiffValue(entry.after)}${tag}`;
+}
+
+export function runDiffXdr(xdrA: string, xdrB: string, options: DiffCommandOptions): void {
+  let result: DiffResult;
+  try {
+    result = diffEnvelopes(xdrA, xdrB, { ignoreSignatures: options.ignoreSignatures });
+  } catch (error: unknown) {
+    const message = redactSecrets(error instanceof Error ? error.message : String(error));
+    errorSafe('Failed to decode XDR as TransactionEnvelope:', message);
+    process.exitCode = 1;
+    return;
+  }
+
+  if (options.json) {
+    logSafe(JSON.stringify(result));
+  } else if (result.identical) {
+    logSafe('No differences found.');
+  } else {
+    logSafe(`${result.differences.length} difference(s) found:`);
+    for (const entry of result.differences) logSafe(formatDiffEntry(entry));
+  }
+
+  if (options.exitCode && !result.identical) process.exitCode = 1;
 }
