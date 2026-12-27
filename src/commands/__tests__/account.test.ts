@@ -66,13 +66,13 @@ describe('account command', () => {
       expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('[hidden]'));
     });
 
-    it('rejects mainnet (no Friendbot) with exitCode 1', async () => {
+    it('rejects mainnet (no Friendbot) with validation exit code 2', async () => {
       await accountCommand.parseAsync(['node', 'account', 'create', '-n', 'mainnet']);
       expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('not available on "mainnet"'));
-      expect(process.exitCode).toBe(1);
+      expect(process.exitCode).toBe(2);
     });
 
-    it('handles JSON and non-JSON Friendbot errors and network exceptions with exitCode 1', async () => {
+    it('handles JSON and non-JSON Friendbot errors with network and timeout exit codes', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
         ok: false,
         status: 400,
@@ -85,7 +85,7 @@ describe('account command', () => {
         'FAILED! Friendbot responded with an error:',
         'Already funded',
       );
-      expect(process.exitCode).toBe(1);
+      expect(process.exitCode).toBe(3);
 
       process.exitCode = undefined;
       vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
@@ -100,11 +100,31 @@ describe('account command', () => {
         'FAILED! Friendbot responded with an error:',
         '<html>503</html>',
       );
-      expect(process.exitCode).toBe(1);
+      expect(process.exitCode).toBe(3);
+
+      process.exitCode = undefined;
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+        ok: false,
+        status: 504,
+        statusText: 'Gateway Timeout',
+        text: async () => '',
+      } as Response);
+      await accountCommand.parseAsync(['node', 'account', 'create']);
+      expect(process.exitCode).toBe(7);
+    });
+
+    it('maps rejected fetch errors to timeout, network, and general exit codes', async () => {
+      vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+        Object.assign(new Error('request timed out'), { code: 'ETIMEDOUT' }),
+      );
+      await accountCommand.parseAsync(['node', 'account', 'create']);
+      expect(process.exitCode).toBe(7);
 
       process.exitCode = undefined;
       vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('network down'));
       await accountCommand.parseAsync(['node', 'account', 'create']);
+      expect(process.exitCode).toBe(3);
+
       process.exitCode = undefined;
       vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce('string error');
       await accountCommand.parseAsync(['node', 'account', 'create']);

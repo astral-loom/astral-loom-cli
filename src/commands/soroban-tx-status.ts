@@ -1,8 +1,8 @@
 import { Command } from 'commander';
 import { StrKey, rpc, xdr } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { classifyLedgerKey } from './contract-footprint.js';
-import { extractDiagnosticEventsFromMeta } from './contract-trace.js';
+import { classifyLedgerKey } from '../handlers/contract-footprint.js';
+import { extractDiagnosticEventsFromMeta } from '../handlers/contract-trace.js';
 import {
   decodeEventScVal,
   parsePositiveIntegerOption,
