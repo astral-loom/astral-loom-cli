@@ -2,11 +2,18 @@ import type { Command } from 'commander';
 import Table from 'cli-table3';
 import {
   Account,
+  Asset,
+  AuthClawbackEnabledFlag,
+  AuthImmutableFlag,
+  AuthRequiredFlag,
+  AuthRevocableFlag,
   Horizon,
   Keypair,
+  Memo,
   Operation,
   StrKey,
   TransactionBuilder,
+  xdr,
 } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
 import { resolveAddressOrAlias } from '../config/aliases.js';
@@ -136,6 +143,7 @@ interface HorizonAccountLike {
   balances: Array<{ asset_type: string; balance: string; selling_liabilities?: string }>;
   signers?: HorizonAccountSigner[];
   data?: Record<string, string>;
+  data_attr?: Record<string, string>;
 }
 
 function errorMessageOf(error: unknown): string {
@@ -716,5 +724,603 @@ export function runAccountResolve(
       errorSafe(message);
     }
     process.exitCode = 1;
+  }
+}
+
+export interface AccountMergeOptions {
+  network: string;
+  fee: string;
+  timeout: string;
+  memo?: string;
+  json?: boolean;
+}
+
+export interface AccountSponsorOptions {
+  sponsor?: string;
+  sponsored?: string;
+  createAccount?: boolean;
+  trustline?: string;
+  startingBalance?: string;
+  limit?: string;
+  network: string;
+  fee: string;
+  timeout: string;
+  memo?: string;
+  json?: boolean;
+}
+
+export interface AccountFlagsOptions {
+  set: string[];
+  clear: string[];
+  confirmImmutable?: boolean;
+  network: string;
+  fee: string;
+  timeout: string;
+  json?: boolean;
+}
+
+export interface AccountDataOptions {
+  set: string[];
+  delete: string[];
+  base64?: boolean;
+  network: string;
+  fee: string;
+  timeout: string;
+  json?: boolean;
+}
+
+export interface AccountFlagReport {
+  publicKey: string;
+  network: string;
+  flags: NonNullable<HorizonAccountLike['flags']>;
+  bitmask: number;
+}
+
+export interface AccountDataEntry {
+  key: string;
+  base64: string;
+  utf8: string | null;
+}
+
+const FLAG_NAME_TO_BIT: Record<string, number> = {
+  auth_required: AuthRequiredFlag,
+  authrequired: AuthRequiredFlag,
+  required: AuthRequiredFlag,
+  auth_revocable: AuthRevocableFlag,
+  authrevocable: AuthRevocableFlag,
+  revocable: AuthRevocableFlag,
+  auth_immutable: AuthImmutableFlag,
+  authimmutable: AuthImmutableFlag,
+  immutable: AuthImmutableFlag,
+  auth_clawback_enabled: AuthClawbackEnabledFlag,
+  authclawbackenabled: AuthClawbackEnabledFlag,
+  clawback: AuthClawbackEnabledFlag,
+  clawback_enabled: AuthClawbackEnabledFlag,
+};
+
+export function parseAccountFlagName(name: string): number | null {
+  const key = name.trim().toLowerCase().replace(/[-\s]/g, '_');
+  if (Object.hasOwn(FLAG_NAME_TO_BIT, key)) return FLAG_NAME_TO_BIT[key];
+  const key2 = key.replace(/_/g, '');
+  if (Object.hasOwn(FLAG_NAME_TO_BIT, key2)) return FLAG_NAME_TO_BIT[key2];
+  return null;
+}
+
+export function accountDataEntries(account: HorizonAccountLike): Record<string, string> {
+  if (account.data && Object.keys(account.data).length > 0) return account.data;
+  return account.data_attr ?? account.data ?? {};
+}
+
+export function decodeAccountDataEntries(entries: Record<string, string>): AccountDataEntry[] {
+  return Object.entries(entries).map(([key, base64]) => {
+    const buffer = Buffer.from(base64, 'base64');
+    const utf8 = buffer.toString('utf8');
+    return {
+      key,
+      base64,
+      utf8: Buffer.from(utf8, 'utf8').equals(buffer) ? utf8 : null,
+    };
+  });
+}
+
+export function accountFlagBitmask(flags: NonNullable<HorizonAccountLike['flags']>): number {
+  let bitmask = 0;
+  if (flags.auth_required) bitmask |= AuthRequiredFlag;
+  if (flags.auth_revocable) bitmask |= AuthRevocableFlag;
+  if (flags.auth_immutable) bitmask |= AuthImmutableFlag;
+  if (flags.auth_clawback_enabled) bitmask |= AuthClawbackEnabledFlag;
+  return bitmask;
+}
+
+function failAccountCommand(message: string, json?: boolean, context?: string): void {
+  if (json) {
+    errorSafe(JSON.stringify({ error: message, hint: [] }));
+  } else if (context) {
+    errorSafe(context, message);
+  } else {
+    errorSafe(message);
+  }
+  process.exitCode = 1;
+}
+
+function outputAccountXdr(
+  xdrString: string,
+  json: boolean | undefined,
+  extra: Record<string, unknown> = {},
+): void {
+  if (json) {
+    console.log(
+      JSON.stringify(
+        { xdr: xdrString, transactionXdr: xdrString, unsignedXdr: xdrString, ...extra },
+        null,
+        2,
+      ),
+    );
+  } else {
+    console.log(xdrString);
+  }
+}
+
+function txTimeoutSeconds(value: string): number {
+  return Number.parseInt(value, 10) || 30;
+}
+
+export async function runAccountMerge(
+  source: string,
+  destination: string,
+  options: AccountMergeOptions,
+  command: Command,
+): Promise<void> {
+  try {
+    if (!StrKey.isValidEd25519PublicKey(source)) {
+      failAccountCommand(redactSecrets(`Invalid Stellar public key: "${source}"`), options.json);
+      return;
+    }
+    if (!StrKey.isValidEd25519PublicKey(destination)) {
+      failAccountCommand(
+        redactSecrets(`Invalid Stellar public key: "${destination}"`),
+        options.json,
+      );
+      return;
+    }
+    if (source === destination) {
+      failAccountCommand('Cannot merge an account into itself.', options.json);
+      return;
+    }
+
+    const netConfig = resolveAccountNetwork(options, command);
+    const server = new Horizon.Server(netConfig.horizonUrl);
+
+    let destAccount: HorizonAccountLike | null = null;
+    try {
+      destAccount = (await withSpinner(
+        `Fetching destination account on ${netConfig.name}...`,
+        () => server.accounts().accountId(destination).call(),
+        { json: options.json },
+      )) as unknown as HorizonAccountLike;
+    } catch {
+      destAccount = null;
+    }
+
+    let sourceAccount: HorizonAccountLike | null = null;
+    try {
+      sourceAccount = (await withSpinner(
+        `Fetching source account on ${netConfig.name}...`,
+        () => server.accounts().accountId(source).call(),
+        { json: options.json },
+      )) as unknown as HorizonAccountLike;
+    } catch {
+      sourceAccount = null;
+    }
+
+    let offers: unknown[] = [];
+    try {
+      const result: unknown = await server.offers().forAccount(source).call();
+      offers = Array.isArray(result)
+        ? result
+        : ((result as { records?: unknown[] })?.records ?? []);
+    } catch {
+      offers = [];
+    }
+
+    const blockers: string[] = [];
+    if (!destAccount) blockers.push('destination account does not exist');
+    if (!sourceAccount) blockers.push('source account does not exist');
+    if (sourceAccount) {
+      if (typeof sourceAccount.subentry_count === 'number' && sourceAccount.subentry_count !== 0) {
+        blockers.push(`subentry_count is ${sourceAccount.subentry_count} (must be 0)`);
+      }
+      if (typeof sourceAccount.num_sponsoring === 'number' && sourceAccount.num_sponsoring !== 0) {
+        blockers.push(`active sponsorships: num_sponsoring=${sourceAccount.num_sponsoring}`);
+      }
+      if (sourceAccount.flags?.auth_immutable) {
+        blockers.push('AUTH_IMMUTABLE flag is set');
+      }
+      const trustlines = (sourceAccount.balances ?? []).filter(
+        (balance) => balance.asset_type !== 'native',
+      );
+      if (trustlines.length > 0) {
+        blockers.push(`non-zero trustlines: ${trustlines.length}`);
+      }
+      const dataEntries = Object.keys(accountDataEntries(sourceAccount));
+      if (dataEntries.length > 0) {
+        blockers.push(`data entries: ${dataEntries.length}`);
+      }
+    }
+    if (offers.length > 0) {
+      blockers.push(`open offers: ${offers.length}`);
+    }
+
+    if (blockers.length > 0) {
+      if (options.json) {
+        errorSafe(JSON.stringify({ error: 'Preflight failed', blockers, hint: [] }));
+      } else {
+        errorSafe('Preflight blockers:');
+        for (const blocker of blockers) errorSafe(`- ${blocker}`);
+      }
+      process.exitCode = 1;
+      return;
+    }
+
+    const tx = new TransactionBuilder(new Account(source, String(sourceAccount!.sequence)), {
+      fee: options.fee,
+      networkPassphrase: netConfig.networkPassphrase,
+    })
+      .addOperation(Operation.accountMerge({ destination }))
+      .setTimeout(txTimeoutSeconds(options.timeout));
+
+    if (options.memo) {
+      tx.addMemo(Memo.text(options.memo));
+    }
+
+    const built = tx.build();
+    outputAccountXdr(built.toEnvelope().toXDR('base64'), options.json, {
+      source,
+      destination,
+      network: netConfig.name,
+    });
+  } catch (error: unknown) {
+    failAccountCommand(
+      redactSecrets(errorMessageOf(error)),
+      options.json,
+      'Error merging account:',
+    );
+  }
+}
+
+export async function runAccountSponsor(
+  options: AccountSponsorOptions,
+  command: Command,
+): Promise<void> {
+  try {
+    if (!options.sponsor || !options.sponsored) {
+      failAccountCommand('Both --sponsor and --sponsored are required.', options.json);
+      return;
+    }
+    if (!StrKey.isValidEd25519PublicKey(options.sponsor)) {
+      failAccountCommand(
+        redactSecrets(`Invalid sponsor public key: "${options.sponsor}"`),
+        options.json,
+      );
+      return;
+    }
+    if (!StrKey.isValidEd25519PublicKey(options.sponsored)) {
+      failAccountCommand(
+        redactSecrets(`Invalid sponsored public key: "${options.sponsored}"`),
+        options.json,
+      );
+      return;
+    }
+    if (options.sponsor === options.sponsored) {
+      failAccountCommand('Sponsor and sponsored accounts must be different.', options.json);
+      return;
+    }
+    if (!options.createAccount && !options.trustline) {
+      failAccountCommand('Specify --create-account or --trustline <CODE:ISSUER>.', options.json);
+      return;
+    }
+
+    const netConfig = resolveAccountNetwork(options, command);
+    const server = new Horizon.Server(netConfig.horizonUrl);
+
+    let sponsorAccount: HorizonAccountLike | null = null;
+    try {
+      sponsorAccount = (await withSpinner(
+        `Fetching sponsor account on ${netConfig.name}...`,
+        () => server.accounts().accountId(options.sponsor!).call(),
+        { json: options.json },
+      )) as unknown as HorizonAccountLike;
+    } catch {
+      sponsorAccount = null;
+    }
+    if (!sponsorAccount) {
+      failAccountCommand('Sponsor account does not exist on network.', options.json);
+      return;
+    }
+
+    const ops: xdr.Operation[] = [];
+    ops.push(
+      Operation.beginSponsoringFutureReserves({
+        sponsoredId: options.sponsored,
+        source: options.sponsor,
+      }),
+    );
+
+    const signers: string[] = [options.sponsor];
+    if (options.createAccount) {
+      ops.push(
+        Operation.createAccount({
+          destination: options.sponsored,
+          startingBalance: options.startingBalance || '1',
+          source: options.sponsor,
+        }),
+      );
+    } else if (options.trustline) {
+      const parts = options.trustline.split(':');
+      if (parts.length !== 2) {
+        failAccountCommand('Trustline must be in CODE:ISSUER format.', options.json);
+        return;
+      }
+      const [code, issuer] = parts;
+      if (!StrKey.isValidEd25519PublicKey(issuer)) {
+        failAccountCommand(redactSecrets(`Invalid trustline issuer: "${issuer}"`), options.json);
+        return;
+      }
+      const asset = new Asset(code, issuer);
+      ops.push(
+        Operation.changeTrust({
+          asset,
+          limit: options.limit,
+          source: options.sponsored,
+        }),
+      );
+      signers.push(options.sponsored);
+    }
+
+    ops.push(
+      Operation.endSponsoringFutureReserves({
+        source: options.sponsored,
+      }),
+    );
+
+    const tx = new TransactionBuilder(
+      new Account(options.sponsor, String(sponsorAccount.sequence)),
+      { fee: options.fee, networkPassphrase: netConfig.networkPassphrase },
+    );
+    for (const op of ops) tx.addOperation(op);
+    tx.setTimeout(txTimeoutSeconds(options.timeout));
+    if (options.memo) tx.addMemo(Memo.text(options.memo));
+    const built = tx.build();
+    const xdrString = built.toEnvelope().toXDR('base64');
+
+    if (!options.json) {
+      console.log('Multi-signature required:');
+      for (const signer of signers) console.log(`  - ${signer}`);
+    }
+
+    outputAccountXdr(xdrString, options.json, {
+      sponsor: options.sponsor,
+      sponsored: options.sponsored,
+      signers,
+      signingInstructions: signers,
+      network: netConfig.name,
+    });
+  } catch (error: unknown) {
+    failAccountCommand(
+      redactSecrets(errorMessageOf(error)),
+      options.json,
+      'Error building sponsored transaction:',
+    );
+  }
+}
+
+export async function runAccountFlags(
+  publicKey: string,
+  options: AccountFlagsOptions,
+  command: Command,
+): Promise<void> {
+  try {
+    if (!StrKey.isValidEd25519PublicKey(publicKey)) {
+      failAccountCommand(redactSecrets(`Invalid Stellar public key: "${publicKey}"`), options.json);
+      return;
+    }
+    const netConfig = resolveAccountNetwork(options, command);
+    const server = new Horizon.Server(netConfig.horizonUrl);
+
+    let account: HorizonAccountLike | null = null;
+    try {
+      account = (await withSpinner(
+        `Fetching account on ${netConfig.name}...`,
+        () => server.accounts().accountId(publicKey).call(),
+        { json: options.json },
+      )) as unknown as HorizonAccountLike;
+    } catch {
+      account = null;
+    }
+    if (!account) {
+      failAccountCommand('Account does not exist on network.', options.json);
+      return;
+    }
+
+    const currentFlags = account.flags ?? {};
+    const bitmask = accountFlagBitmask(currentFlags);
+    const hasMutation = options.set.length > 0 || options.clear.length > 0;
+
+    if (!hasMutation) {
+      if (options.json) {
+        console.log(
+          JSON.stringify(
+            { publicKey, network: netConfig.name, flags: currentFlags, bitmask },
+            null,
+            2,
+          ),
+        );
+      } else {
+        console.log(`Account: ${publicKey}`);
+        console.log(`Network: ${netConfig.name}`);
+        console.log(`Flags bitmask: ${bitmask}`);
+        console.log(`AUTH_REQUIRED: ${Boolean(currentFlags.auth_required)}`);
+        console.log(`AUTH_REVOCABLE: ${Boolean(currentFlags.auth_revocable)}`);
+        console.log(`AUTH_IMMUTABLE: ${Boolean(currentFlags.auth_immutable)}`);
+        console.log(`AUTH_CLAWBACK_ENABLED: ${Boolean(currentFlags.auth_clawback_enabled)}`);
+      }
+      return;
+    }
+
+    let setBits = 0;
+    for (const flag of options.set) {
+      const bit = parseAccountFlagName(flag);
+      if (bit === null) {
+        failAccountCommand(`Unknown flag: ${flag}`, options.json);
+        return;
+      }
+      setBits |= bit;
+    }
+    let clearBits = 0;
+    for (const flag of options.clear) {
+      const bit = parseAccountFlagName(flag);
+      if (bit === null) {
+        failAccountCommand(`Unknown flag: ${flag}`, options.json);
+        return;
+      }
+      clearBits |= bit;
+    }
+
+    if (setBits & AuthImmutableFlag && !options.confirmImmutable) {
+      failAccountCommand('Setting AUTH_IMMUTABLE requires --confirm-immutable.', options.json);
+      return;
+    }
+
+    if (setBits & AuthClawbackEnabledFlag) {
+      const revocableAlready =
+        Boolean(currentFlags.auth_revocable) || (setBits & AuthRevocableFlag) !== 0;
+      if (!revocableAlready) {
+        failAccountCommand('Enabling AUTH_CLAWBACK_ENABLED requires AUTH_REVOCABLE.', options.json);
+        return;
+      }
+    }
+
+    const tx = new TransactionBuilder(new Account(publicKey, String(account.sequence)), {
+      fee: options.fee,
+      networkPassphrase: netConfig.networkPassphrase,
+    })
+      .addOperation(
+        Operation.setOptions({
+          setFlags: setBits || undefined,
+          clearFlags: clearBits || undefined,
+        }),
+      )
+      .setTimeout(txTimeoutSeconds(options.timeout));
+
+    const built = tx.build();
+    outputAccountXdr(built.toEnvelope().toXDR('base64'), options.json, {
+      publicKey,
+      network: netConfig.name,
+      setFlags: setBits,
+      clearFlags: clearBits,
+      bitmask,
+    });
+  } catch (error: unknown) {
+    failAccountCommand(
+      redactSecrets(errorMessageOf(error)),
+      options.json,
+      'Error configuring flags:',
+    );
+  }
+}
+
+export async function runAccountData(
+  publicKey: string,
+  options: AccountDataOptions,
+  command: Command,
+): Promise<void> {
+  try {
+    if (!StrKey.isValidEd25519PublicKey(publicKey)) {
+      failAccountCommand(redactSecrets(`Invalid Stellar public key: "${publicKey}"`), options.json);
+      return;
+    }
+    const netConfig = resolveAccountNetwork(options, command);
+    const server = new Horizon.Server(netConfig.horizonUrl);
+
+    let account: HorizonAccountLike | null = null;
+    try {
+      account = (await withSpinner(
+        `Fetching account on ${netConfig.name}...`,
+        () => server.accounts().accountId(publicKey).call(),
+        { json: options.json },
+      )) as unknown as HorizonAccountLike;
+    } catch {
+      account = null;
+    }
+    if (!account) {
+      failAccountCommand('Account does not exist on network.', options.json);
+      return;
+    }
+
+    const hasMutation = options.set.length > 0 || options.delete.length > 0;
+    if (!hasMutation) {
+      const decoded = decodeAccountDataEntries(accountDataEntries(account));
+      if (options.json) {
+        console.log(JSON.stringify({ publicKey, network: netConfig.name, data: decoded }, null, 2));
+      } else {
+        const table = new Table({
+          head: ['Key', 'Base64', 'UTF-8'],
+          style: { head: ['cyan'] },
+        });
+        for (const entry of decoded) {
+          table.push([entry.key, entry.base64, entry.utf8 ?? '(binary)']);
+        }
+        console.log(table.toString());
+      }
+      return;
+    }
+
+    const ops: xdr.Operation[] = [];
+    for (const entry of options.set) {
+      const separator = entry.indexOf('=');
+      if (separator === -1) {
+        failAccountCommand(`Invalid --set entry "${entry}"; expected key=value.`, options.json);
+        return;
+      }
+      const key = entry.slice(0, separator);
+      const value = entry.slice(separator + 1);
+      const keyBytes = Buffer.from(key, 'utf8');
+      if (keyBytes.length === 0 || keyBytes.length > 64) {
+        failAccountCommand(`Data key must be 1-64 bytes, got ${keyBytes.length}.`, options.json);
+        return;
+      }
+      const valueBytes = options.base64 ? Buffer.from(value, 'base64') : Buffer.from(value, 'utf8');
+      if (valueBytes.length > 64) {
+        failAccountCommand(
+          `Data value must be at most 64 bytes, got ${valueBytes.length}.`,
+          options.json,
+        );
+        return;
+      }
+      ops.push(Operation.manageData({ name: key, value: valueBytes }));
+    }
+
+    for (const key of options.delete) {
+      const keyBytes = Buffer.from(key, 'utf8');
+      if (keyBytes.length === 0 || keyBytes.length > 64) {
+        failAccountCommand(`Data key must be 1-64 bytes, got ${keyBytes.length}.`, options.json);
+        return;
+      }
+      ops.push(Operation.manageData({ name: key, value: null }));
+    }
+
+    const tx = new TransactionBuilder(new Account(publicKey, String(account.sequence)), {
+      fee: options.fee,
+      networkPassphrase: netConfig.networkPassphrase,
+    });
+    for (const op of ops) tx.addOperation(op);
+    tx.setTimeout(txTimeoutSeconds(options.timeout));
+    const built = tx.build();
+    outputAccountXdr(built.toEnvelope().toXDR('base64'), options.json, {
+      publicKey,
+      network: netConfig.name,
+    });
+  } catch (error: unknown) {
+    failAccountCommand(redactSecrets(errorMessageOf(error)), options.json, 'Error managing data:');
   }
 }
