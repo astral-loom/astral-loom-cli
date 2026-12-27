@@ -12,10 +12,14 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
 - [loom](#loom)
   - [loom account](#loom-account)
     - [loom account create](#loom-account-create)
+    - [loom account data](#loom-account-data)
+    - [loom account flags](#loom-account-flags)
     - [loom account generate](#loom-account-generate)
     - [loom account inspect](#loom-account-inspect)
+    - [loom account merge](#loom-account-merge)
     - [loom account multisig-setup](#loom-account-multisig-setup)
     - [loom account resolve](#loom-account-resolve)
+    - [loom account sponsor](#loom-account-sponsor)
     - [loom account vanity](#loom-account-vanity)
   - [loom airgap](#loom-airgap)
     - [loom airgap export](#loom-airgap-export)
@@ -178,10 +182,14 @@ loom account --help
 **Subcommands**
 
 - [`loom account create`](#loom-account-create) — Create and fund a new testnet or futurenet account via Friendbot
+- [`loom account data`](#loom-account-data) — Inspect, set, or delete account ManageData entries
+- [`loom account flags`](#loom-account-flags) — Inspect or configure account authorization flags
 - [`loom account generate`](#loom-account-generate) — Generate a new Stellar Ed25519 keypair locally (offline)
 - [`loom account inspect`](#loom-account-inspect) — Inspect a Stellar account: sequence, reserve math, thresholds, flags, signers, and data entries
+- [`loom account merge`](#loom-account-merge) — Merge a Stellar source account into a destination account after preflight checks
 - [`loom account multisig-setup`](#loom-account-multisig-setup) — Build and audit an atomic multi-sig setOptions transaction with lockout detection
 - [`loom account resolve`](#loom-account-resolve) — Resolve an @alias or pass through a Stellar address
+- [`loom account sponsor`](#loom-account-sponsor) — Build a sandwiched reserve-sponsorship transaction
 - [`loom account vanity`](#loom-account-vanity) — Search offline for a keypair whose public key has a chosen prefix or suffix
 
 #### loom account create
@@ -206,6 +214,78 @@ loom account create [options]
 ```sh
 loom account create
 loom account create --help
+```
+
+#### loom account data
+
+Inspect, set, or delete account ManageData entries
+
+**Usage**
+
+```sh
+loom account data [options] <publicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Account public key | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--set <entry...>` | Set data entry as key=value | `[]` |
+| `--delete <key...>` | Delete data entry by key | `[]` |
+| `--base64` | Treat --set values as base64 | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--fee <stroops>` | Transaction fee in stroops | `100` |
+| `--timeout <seconds>` | Transaction timeout in seconds | `30` |
+| `--json` | Output result as JSON | — |
+
+**Examples**
+
+```sh
+loom account data <publicKey>
+loom account data <publicKey> --json
+loom account data --help
+```
+
+#### loom account flags
+
+Inspect or configure account authorization flags
+
+**Usage**
+
+```sh
+loom account flags [options] <publicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Account public key | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--set <flag...>` | Flags to set | `[]` |
+| `--clear <flag...>` | Flags to clear | `[]` |
+| `--confirm-immutable` | Confirm setting AUTH_IMMUTABLE | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--fee <stroops>` | Transaction fee in stroops | `100` |
+| `--timeout <seconds>` | Transaction timeout in seconds | `30` |
+| `--json` | Output result as JSON | — |
+
+**Examples**
+
+```sh
+loom account flags <publicKey>
+loom account flags <publicKey> --json
+loom account flags --help
 ```
 
 #### loom account generate
@@ -262,6 +342,41 @@ loom account inspect [options] <publicKey>
 loom account inspect <publicKey>
 loom account inspect <publicKey> --json
 loom account inspect --help
+```
+
+#### loom account merge
+
+Merge a Stellar source account into a destination account after preflight checks
+
+**Usage**
+
+```sh
+loom account merge [options] <sourcePublicKey> <destinationPublicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<sourcePublicKey>` | Yes | Source account public key to merge | — |
+| `<destinationPublicKey>` | Yes | Destination account public key to merge into | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--fee <stroops>` | Transaction fee in stroops | `100` |
+| `--timeout <seconds>` | Transaction timeout in seconds | `30` |
+| `--memo <text>` | Attach a text memo (max 28 bytes) | — |
+| `--json` | Output result as JSON | — |
+
+**Examples**
+
+```sh
+loom account merge <sourcePublicKey> <destinationPublicKey>
+loom account merge <sourcePublicKey> <destinationPublicKey> --json
+loom account merge --help
 ```
 
 #### loom account multisig-setup
@@ -334,6 +449,40 @@ loom account resolve [options] <addressOrAlias>
 loom account resolve <addressOrAlias>
 loom account resolve <addressOrAlias> --json
 loom account resolve --help
+```
+
+#### loom account sponsor
+
+Build a sandwiched reserve-sponsorship transaction
+
+**Usage**
+
+```sh
+loom account sponsor [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--sponsor <publicKey>` | Sponsor account public key (G...) | — |
+| `--sponsored <publicKey>` | Sponsored account public key (G...) | — |
+| `--create-account` | Sponsor creation of the sponsored account | — |
+| `--trustline <asset>` | Sponsor a trustline (CODE:ISSUER) | — |
+| `--starting-balance <amount>` | Starting balance for create-account | `1` |
+| `--limit <amount>` | Trustline limit | `922337203685.4775807` |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--fee <stroops>` | Transaction fee in stroops | `100` |
+| `--timeout <seconds>` | Transaction timeout in seconds | `30` |
+| `--memo <text>` | Attach a text memo (max 28 bytes) | — |
+| `--json` | Output result as JSON | — |
+
+**Examples**
+
+```sh
+loom account sponsor
+loom account sponsor --json
+loom account sponsor --help
 ```
 
 #### loom account vanity
