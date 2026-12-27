@@ -3,7 +3,13 @@
  * imported when the command runs, so `loom --help` never loads the Stellar SDK.
  */
 import { Command } from 'commander';
-import type { MultisigOptions } from '../handlers/account.js';
+import type {
+  AccountDataOptions,
+  AccountFlagsOptions,
+  AccountMergeOptions,
+  AccountSponsorOptions,
+  MultisigOptions,
+} from '../handlers/account.js';
 import type { VanityOptions } from '../handlers/account-vanity.js';
 
 export const accountCommand = new Command('account').description('Manage Stellar accounts');
@@ -80,4 +86,87 @@ accountCommand
   .action(async (addressOrAlias: string, options: { network: string; json?: boolean }) => {
     const { runAccountResolve } = await import('../handlers/account.js');
     runAccountResolve(addressOrAlias, options);
+  });
+
+accountCommand
+  .command('inspect')
+  .description(
+    'Inspect a Stellar account: sequence, reserve math, thresholds, flags, signers, and data entries',
+  )
+  .argument('<publicKey>', 'Public key (G...) of the account to inspect')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--json', 'Output the inspection report as JSON')
+  .action(
+    async (publicKey: string, options: { network: string; json?: boolean }, command: Command) => {
+      const { runAccountInspect } = await import('../handlers/account.js');
+      await runAccountInspect(publicKey, options, command);
+    },
+  );
+
+accountCommand
+  .command('merge')
+  .description('Merge a Stellar source account into a destination account after preflight checks')
+  .argument('<sourcePublicKey>', 'Source account public key to merge')
+  .argument('<destinationPublicKey>', 'Destination account public key to merge into')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--fee <stroops>', 'Transaction fee in stroops', '100')
+  .option('--timeout <seconds>', 'Transaction timeout in seconds', '30')
+  .option('--memo <text>', 'Attach a text memo (max 28 bytes)')
+  .option('--json', 'Output result as JSON')
+  .action(
+    async (source: string, destination: string, options: AccountMergeOptions, command: Command) => {
+      const { runAccountMerge } = await import('../handlers/account.js');
+      await runAccountMerge(source, destination, options, command);
+    },
+  );
+
+accountCommand
+  .command('sponsor')
+  .description('Build a sandwiched reserve-sponsorship transaction')
+  .option('--sponsor <publicKey>', 'Sponsor account public key (G...)')
+  .option('--sponsored <publicKey>', 'Sponsored account public key (G...)')
+  .option('--create-account', 'Sponsor creation of the sponsored account')
+  .option('--trustline <asset>', 'Sponsor a trustline (CODE:ISSUER)')
+  .option('--starting-balance <amount>', 'Starting balance for create-account', '1')
+  .option('--limit <amount>', 'Trustline limit', '922337203685.4775807')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--fee <stroops>', 'Transaction fee in stroops', '100')
+  .option('--timeout <seconds>', 'Transaction timeout in seconds', '30')
+  .option('--memo <text>', 'Attach a text memo (max 28 bytes)')
+  .option('--json', 'Output result as JSON')
+  .action(async (options: AccountSponsorOptions, command: Command) => {
+    const { runAccountSponsor } = await import('../handlers/account.js');
+    await runAccountSponsor(options, command);
+  });
+
+accountCommand
+  .command('flags')
+  .description('Inspect or configure account authorization flags')
+  .argument('<publicKey>', 'Account public key')
+  .option('--set <flag...>', 'Flags to set', collectRepeatable, [])
+  .option('--clear <flag...>', 'Flags to clear', collectRepeatable, [])
+  .option('--confirm-immutable', 'Confirm setting AUTH_IMMUTABLE')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--fee <stroops>', 'Transaction fee in stroops', '100')
+  .option('--timeout <seconds>', 'Transaction timeout in seconds', '30')
+  .option('--json', 'Output result as JSON')
+  .action(async (publicKey: string, options: AccountFlagsOptions, command: Command) => {
+    const { runAccountFlags } = await import('../handlers/account.js');
+    await runAccountFlags(publicKey, options, command);
+  });
+
+accountCommand
+  .command('data')
+  .description('Inspect, set, or delete account ManageData entries')
+  .argument('<publicKey>', 'Account public key')
+  .option('--set <entry...>', 'Set data entry as key=value', collectRepeatable, [])
+  .option('--delete <key...>', 'Delete data entry by key', collectRepeatable, [])
+  .option('--base64', 'Treat --set values as base64')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--fee <stroops>', 'Transaction fee in stroops', '100')
+  .option('--timeout <seconds>', 'Transaction timeout in seconds', '30')
+  .option('--json', 'Output result as JSON')
+  .action(async (publicKey: string, options: AccountDataOptions, command: Command) => {
+    const { runAccountData } = await import('../handlers/account.js');
+    await runAccountData(publicKey, options, command);
   });

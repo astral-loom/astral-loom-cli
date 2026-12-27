@@ -31,6 +31,7 @@ import {
   promptInvocation,
 } from '../soroban/interactive.js';
 import { parseCliScValArg } from '../soroban/scval-parser.js';
+import { bigintReplacer } from '../formatters/serialize.js';
 
 /**
  * Where `--interactive` reads answers and writes prompts. Prompts go to
@@ -44,7 +45,7 @@ export const interactiveTerminal: InteractiveTerminal & { isInteractive: () => b
 };
 
 function formatBigIntSafe(value: unknown): string {
-  return JSON.stringify(value, (_key, val) => (typeof val === 'bigint' ? val.toString() : val), 2);
+  return JSON.stringify(value, bigintReplacer, 2);
 }
 
 /**
@@ -262,7 +263,7 @@ export async function runSorobanInvoke(
               minResourceFee: simResult.minResourceFee,
               returnValue: decoded,
             },
-            (_key, val) => (typeof val === 'bigint' ? val.toString() : val),
+            bigintReplacer,
           ),
         );
         return;

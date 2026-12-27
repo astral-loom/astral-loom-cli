@@ -32,6 +32,7 @@ describe('CLI entry point', () => {
       'soroban-verify-wasm',
       'soroban-storage',
       'config',
+      'monitor',
       'keys',
       'contract',
       'repl',
@@ -47,6 +48,7 @@ describe('CLI entry point', () => {
       'rpc-health',
       'sep10',
       'asset',
+      'stream',
       'ledger',
     ]);
     expect(program.name()).toBe('loom');

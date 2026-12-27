@@ -1,5 +1,6 @@
 import { Command } from 'commander';
 import { existsSync } from 'fs';
+import { dirname } from 'path';
 import { checkFilePermissions, writeFileAtomic } from '../io/atomic-write.js';
 import { homeFile } from '../io/paths.js';
 import { readTextFile } from '../io/text.js';
@@ -7,6 +8,8 @@ import { VALID_NETWORK_NAMES } from '../network.js';
 import { validateEndpointUrl } from '../security/url-guard.js';
 import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
+import { findProjectConfig, loadEffectiveConfig, resolveConfig } from '../config/loader.js';
+import { addFormatOption, resolveOutputFormat } from '../formatters/options.js';
 
 export const CONFIG_PATH = homeFile('.loomrc.json');
 
@@ -15,7 +18,11 @@ const printedWarnings = new Set<string>();
 
 const ENDPOINT_CONFIG_KEYS = new Set(['rpcUrl', 'horizonUrl', 'rpc_url', 'horizon_url']);
 
-export function readConfig(): Record<string, string> {
+/**
+ * The global `~/.loomrc.json` only. `config set` / `config unset` read and
+ * rewrite this so project and environment values are never persisted into it.
+ */
+export function readGlobalConfig(): Record<string, string> {
   if (!existsSync(CONFIG_PATH)) return {};
   const warning = checkFilePermissions(CONFIG_PATH);
   if (warning && !printedWarnings.has(warning)) {
@@ -37,6 +44,16 @@ export function readConfig(): Record<string, string> {
   } catch {
     return {};
   }
+}
+
+/**
+ * The effective settings commands read: global config, overlaid by the nearest
+ * project `.loomrc.json`, overlaid by `LOOM_*` environment variables. Commands
+ * apply their own CLI flags on top, which completes the precedence chain
+ * (flags > env > project > global > defaults).
+ */
+export function readConfig(): Record<string, string> {
+  return loadEffectiveConfig({ global: readGlobalConfig() });
 }
 
 /**
@@ -64,7 +81,7 @@ configCommand
       if (ENDPOINT_CONFIG_KEYS.has(key)) {
         validateEndpointUrl(value, { allowHttpLocalhost: options.allowHttp === true });
       }
-      const config = readConfig();
+      const config = readGlobalConfig();
       config[key] = value;
       writeConfig(config);
       console.log(`Set ${key} = ${value}`);
@@ -90,7 +107,7 @@ configCommand
   .command('unset <key>')
   .description('Remove a configuration value')
   .action((key: string) => {
-    const config = readConfig();
+    const config = readGlobalConfig();
     if (Object.hasOwn(config, key)) {
       delete config[key];
       writeConfig(config);
@@ -100,16 +117,76 @@ configCommand
     }
   });
 
-configCommand
-  .command('list')
-  .description('List all configuration values')
-  .action(() => {
-    const config = readConfig();
-    if (Object.keys(config).length === 0) {
-      console.log('No configuration values set.');
-    } else {
-      for (const [k, v] of Object.entries(config)) {
-        console.log(`${k} = ${v}`);
-      }
+interface SourcesOptions {
+  network?: string;
+  rpcUrl?: string;
+  horizonUrl?: string;
+  format?: string;
+  json?: boolean;
+}
+
+/** Prints every setting with the layer it came from and, for files, which file. */
+async function printSources(options: SourcesOptions): Promise<void> {
+  try {
+    const format = resolveOutputFormat(options, 'table');
+    const projectPath = findProjectConfig();
+    const resolved = resolveConfig({
+      cli: { network: options.network, rpcUrl: options.rpcUrl, horizonUrl: options.horizonUrl },
+      project: projectPath ? loadProjectValues(projectPath) : {},
+      global: readGlobalConfig(),
+    });
+    const rows = Object.entries(resolved).map(([key, { value, source }]) => ({
+      key,
+      value,
+      source,
+      path: source === 'project' ? projectPath : source === 'global' ? CONFIG_PATH : '',
+    }));
+    // Loaded here so `loom --help` never pulls in the table renderer.
+    const { formatOutput } = await import('../formatters/index.js');
+    console.log(formatOutput(rows, format, { columns: ['key', 'value', 'source', 'path'] }));
+  } catch (error: unknown) {
+    errorSafe('Error:', errorMessage(error));
+    handleCommandError(error);
+  }
+}
+
+function loadProjectValues(path: string): Record<string, string> {
+  return loadEffectiveConfig({ global: {}, cwd: dirname(path), env: {} });
+}
+
+function addSourcesOptions(command: Command): Command {
+  command
+    .option('-n, --network <network>', 'Show this network as the command-line value')
+    .option('--rpc-url <url>', 'Show this RPC URL as the command-line value')
+    .option('--horizon-url <url>', 'Show this Horizon URL as the command-line value')
+    .option('--json', 'Output as JSON');
+  return addFormatOption(command, ['table', 'json', 'csv']);
+}
+
+addSourcesOptions(
+  configCommand
+    .command('where')
+    .description(
+      'Show the effective value and source (cli, env, project, global, default) of every setting',
+    ),
+).action(async (options: SourcesOptions) => printSources(options));
+
+addSourcesOptions(
+  configCommand
+    .command('list')
+    .description('List all configuration values')
+    .option('--sources', 'Show the effective value and source of every setting'),
+).action(async (options: SourcesOptions & { sources?: boolean }) => {
+  if (options.sources) {
+    await printSources(options);
+    return;
+  }
+  const config = readGlobalConfig();
+  if (Object.keys(config).length === 0) {
+    console.log('No configuration values set.');
+  } else {
+    for (const [k, v] of Object.entries(config)) {
+      console.log(`${k} = ${v}`);
     }
-  });
+  }
+});
