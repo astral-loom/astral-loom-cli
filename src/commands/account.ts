@@ -12,7 +12,9 @@ import type {
 } from '../handlers/account.js';
 import type { VanityOptions } from '../handlers/account-vanity.js';
 
-export const accountCommand = new Command('account').description('Manage Stellar accounts');
+export const accountCommand = new Command('account')
+  .alias('acc')
+  .description('Manage Stellar accounts');
 
 accountCommand
   .command('generate')

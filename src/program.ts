@@ -39,6 +39,24 @@ import { ledgerCommand } from './commands/ledger.js';
 import { CLI_VERSION } from './version.js';
 
 /**
+ * Lines listing every top-level command alias, shown at the end of
+ * `loom --help`. Commander's command list only shows a command's first alias,
+ * so this keeps all of them (for example `invoke` and `inv`) discoverable.
+ */
+export function formatAliasHelp(program: Command): string {
+  const rows = program.commands
+    .filter((command) => command.aliases().length > 0)
+    .map((command) => [command.aliases().join(', '), command.name()] as const);
+  if (rows.length === 0) return '';
+  const width = Math.max(...rows.map(([aliases]) => aliases.length));
+  return [
+    '',
+    'Aliases:',
+    ...rows.map(([aliases, name]) => `  ${aliases.padEnd(width)}  ${name}`),
+  ].join('\n');
+}
+
+/**
  * Builds the `loom` program synchronously from command metadata.
  *
  * account, xdr, balance, submit, soroban-invoke, config, contract trace /
@@ -97,6 +115,8 @@ export function createProgram(): Command {
   program.addCommand(assetCommand);
   program.addCommand(streamCommand);
   program.addCommand(ledgerCommand);
+
+  program.addHelpText('after', () => formatAliasHelp(program));
 
   return program;
 }

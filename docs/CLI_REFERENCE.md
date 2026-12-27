@@ -178,6 +178,8 @@ loom --help
 
 Manage Stellar accounts
 
+**Aliases:** `acc`
+
 **Usage**
 
 ```sh
@@ -881,6 +883,8 @@ loom asset info --help
 
 Check account balances and trustlines
 
+**Aliases:** `bal`
+
 **Usage**
 
 ```sh
@@ -898,6 +902,7 @@ loom balance [options] <publicKey>
 | Option | Description | Default |
 | --- | --- | --- |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--all-networks` | Query testnet, mainnet, and futurenet in parallel and compare the results | — |
 | `--horizon-url <url>` | Custom Horizon endpoint URL | — |
 | `--allow-http` | Allow http://localhost endpoints for local development | — |
 | `--json` | Output result as JSON, with error hints under a hint field | — |
@@ -913,6 +918,8 @@ loom balance --help
 ### loom config
 
 Manage loom CLI configuration
+
+**Aliases:** `cfg`
 
 **Usage**
 
@@ -2356,6 +2363,8 @@ loom soroban-install --help
 
 Simulate a Soroban smart contract invocation
 
+**Aliases:** `invoke`, `inv`
+
 **Usage**
 
 ```sh
@@ -2580,6 +2589,8 @@ loom stream payments --help
 ### loom submit
 
 Submit a signed transaction envelope (XDR) to the network
+
+**Aliases:** `sub`
 
 **Usage**
 
