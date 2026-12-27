@@ -16,6 +16,7 @@ import { sorobanDiffCommand } from './commands/soroban-diff.js';
 import { sorobanVerifyWasmCommand } from './commands/soroban-verify-wasm.js';
 import { sorobanStorageCommand } from './commands/soroban-storage.js';
 import { configCommand } from './commands/config.js';
+import { monitorCommand } from './commands/monitor.js';
 import { keysCommand } from './commands/keys.js';
 import { contractCommand } from './commands/contract-trace.js';
 import { contractFootprintCommand } from './commands/contract-footprint.js';
@@ -33,7 +34,27 @@ import { networkBenchmarkCommand } from './commands/network-benchmark.js';
 import { rpcHealthCommand } from './commands/rpc-health.js';
 import { sep10Command } from './commands/sep10.js';
 import { assetCommand } from './commands/asset.js';
+import { streamCommand } from './commands/stream.js';
+import { ledgerCommand } from './commands/ledger.js';
 import { CLI_VERSION } from './version.js';
+
+/**
+ * Lines listing every top-level command alias, shown at the end of
+ * `loom --help`. Commander's command list only shows a command's first alias,
+ * so this keeps all of them (for example `invoke` and `inv`) discoverable.
+ */
+export function formatAliasHelp(program: Command): string {
+  const rows = program.commands
+    .filter((command) => command.aliases().length > 0)
+    .map((command) => [command.aliases().join(', '), command.name()] as const);
+  if (rows.length === 0) return '';
+  const width = Math.max(...rows.map(([aliases]) => aliases.length));
+  return [
+    '',
+    'Aliases:',
+    ...rows.map(([aliases, name]) => `  ${aliases.padEnd(width)}  ${name}`),
+  ].join('\n');
+}
 
 /**
  * Builds the `loom` program synchronously from command metadata.
@@ -70,6 +91,7 @@ export function createProgram(): Command {
   program.addCommand(sorobanVerifyWasmCommand);
   program.addCommand(sorobanStorageCommand);
   program.addCommand(configCommand);
+  program.addCommand(monitorCommand);
   program.addCommand(keysCommand);
   if (!contractCommand.commands.some((c) => c.name() === contractFootprintCommand.name())) {
     contractCommand.addCommand(contractFootprintCommand);
@@ -91,6 +113,10 @@ export function createProgram(): Command {
   program.addCommand(rpcHealthCommand);
   program.addCommand(sep10Command);
   program.addCommand(assetCommand);
+  program.addCommand(streamCommand);
+  program.addCommand(ledgerCommand);
+
+  program.addHelpText('after', () => formatAliasHelp(program));
 
   return program;
 }

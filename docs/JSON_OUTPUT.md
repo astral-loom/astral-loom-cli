@@ -11,7 +11,7 @@ The current metadata is exported from [`schemas/manifest.json`](../schemas/manif
 and from the [`src/schemas.ts`](../src/schemas.ts) module:
 
 - `jsonSchemaDraft`: `https://json-schema.org/draft/2020-12/schema`
-- `schemaVersion`: `1.0.0`
+- `schemaVersion`: `1.1.0`
 - `contractVersion`: `1.0`
 - Stability of every schema: `stable`
 
@@ -40,6 +40,13 @@ and from the [`src/schemas.ts`](../src/schemas.ts) module:
   - Success: `{ account, network, balances }`. `balances` keeps the Horizon
     balance fields (`balance`, `asset_type`, and optional asset, limit, and
     authorization fields).
+  - `--all-networks`: `{ account, networks }`, with one entry per network in
+    the order `testnet`, `mainnet`, `futurenet`. Each entry is
+    `{ network, status: "funded", balances }`,
+    `{ network, status: "not_funded" }` (Horizon answered 404), or
+    `{ network, status: "error", error, hint }`. The comparison is written to
+    stdout even when a network fails; the exit code is 1 only when every
+    network has `status: "error"`. Added in schema version `1.1.0`.
   - Errors write `{ error, hint }` to stderr.
 - `submit`:
   - Success: `{ hash, ledger, explorer }`. `ledger` is an integer or `null`.
