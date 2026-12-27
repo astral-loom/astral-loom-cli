@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://astral-loom.dev/schemas/account-generate.schema.json",
+  "title": "loom account generate --json output",
+  "description": "Keypair emitted by `loom account generate --json`. The secret key is a signing credential and must not be logged or committed.",
+  "x-schema-version": "1.0.0",
+  "type": "object",
+  "required": ["publicKey", "secretKey"],
+  "additionalProperties": false,
+  "properties": {
+    "publicKey": {
+      "type": "string",
+      "pattern": "^G[A-Z2-7]{55}$",
+      "description": "Stellar Ed25519 public key (StrKey encoded)."
+    },
+    "secretKey": {
+      "type": "string",
+      "pattern": "^S[A-Z2-7]{55}$",
+      "description": "Stellar Ed25519 secret seed (StrKey encoded)."
+    }
+  }
+}

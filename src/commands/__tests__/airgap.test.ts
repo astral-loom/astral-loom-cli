@@ -44,22 +44,24 @@ vi.mock('@stellar/stellar-sdk', async (importOriginal) => {
 });
 
 import {
-  AIRGAP_BUNDLE_FORMAT,
-  AIRGAP_BUNDLE_VERSION,
-  AIRGAP_SECRET_ENV,
-  AirgapError,
   airgapCommand,
   airgapExportCommand,
   airgapImportCommand,
   airgapInspectCommand,
   airgapSignCommand,
+} from '../airgap.js';
+import {
+  AIRGAP_BUNDLE_FORMAT,
+  AIRGAP_BUNDLE_VERSION,
+  AIRGAP_SECRET_ENV,
+  AirgapError,
   buildSignedXdr,
   createAirgapBundle,
   parseAirgapBundle,
   serializeAirgapBundle,
   signAirgapBundle,
   type AirgapBundle,
-} from '../airgap.js';
+} from '../../handlers/airgap.js';
 
 const source = Keypair.random();
 const destination = Keypair.random();

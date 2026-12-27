@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://astral-loom.dev/schemas/xdr-decode.schema.json",
+  "title": "loom xdr decode --json output",
+  "description": "Canonical SEP-0051 JSON emitted by `loom xdr decode --json` for the supported XDR types: TransactionEnvelope, ScVal, LedgerKey, Memo, and Asset.",
+  "x-schema-version": "1.0.0",
+  "oneOf": [
+    { "$ref": "#/$defs/transactionEnvelope" },
+    { "$ref": "#/$defs/scVal" },
+    { "$ref": "#/$defs/ledgerKey" },
+    { "$ref": "#/$defs/memo" },
+    { "$ref": "#/$defs/asset" }
+  ],
+  "$defs": {
+    "transactionEnvelope": {
+      "type": "object",
+      "required": ["tx"],
+      "additionalProperties": false,
+      "properties": {
+        "tx": {
+          "type": "object",
+          "required": ["tx", "signatures"],
+          "additionalProperties": false,
+          "properties": {
+            "tx": {
+              "type": "object",
+              "required": [
+                "source_account",
+                "fee",
+                "seq_num",
+                "cond",
+                "memo",
+                "operations",
+                "ext"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_account": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+                "fee": { "type": "integer", "minimum": 0 },
+                "seq_num": { "type": "string", "pattern": "^\\d+$" },
+                "cond": {
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "object" }
+                  ]
+                },
+                "memo": {
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "object" }
+                  ]
+                },
+                "operations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["source_account", "body"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "source_account": { "type": ["string", "null"] },
+                      "body": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "maxProperties": 1
+                      }
+                    }
+                  }
+                },
+                "ext": { "type": ["string", "object"] }
+              }
+            },
+            "signatures": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["hint", "signature"],
+                "additionalProperties": false,
+                "properties": {
+                  "hint": { "type": "string" },
+                  "signature": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "scVal": {
+      "oneOf": [
+        { "type": "string", "const": "void" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "propertyNames": {
+            "enum": [
+              "bool",
+              "void",
+              "error",
+              "u32",
+              "i32",
+              "u64",
+              "i64",
+              "timepoint",
+              "duration",
+              "u128",
+              "i128",
+              "u256",
+              "i256",
+              "bytes",
+              "string",
+              "symbol",
+              "vec",
+              "map",
+              "address",
+              "contract_instance",
+              "ledger_key_instance_nonce",
+              "ledger_key_instance_contract_id",
+              "ledger_key_instance_contract_data",
+              "ledger_key_instance_contract_code"
+            ]
+          },
+          "properties": {
+            "bool": { "type": "boolean" },
+            "error": { "type": "object" },
+            "u32": { "type": "integer" },
+            "i32": { "type": "integer" },
+            "u64": { "type": "string", "pattern": "^[+-]?\\d+$" },
+            "i64": { "type": "string", "pattern": "^[+-]?\\d+$" },
+            "timepoint": { "type": "string", "pattern": "^[+-]?\\d+$" },
+            "duration": { "type": "string", "pattern": "^[+-]?\\d+$" },
+            "u128": { "type": "string", "pattern": "^[+-]?\\d+$" },
+            "i128": { "type": "string", "pattern": "^[+-]?\\d+$" },
+            "u256": { "type": "string", "pattern": "^[+-]?\\d+$" },
+            "i256": { "type": "string", "pattern": "^[+-]?\\d+$" },
+            "bytes": { "type": "string" },
+            "string": { "type": "string" },
+            "symbol": { "type": "string" },
+            "vec": { "type": "array" },
+            "map": { "type": "array" },
+            "address": { "type": "string" }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "ledgerKey": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "account",
+          "trustline",
+          "offer",
+          "data",
+          "claimable_balance",
+          "liquidity_pool",
+          "contract_data",
+          "contract_code",
+          "config_setting",
+          "ttl"
+        ]
+      },
+      "properties": {
+        "account": {
+          "type": "object",
+          "required": ["account_id"],
+          "additionalProperties": false,
+          "properties": {
+            "account_id": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" }
+          }
+        },
+        "contract_data": {
+          "type": "object",
+          "required": ["contract", "key", "durability"],
+          "additionalProperties": false,
+          "properties": {
+            "contract": { "type": "string" },
+            "key": { "type": "object" },
+            "durability": { "type": "string", "enum": ["temporary", "persistent"] }
+          }
+        },
+        "contract_code": {
+          "type": "object",
+          "required": ["hash"],
+          "additionalProperties": false,
+          "properties": {
+            "hash": { "type": "string" }
+          }
+        },
+        "ttl": {
+          "type": "object",
+          "required": ["key_hash"],
+          "additionalProperties": false,
+          "properties": {
+            "key_hash": { "type": "string" }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "memo": {
+      "oneOf": [
+        { "type": "string", "const": "none" },
+        {
+          "type": "object",
+          "required": ["text"],
+          "additionalProperties": false,
+          "properties": { "text": { "type": "string" } }
+        },
+        {
+          "type": "object",
+          "required": ["id"],
+          "additionalProperties": false,
+          "properties": { "id": { "type": "string", "pattern": "^\\d+$" } }
+        },
+        {
+          "type": "object",
+          "required": ["hash"],
+          "additionalProperties": false,
+          "properties": { "hash": { "type": "string" } }
+        },
+        {
+          "type": "object",
+          "required": ["return"],
+          "additionalProperties": false,
+          "properties": { "return": { "type": "string" } }
+        }
+      ]
+    },
+    "asset": {
+      "oneOf": [
+        { "type": "string", "const": "native" },
+        {
+          "type": "object",
+          "required": ["credit_alphanum4"],
+          "additionalProperties": false,
+          "properties": {
+            "credit_alphanum4": { "$ref": "#/$defs/issuedAsset" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["credit_alphanum12"],
+          "additionalProperties": false,
+          "properties": {
+            "credit_alphanum12": { "$ref": "#/$defs/issuedAsset" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["pool_share"],
+          "additionalProperties": false,
+          "properties": {
+            "pool_share": {
+              "type": "object",
+              "required": ["liquidity_pool_id"],
+              "additionalProperties": false,
+              "properties": {
+                "liquidity_pool_id": { "type": "string" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "issuedAsset": {
+      "type": "object",
+      "required": ["asset_code", "issuer"],
+      "additionalProperties": false,
+      "properties": {
+        "asset_code": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "issuer": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" }
+      }
+    }
+  }
+}

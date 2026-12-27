@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://astral-loom.dev/schemas/soroban-invoke.schema.json",
+  "title": "loom soroban-invoke --json output",
+  "description": "JSON payloads written by `loom soroban-invoke --json`, including successful simulations, unsigned XDR output, and structured error output.",
+  "x-schema-version": "1.0.0",
+  "oneOf": [
+    {
+      "type": "object",
+      "description": "Successful simulation result.",
+      "required": ["contractId", "method", "network", "minResourceFee", "returnValue"],
+      "additionalProperties": false,
+      "properties": {
+        "contractId": { "type": "string", "pattern": "^C[A-Z2-7]{55}$" },
+        "method": { "type": "string", "minLength": 1 },
+        "network": { "type": "string", "enum": ["testnet", "mainnet", "futurenet"] },
+        "minResourceFee": { "type": "string", "pattern": "^\\d+$" },
+        "returnValue": {
+          "description": "Decoded return value. Large integers are serialized as decimal strings; missing return values are null."
+        }
+      }
+    },
+    {
+      "type": "object",
+      "description": "Unsigned transaction XDR produced with --print-xdr.",
+      "required": ["contractId", "method", "network", "xdr"],
+      "additionalProperties": false,
+      "properties": {
+        "contractId": { "type": "string", "pattern": "^C[A-Z2-7]{55}$" },
+        "method": { "type": "string", "minLength": 1 },
+        "network": { "type": "string", "enum": ["testnet", "mainnet", "futurenet"] },
+        "xdr": { "type": "string", "minLength": 1 }
+      }
+    },
+    {
+      "type": "object",
+      "description": "Simulation requires archived state to be restored.",
+      "required": ["error", "restoreMinResourceFee", "hint"],
+      "additionalProperties": false,
+      "properties": {
+        "error": { "type": "string", "const": "RESTORE_REQUIRED" },
+        "restoreMinResourceFee": { "type": "string", "pattern": "^\\d+$" },
+        "hint": { "$ref": "#/$defs/hintList" }
+      }
+    },
+    {
+      "type": "object",
+      "description": "Structured error output.",
+      "required": ["error", "hint"],
+      "additionalProperties": false,
+      "properties": {
+        "error": { "type": "string", "minLength": 1 },
+        "hint": { "$ref": "#/$defs/hintList" }
+      }
+    }
+  ],
+  "$defs": {
+    "errorHint": {
+      "type": "object",
+      "required": ["code", "explanation", "nextSteps"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "explanation": { "type": "string", "minLength": 1 },
+        "nextSteps": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "hintList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/errorHint" }
+    }
+  }
+}

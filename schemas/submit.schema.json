@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://astral-loom.dev/schemas/submit.schema.json",
+  "title": "loom submit --json output",
+  "description": "JSON payloads written by `loom submit --json`: a successful submission result or a structured error.",
+  "x-schema-version": "1.0.0",
+  "oneOf": [
+    {
+      "type": "object",
+      "description": "Successful transaction submission.",
+      "required": ["hash", "ledger", "explorer"],
+      "additionalProperties": false,
+      "properties": {
+        "hash": { "type": "string", "minLength": 1 },
+        "ledger": { "type": ["integer", "null"], "minimum": 0 },
+        "explorer": { "type": "string", "pattern": "^https?://" }
+      }
+    },
+    {
+      "type": "object",
+      "description": "Structured error output.",
+      "required": ["error", "hint"],
+      "additionalProperties": false,
+      "properties": {
+        "error": { "type": "string", "minLength": 1 },
+        "hint": { "$ref": "#/$defs/hintList" },
+        "resultCodes": { "$ref": "#/$defs/resultCodes" }
+      }
+    }
+  ],
+  "$defs": {
+    "resultCodes": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "properties": {
+            "transaction": { "type": "string" },
+            "operations": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "errorHint": {
+      "type": "object",
+      "required": ["code", "explanation", "nextSteps"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "explanation": { "type": "string", "minLength": 1 },
+        "nextSteps": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "hintList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/errorHint" }
+    }
+  }
+}

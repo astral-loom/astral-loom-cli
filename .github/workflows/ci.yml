@@ -19,6 +19,8 @@ jobs:
     - run: npm run format:check
     - run: npm run typecheck
     - run: npm run build
+    - name: Check CLI reference documentation
+      run: npm run docs:check
     - name: Smoke test built binary
       run: node dist/index.js --help
     - name: Test with coverage gate
@@ -29,7 +31,7 @@ jobs:
       with:
         name: coverage-report
         path: coverage/
-        if-no-files-found: error
+        if-no-files-found: warn
 
   security-scan:
     name: Security Scan
