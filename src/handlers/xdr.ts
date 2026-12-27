@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { Command } from 'commander';
 import {
   FeeBumpTransaction,
@@ -17,6 +18,7 @@ import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
 import { decodeXdr, encodeXdr, resolveXdrType, type SupportedXdrType } from '../xdr/codec.js';
+import { buildSep7TransactionUri, parseSep7Uri } from '../xdr/sep7.js';
 import { streamDecodeXdr } from '../xdr/stream.js';
 
 export interface DecodeOptions {
@@ -1127,5 +1129,172 @@ export function runFeeBump(innerXdr: string, options: FeeBumpOptions, command: C
     } else {
       errorSafe('❌ Fee-bump error:', message);
     }
+  }
+}
+
+export interface HashOptions {
+  network: string;
+  networkPassphrase?: string;
+  signatureBase?: boolean;
+  json?: boolean;
+}
+
+export async function runHashXdr(xdrArg: string | undefined, options: HashOptions): Promise<void> {
+  let xdrInput: string;
+  try {
+    xdrInput = await readTextInput({ positional: xdrArg });
+  } catch (error: unknown) {
+    errorSafe('❌ Input error:', formatRedactedError(error));
+    process.exitCode = 1;
+    return;
+  }
+
+  try {
+    const network = resolveNetwork(options.network);
+    const networkPassphrase = options.networkPassphrase ?? network.networkPassphrase;
+    if (networkPassphrase.length === 0) {
+      throw new Error('Network passphrase must not be empty.');
+    }
+
+    const transaction = TransactionBuilder.fromXDR(xdrInput, networkPassphrase);
+    const hashBytes = transaction.hash();
+    const result = {
+      hash: Buffer.from(hashBytes).toString('hex'),
+      preAuthTxSigner: StrKey.encodePreAuthTx(hashBytes),
+      ...(options.signatureBase
+        ? { signatureBase: Buffer.from(transaction.signatureBase()).toString('hex') }
+        : {}),
+    };
+
+    if (options.json) {
+      logSafe(JSON.stringify(result));
+      return;
+    }
+
+    logSafe('Transaction hash: ' + result.hash);
+    logSafe('Pre-auth transaction signer: ' + result.preAuthTxSigner);
+    if (result.signatureBase !== undefined) {
+      logSafe('Signature base: ' + result.signatureBase);
+    }
+  } catch (error: unknown) {
+    errorSafe('Failed to compute transaction hash:', formatRedactedError(error));
+    process.exitCode = 1;
+  }
+}
+
+export interface Sep7Options {
+  fromXdr?: string;
+  parse?: string;
+  callback?: string;
+  msg?: string;
+  originDomain?: string;
+  networkPassphrase?: string;
+  signingKeyFile?: string;
+  verifyKey?: string;
+  json?: boolean;
+}
+
+async function renderSep7Table(
+  result: ReturnType<typeof buildSep7TransactionUri> | ReturnType<typeof parseSep7Uri>,
+): Promise<string> {
+  // Loaded here so the other `xdr` subcommands never load cli-table3.
+  const { default: Table } = await import('cli-table3');
+  const table = new Table({ head: ['Field', 'Value'], style: { head: ['cyan'] } });
+  table.push(
+    ['Operation', result.operation],
+    ['URI', result.uri],
+    ['Parameters', JSON.stringify(result.parameters)],
+  );
+  if (result.transaction !== null) {
+    table.push(
+      ['Embedded XDR type', result.transaction.type],
+      ['Transaction hash', result.transaction.hash],
+      ['Source', result.transaction.source],
+      ['Sequence', result.transaction.sequence],
+      ['Fee (stroops)', result.transaction.fee],
+      [
+        'Operations',
+        result.transaction.operationCount + ': ' + result.transaction.operationTypes.join(', '),
+      ],
+    );
+  }
+  if (result.signature !== null) {
+    table.push(
+      ['Signature present', String(result.signature.present)],
+      [
+        'Signature verified',
+        result.signature.verified === null ? 'not checked' : String(result.signature.verified),
+      ],
+      ['Signing public key', result.signature.publicKey ?? 'not supplied'],
+    );
+  }
+  if (result.warnings.length > 0) {
+    table.push(['Warnings', result.warnings.join('\n')]);
+  }
+  return table.toString();
+}
+
+export async function runSep7Xdr(options: Sep7Options): Promise<void> {
+  try {
+    if ((options.fromXdr === undefined) === (options.parse === undefined)) {
+      throw new Error('Provide exactly one of --from-xdr or --parse.');
+    }
+
+    let result: ReturnType<typeof buildSep7TransactionUri> | ReturnType<typeof parseSep7Uri>;
+    if (options.fromXdr !== undefined) {
+      if (options.verifyKey !== undefined) {
+        throw new Error('--verify-key can only be used with --parse.');
+      }
+
+      const environmentSecret = process.env.LOOM_SEP7_SIGNING_SECRET;
+      if (options.signingKeyFile !== undefined && environmentSecret !== undefined) {
+        throw new Error('Use either --signing-key-file or LOOM_SEP7_SIGNING_SECRET, not both.');
+      }
+      let signingSecret: string | undefined;
+      if (options.signingKeyFile !== undefined) {
+        signingSecret = (await readFile(options.signingKeyFile, 'utf8')).trim();
+        if (!signingSecret) throw new Error('Signing key file is empty.');
+      } else if (environmentSecret !== undefined) {
+        signingSecret = environmentSecret.trim();
+        if (!signingSecret) throw new Error('LOOM_SEP7_SIGNING_SECRET is empty.');
+      }
+
+      if (options.originDomain !== undefined && signingSecret === undefined) {
+        throw new Error('Signed URIs require a key file or LOOM_SEP7_SIGNING_SECRET.');
+      }
+      if (signingSecret !== undefined && options.originDomain === undefined) {
+        throw new Error('A signing key requires --origin-domain.');
+      }
+
+      result = buildSep7TransactionUri(options.fromXdr, {
+        callback: options.callback,
+        msg: options.msg,
+        originDomain: options.originDomain,
+        networkPassphrase: options.networkPassphrase,
+        signingSecret,
+      });
+    } else {
+      if (
+        options.callback !== undefined ||
+        options.msg !== undefined ||
+        options.originDomain !== undefined ||
+        options.networkPassphrase !== undefined ||
+        options.signingKeyFile !== undefined
+      ) {
+        throw new Error('Generation options can only be used with --from-xdr.');
+      }
+      result = parseSep7Uri(options.parse!, { verifyPublicKey: options.verifyKey });
+    }
+
+    if (options.json) {
+      logSafe(JSON.stringify(result));
+    } else {
+      logSafe(await renderSep7Table(result));
+    }
+  } catch (error: unknown) {
+    const message = formatRedactedError(error);
+    const inputError = message === 'Provide exactly one of --from-xdr or --parse.';
+    errorSafe(inputError ? '❌ SEP-0007 input error:' : 'Failed to process SEP-0007 URI:', message);
+    process.exitCode = 1;
   }
 }
