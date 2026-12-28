@@ -112,6 +112,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom xdr inspect-meta](#loom-xdr-inspect-meta)
     - [loom xdr sep7](#loom-xdr-sep7)
     - [loom xdr stream](#loom-xdr-stream)
+    - [loom xdr validate](#loom-xdr-validate)
     - [loom xdr verify-sig](#loom-xdr-verify-sig)
 
 ## loom
@@ -3050,6 +3051,7 @@ loom xdr --help
 - [`loom xdr inspect-meta`](#loom-xdr-inspect-meta) — Decode TransactionMeta and TransactionResult XDR into ledger changes and events
 - [`loom xdr sep7`](#loom-xdr-sep7) — Create and inspect SEP-0007 Stellar URI requests
 - [`loom xdr stream`](#loom-xdr-stream) — Decode line-delimited base64 XDR values from stdin as NDJSON
+- [`loom xdr validate`](#loom-xdr-validate) — Validate a transaction envelope: operations, fees, timebounds, memo, and signatures
 - [`loom xdr verify-sig`](#loom-xdr-verify-sig) — Verify which public keys signed an envelope and whether weights meet thresholds
 
 #### loom xdr decode
@@ -3305,6 +3307,38 @@ loom xdr stream [options]
 ```sh
 loom xdr stream
 loom xdr stream --help
+```
+
+#### loom xdr validate
+
+Validate a transaction envelope: operations, fees, timebounds, memo, and signatures
+
+**Usage**
+
+```sh
+loom xdr validate [options] <xdrString>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrString>` | Yes | Base64 encoded TransactionEnvelope XDR string | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--strict` | Exit with code 1 on warnings such as an infinite timeout or zero signatures | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the validation checklist as JSON | — |
+
+**Examples**
+
+```sh
+loom xdr validate <xdrString>
+loom xdr validate <xdrString> --json
+loom xdr validate --help
 ```
 
 #### loom xdr verify-sig
