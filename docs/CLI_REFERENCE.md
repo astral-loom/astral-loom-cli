@@ -83,6 +83,9 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom snapshot diff](#loom-snapshot-diff)
   - [loom soroban](#loom-soroban)
     - [loom soroban extend-ttl](#loom-soroban-extend-ttl)
+    - [loom soroban sac](#loom-soroban-sac)
+      - [loom soroban sac deploy](#loom-soroban-sac-deploy)
+      - [loom soroban sac id](#loom-soroban-sac-id)
   - [loom soroban-bindings](#loom-soroban-bindings)
   - [loom soroban-budget](#loom-soroban-budget)
   - [loom soroban-deploy](#loom-soroban-deploy)
@@ -117,6 +120,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom xdr fee-bump](#loom-xdr-fee-bump)
     - [loom xdr hash](#loom-xdr-hash)
     - [loom xdr inspect-meta](#loom-xdr-inspect-meta)
+    - [loom xdr sanitize](#loom-xdr-sanitize)
     - [loom xdr sep7](#loom-xdr-sep7)
     - [loom xdr stream](#loom-xdr-stream)
     - [loom xdr validate](#loom-xdr-validate)
@@ -2298,6 +2302,7 @@ loom soroban --help
 **Subcommands**
 
 - [`loom soroban extend-ttl`](#loom-soroban-extend-ttl) — Extend the TTL of Soroban contract code, instance, or persistent storage entries
+- [`loom soroban sac`](#loom-soroban-sac) — Compute and deploy Stellar Asset Contract (SAC) wrappers for classic assets
 
 #### loom soroban extend-ttl
 
@@ -2330,6 +2335,81 @@ loom soroban extend-ttl [options]
 loom soroban extend-ttl
 loom soroban extend-ttl --json
 loom soroban extend-ttl --help
+```
+
+#### loom soroban sac
+
+Compute and deploy Stellar Asset Contract (SAC) wrappers for classic assets
+
+**Usage**
+
+```sh
+loom soroban sac [options] [command]
+```
+
+**Examples**
+
+```sh
+loom soroban sac --help
+```
+
+**Subcommands**
+
+- [`loom soroban sac deploy`](#loom-soroban-sac-deploy) — Deploy the Stellar Asset Contract wrapper for an asset if it does not exist yet
+- [`loom soroban sac id`](#loom-soroban-sac-id) — Compute the deterministic Stellar Asset Contract (SAC) id for an asset (offline)
+
+##### loom soroban sac deploy
+
+Deploy the Stellar Asset Contract wrapper for an asset if it does not exist yet
+
+**Usage**
+
+```sh
+loom soroban sac deploy [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--asset <asset>` | Asset to wrap: "native" or CODE:ISSUER | — |
+| `--source <secretOrAlias>` | Source account secret (S...) used to sign the deploy | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--json` | Output result as JSON | — |
+
+**Examples**
+
+```sh
+loom soroban sac deploy
+loom soroban sac deploy --json
+loom soroban sac deploy --help
+```
+
+##### loom soroban sac id
+
+Compute the deterministic Stellar Asset Contract (SAC) id for an asset (offline)
+
+**Usage**
+
+```sh
+loom soroban sac id [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--asset <asset>` | Asset to wrap: "native" or CODE:ISSUER | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output result as JSON | — |
+
+**Examples**
+
+```sh
+loom soroban sac id
+loom soroban sac id --json
+loom soroban sac id --help
 ```
 
 ### loom soroban-bindings
@@ -3254,6 +3334,7 @@ loom xdr --help
 - [`loom xdr fee-bump`](#loom-xdr-fee-bump) — Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source
 - [`loom xdr hash`](#loom-xdr-hash) — Compute a Stellar transaction hash and pre-authorized transaction signer
 - [`loom xdr inspect-meta`](#loom-xdr-inspect-meta) — Decode TransactionMeta and TransactionResult XDR into ledger changes and events
+- [`loom xdr sanitize`](#loom-xdr-sanitize) — Redact memos, signatures and (optionally) account keys from a transaction XDR so it can be shared safely
 - [`loom xdr sep7`](#loom-xdr-sep7) — Create and inspect SEP-0007 Stellar URI requests
 - [`loom xdr stream`](#loom-xdr-stream) — Decode line-delimited base64 XDR values from stdin as NDJSON
 - [`loom xdr validate`](#loom-xdr-validate) — Validate a transaction envelope: operations, fees, timebounds, memo, and signatures
@@ -3455,6 +3536,40 @@ loom xdr inspect-meta [options] [xdrString]
 loom xdr inspect-meta
 loom xdr inspect-meta --json
 loom xdr inspect-meta --help
+```
+
+#### loom xdr sanitize
+
+Redact memos, signatures and (optionally) account keys from a transaction XDR so it can be shared safely
+
+**Usage**
+
+```sh
+loom xdr sanitize [options] <xdrString>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrString>` | Yes | Base64 transaction envelope XDR | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--redact-memos` | Replace the memo value (default when no redaction flag is given) | — |
+| `--redact-signatures` | Replace signatures and hints (default when no redaction flag is given) | — |
+| `--anonymize-accounts` | Replace account keys with deterministic pseudonyms (G_REDACTED_1, ...) | — |
+| `--json` | Print compact single-line JSON (errors are JSON too) | — |
+| `--out <file>` | Write the report to a file instead of stdout | — |
+
+**Examples**
+
+```sh
+loom xdr sanitize <xdrString>
+loom xdr sanitize <xdrString> --json
+loom xdr sanitize --help
 ```
 
 #### loom xdr sep7
