@@ -85,6 +85,10 @@ describe('CLI entry point', () => {
       'asset',
       'stream',
       'ledger',
+      'doctor',
+      'claimables',
+      'horizon',
+      'rpc',
     ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');

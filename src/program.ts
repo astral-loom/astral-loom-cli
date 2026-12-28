@@ -36,6 +36,10 @@ import { sep10Command } from './commands/sep10.js';
 import { assetCommand } from './commands/asset.js';
 import { streamCommand } from './commands/stream.js';
 import { ledgerCommand } from './commands/ledger.js';
+import { doctorCommand } from './commands/doctor.js';
+import { claimablesCommand } from './commands/claimables.js';
+import { horizonCommand } from './commands/horizon-query.js';
+import { rpcCommand } from './commands/rpc-call.js';
 import { CLI_VERSION } from './version.js';
 
 /**
@@ -115,6 +119,10 @@ export function createProgram(): Command {
   program.addCommand(assetCommand);
   program.addCommand(streamCommand);
   program.addCommand(ledgerCommand);
+  program.addCommand(doctorCommand);
+  program.addCommand(claimablesCommand);
+  program.addCommand(horizonCommand);
+  program.addCommand(rpcCommand);
 
   program.addHelpText('after', () => formatAliasHelp(program));
 
