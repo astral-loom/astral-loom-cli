@@ -34,6 +34,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom asset](#loom-asset)
     - [loom asset info](#loom-asset-info)
   - [loom balance](#loom-balance)
+  - [loom claimables](#loom-claimables)
+    - [loom claimables list](#loom-claimables-list)
   - [loom config](#loom-config)
     - [loom config get](#loom-config-get)
     - [loom config list](#loom-config-list)
@@ -45,7 +47,10 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom contract state-diff](#loom-contract-state-diff)
     - [loom contract trace](#loom-contract-trace)
   - [loom contract-batch](#loom-contract-batch)
+  - [loom doctor](#loom-doctor)
   - [loom help-export](#loom-help-export)
+  - [loom horizon](#loom-horizon)
+    - [loom horizon query](#loom-horizon-query)
   - [loom keys](#loom-keys)
     - [loom keys add](#loom-keys-add)
     - [loom keys address](#loom-keys-address)
@@ -68,6 +73,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom monitor address](#loom-monitor-address)
   - [loom network-benchmark](#loom-network-benchmark)
   - [loom repl](#loom-repl)
+  - [loom rpc](#loom-rpc)
+    - [loom rpc call](#loom-rpc-call)
   - [loom rpc-health](#loom-rpc-health)
   - [loom self-check](#loom-self-check)
   - [loom sep10](#loom-sep10)
@@ -144,16 +151,20 @@ loom --help
 - [`loom alias`](#loom-alias) — Manage address book and contract aliases (@name)
 - [`loom asset`](#loom-asset) — Inspect Stellar assets
 - [`loom balance`](#loom-balance) — Check account balances and trustlines
+- [`loom claimables`](#loom-claimables) — List and evaluate Stellar claimable balances
 - [`loom config`](#loom-config) — Manage loom CLI configuration
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
 - [`loom contract-batch`](#loom-contract-batch) — Run bounded parallel read-only Soroban contract simulations from a JSON manifest
+- [`loom doctor`](#loom-doctor) — Diagnose Node.js, config, keystore, network, Horizon and Soroban RPC setup problems
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
+- [`loom horizon`](#loom-horizon) — Explore arbitrary Horizon API endpoints
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom ledger`](#loom-ledger) — Inspect ledger metrics or tail live ledger closes from Horizon
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
 - [`loom monitor`](#loom-monitor) — Alert on account balances and low reserves
 - [`loom network-benchmark`](#loom-network-benchmark) — Benchmark Stellar Horizon and Soroban RPC endpoints
 - [`loom repl`](#loom-repl) — Start an interactive session that keeps network, aliases and $last between commands
+- [`loom rpc`](#loom-rpc) — Invoke raw Soroban JSON-RPC 2.0 methods
 - [`loom rpc-health`](#loom-rpc-health) — Check Horizon and Soroban RPC health
 - [`loom self-check`](#loom-self-check) — Check that the CLI, its Stellar SDK and Node.js versions match, and that the target Horizon and Soroban RPC protocol is one the SDK can decode
 - [`loom sep10`](#loom-sep10) — Run SEP-10 Stellar Web Authentication flows
@@ -916,6 +927,63 @@ loom balance <publicKey> --json
 loom balance --help
 ```
 
+### loom claimables
+
+List and evaluate Stellar claimable balances
+
+**Usage**
+
+```sh
+loom claimables [options] [command]
+```
+
+**Examples**
+
+```sh
+loom claimables --help
+```
+
+**Subcommands**
+
+- [`loom claimables list`](#loom-claimables-list) — List claimable balances for a claimant with live predicate evaluation
+
+#### loom claimables list
+
+List claimable balances for a claimant with live predicate evaluation
+
+**Usage**
+
+```sh
+loom claimables list [options] <publicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Stellar public key (G...) of the claimant | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--horizon-url <url>` | Custom Horizon endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `--sponsor <publicKey>` | Only show balances sponsored by this account | — |
+| `--asset <CODE:ISSUER>` | Only show balances of this asset (or XLM) | — |
+| `--claimable-only` | Only show balances that can be claimed now | — |
+| `--limit <n>` | Maximum number of balances to return | `200` |
+| `--json` | Output balances as JSON | — |
+
+**Examples**
+
+```sh
+loom claimables list <publicKey>
+loom claimables list <publicKey> --json
+loom claimables list --help
+```
+
 ### loom config
 
 Manage loom CLI configuration
@@ -1239,6 +1307,32 @@ loom contract-batch --json
 loom contract-batch --help
 ```
 
+### loom doctor
+
+Diagnose Node.js, config, keystore, network, Horizon and Soroban RPC setup problems
+
+**Usage**
+
+```sh
+loom doctor [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--offline` | Skip Horizon and Soroban RPC network checks | — |
+| `--timeout <ms>` | Network check timeout in milliseconds | `10000` |
+| `--json` | Output the diagnostic report as JSON | — |
+
+**Examples**
+
+```sh
+loom doctor
+loom doctor --json
+loom doctor --help
+```
+
 ### loom help-export
 
 Export offline Markdown or troff man-page documentation for all CLI commands
@@ -1261,6 +1355,62 @@ loom help-export [options]
 ```sh
 loom help-export
 loom help-export --help
+```
+
+### loom horizon
+
+Explore arbitrary Horizon API endpoints
+
+**Usage**
+
+```sh
+loom horizon [options] [command]
+```
+
+**Examples**
+
+```sh
+loom horizon --help
+```
+
+**Subcommands**
+
+- [`loom horizon query`](#loom-horizon-query) — Query any Horizon endpoint with cursor pagination and HAL next-link support
+
+#### loom horizon query
+
+Query any Horizon endpoint with cursor pagination and HAL next-link support
+
+**Usage**
+
+```sh
+loom horizon query [options] <path>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<path>` | Yes | Relative Horizon path, for example /accounts/G.../effects | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--param <key=value>` | Query parameter (repeatable) | `[]` |
+| `--paginate <maxPages>` | Follow HAL next links for up to this many pages | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--horizon-url <url>` | Custom Horizon endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `--timeout <ms>` | Request timeout in milliseconds | `10000` |
+| `--json` | Output compact JSON | — |
+
+**Examples**
+
+```sh
+loom horizon query <path>
+loom horizon query <path> --json
+loom horizon query --help
 ```
 
 ### loom keys
@@ -1892,6 +2042,61 @@ loom repl [options]
 ```sh
 loom repl
 loom repl --help
+```
+
+### loom rpc
+
+Invoke raw Soroban JSON-RPC 2.0 methods
+
+**Usage**
+
+```sh
+loom rpc [options] [command]
+```
+
+**Examples**
+
+```sh
+loom rpc --help
+```
+
+**Subcommands**
+
+- [`loom rpc call`](#loom-rpc-call) — Invoke a raw JSON-RPC 2.0 method on the configured Soroban RPC endpoint
+
+#### loom rpc call
+
+Invoke a raw JSON-RPC 2.0 method on the configured Soroban RPC endpoint
+
+**Usage**
+
+```sh
+loom rpc call [options] <method> [paramsJson]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<method>` | Yes | JSON-RPC method name, for example getLatestLedger or getHealth | — |
+| `[paramsJson]` | No | JSON array or object of method parameters | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--params-file <path>` | Read JSON method parameters from a file | — |
+| `--raw` | Print the full JSON-RPC response envelope instead of just result | — |
+| `--timeout <ms>` | Request timeout in milliseconds | `10000` |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
+
+**Examples**
+
+```sh
+loom rpc call <method>
+loom rpc call --help
 ```
 
 ### loom rpc-health
