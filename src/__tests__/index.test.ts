@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Command } from 'commander';
 import { createProgram, formatAliasHelp } from '../index.js';
+import { getLoggerOptions, resetLogger } from '../logger.js';
+import { getTransportConfig, resetTransportConfig } from '../http/transport.js';
 
 /** The parts of a Commander command the collision check reads. */
 interface CommandNode {
@@ -38,11 +40,15 @@ function findNameCollisions(root: CommandNode): string[] {
 
 describe('CLI entry point', () => {
   beforeEach(() => {
+    resetLogger();
+    resetTransportConfig();
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
+    resetLogger();
+    resetTransportConfig();
     vi.restoreAllMocks();
   });
 
@@ -88,6 +94,8 @@ describe('CLI entry point', () => {
       'asset',
       'stream',
       'ledger',
+      'init',
+      'completion',
       'doctor',
       'claimables',
       'horizon',
@@ -115,6 +123,39 @@ describe('CLI entry point', () => {
     const program = createProgram();
     await program.parseAsync(['node', 'loom', 'config', 'list']);
     expect(console.log).toHaveBeenCalled();
+  });
+
+  it('configures logger and transport from global flags before actions run', async () => {
+    const program = createProgram();
+    await program.parseAsync([
+      'node',
+      'loom',
+      '--quiet',
+      '--verbose',
+      '--debug',
+      '--no-color',
+      '--timeout',
+      '600',
+      '--retries',
+      '2',
+      '--header',
+      'X-One: 1',
+      '--header',
+      'Authorization: Bearer token',
+      'config',
+      'list',
+    ]);
+    expect(getLoggerOptions()).toMatchObject({
+      quiet: true,
+      verbose: true,
+      debug: true,
+      color: false,
+    });
+    expect(getTransportConfig()).toMatchObject({
+      timeoutMs: 600,
+      retries: 2,
+      headers: ['X-One: 1', 'Authorization: Bearer token'],
+    });
   });
 
   it('registers the concise command aliases', () => {

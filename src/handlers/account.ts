@@ -30,6 +30,7 @@ import {
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
+import { createResilientFetch, parseRetriesOption, parseTimeoutOption } from '../http/transport.js';
 
 export function runAccountGenerate(options: { revealSecret?: boolean; json?: boolean }): void {
   const pair = Keypair.random();
@@ -55,6 +56,9 @@ export function runAccountGenerate(options: { revealSecret?: boolean; json?: boo
 export async function runAccountCreate(options: {
   network: string;
   revealSecret?: boolean;
+  timeout?: string;
+  retries?: string;
+  header?: string[];
 }): Promise<void> {
   try {
     const netConfig = resolveNetwork(options.network);
@@ -83,9 +87,15 @@ export async function runAccountCreate(options: {
     }
     console.log(`\nFunding account on ${netConfig.name} via Friendbot...`);
 
+    const resilientFetch = createResilientFetch({
+      timeoutMs: options.timeout !== undefined ? parseTimeoutOption(options.timeout) : undefined,
+      retries: options.retries !== undefined ? parseRetriesOption(options.retries) : 0,
+      headers: options.header,
+    });
+
     const response = await withSpinner(
       `Funding account on ${netConfig.name} via Friendbot...`,
-      () => fetch(`${netConfig.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`),
+      () => resilientFetch(`${netConfig.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`),
     );
 
     if (response.ok) {

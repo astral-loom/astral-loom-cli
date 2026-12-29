@@ -40,11 +40,85 @@ import { sep10Command } from './commands/sep10.js';
 import { assetCommand } from './commands/asset.js';
 import { streamCommand } from './commands/stream.js';
 import { ledgerCommand } from './commands/ledger.js';
+import { initCommand } from './commands/init.js';
+import { completionCommand } from './commands/completion.js';
 import { doctorCommand } from './commands/doctor.js';
 import { claimablesCommand } from './commands/claimables.js';
 import { horizonCommand } from './commands/horizon-query.js';
 import { rpcCommand } from './commands/rpc-call.js';
 import { CLI_VERSION } from './version.js';
+import { configureLogger } from './logger.js';
+import { configureTransport, parseRetriesOption, parseTimeoutOption } from './http/transport.js';
+
+interface GlobalCliOptions {
+  quiet?: boolean;
+  verbose?: boolean;
+  debug?: boolean;
+  color?: boolean;
+  json?: boolean;
+  timeout?: string;
+  retries?: string;
+  header?: string[];
+}
+
+function collectHeaderOption(value: string, previous: string[] = []): string[] {
+  return [...previous, value];
+}
+
+function hasOption(command: Command, longFlag: string): boolean {
+  return command.options.some(
+    (option) => option.long === longFlag || option.long === `--no-${longFlag.replace(/^--/, '')}`,
+  );
+}
+
+function descendantHasOption(command: Command, longFlag: string): boolean {
+  return command.commands.some(
+    (child) => hasOption(child, longFlag) || descendantHasOption(child, longFlag),
+  );
+}
+
+function addGlobalOptionsRecursively(command: Command): void {
+  const definitions: {
+    flags: string;
+    description: string;
+    parser?: (value: string, previous: string[]) => string[];
+    defaultValue?: string[];
+  }[] = [
+    { flags: '--quiet', description: 'Suppress informational output' },
+    { flags: '--verbose', description: 'Emit verbose diagnostics and request timings to stderr' },
+    { flags: '--debug', description: 'Emit debug diagnostics to stderr' },
+    { flags: '--no-color', description: 'Disable ANSI color output' },
+    { flags: '--timeout <ms>', description: 'Default HTTP request timeout in milliseconds' },
+    { flags: '--retries <n>', description: 'Default HTTP retry attempts for transient failures' },
+    {
+      flags: '--header <header>',
+      description: 'Custom HTTP header "Name: Value" (repeatable)',
+      parser: collectHeaderOption,
+      defaultValue: [],
+    },
+  ];
+
+  for (const definition of definitions) {
+    const longFlag = definition.flags.split(' ')[0].replace(/^--no-/, '--');
+    // A command must not shadow an option that a descendant defines itself:
+    // Commander would then parse the descendant's flag against this command.
+    const conflict = hasOption(command, longFlag) || descendantHasOption(command, longFlag);
+    if (conflict) continue;
+    if (definition.parser) {
+      command.option(
+        definition.flags,
+        definition.description,
+        definition.parser,
+        definition.defaultValue,
+      );
+    } else {
+      command.option(definition.flags, definition.description);
+    }
+  }
+  for (const subcommand of command.commands) {
+    addGlobalOptionsRecursively(subcommand);
+  }
+}
 
 /**
  * Lines listing every top-level command alias, shown at the end of
@@ -80,7 +154,35 @@ export function createProgram(): Command {
   program
     .name('loom')
     .description('Astral Loom CLI - Command-line tools for Stellar & Soroban developers')
-    .version(CLI_VERSION);
+    .version(CLI_VERSION)
+    .option('--quiet', 'Suppress informational output')
+    .option('--verbose', 'Emit verbose diagnostics and request timings to stderr')
+    .option('--debug', 'Emit debug diagnostics to stderr')
+    .option('--no-color', 'Disable ANSI color output')
+    .option('--timeout <ms>', 'Default HTTP request timeout in milliseconds')
+    .option('--retries <n>', 'Default HTTP retry attempts for transient failures')
+    .option(
+      '--header <header>',
+      'Custom HTTP header "Name: Value" (repeatable)',
+      collectHeaderOption,
+      [],
+    )
+    .hook('preAction', (_thisCommand, actionCommand) => {
+      const options = actionCommand.optsWithGlobals() as GlobalCliOptions;
+      configureLogger({
+        quiet: Boolean(options.quiet),
+        verbose: Boolean(options.verbose),
+        debug: Boolean(options.debug),
+        machineReadable: Boolean(options.json),
+        ...(options.color === false ? { color: false } : {}),
+      });
+      configureTransport({
+        timeoutMs: options.timeout !== undefined ? parseTimeoutOption(options.timeout) : undefined,
+        retries: options.retries !== undefined ? parseRetriesOption(options.retries) : undefined,
+        headers:
+          options.header !== undefined && options.header.length > 0 ? options.header : undefined,
+      });
+    });
 
   program.addCommand(accountCommand);
   program.addCommand(xdrCommand);
@@ -129,11 +231,14 @@ export function createProgram(): Command {
   program.addCommand(assetCommand);
   program.addCommand(streamCommand);
   program.addCommand(ledgerCommand);
+  program.addCommand(initCommand);
+  program.addCommand(completionCommand);
   program.addCommand(doctorCommand);
   program.addCommand(claimablesCommand);
   program.addCommand(horizonCommand);
   program.addCommand(rpcCommand);
 
+  addGlobalOptionsRecursively(program);
   program.addHelpText('after', () => formatAliasHelp(program));
 
   return program;

@@ -4,6 +4,7 @@ import Table from 'cli-table3';
 import { readConfig } from '../commands/config.js';
 import { resolveAddressOrAlias } from '../config/aliases.js';
 import { resolveNetwork, VALID_NETWORK_NAMES, type CliNetworkName } from '../network.js';
+import { createHorizonServer } from '../network-clients.js';
 import {
   extractHttpStatus,
   getErrorHints,
@@ -65,7 +66,7 @@ function isNotFound(error: unknown): boolean {
 export async function queryAllNetworks(publicKey: string): Promise<NetworkBalanceResult[]> {
   const settled = await Promise.allSettled(
     VALID_NETWORK_NAMES.map(async (name) => {
-      const server = new Horizon.Server(resolveNetwork(name).horizonUrl);
+      const server = createHorizonServer(resolveNetwork(name));
       return server.accounts().accountId(publicKey).call();
     }),
   );
@@ -190,7 +191,7 @@ export async function runBalance(
     const horizonUrl = options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl;
     validateEndpointUrl(horizonUrl, { allowHttpLocalhost: options.allowHttp === true });
 
-    const server = new Horizon.Server(horizonUrl, {
+    const server = createHorizonServer(horizonUrl, {
       allowHttp: options.allowHttp === true && horizonUrl.startsWith('http://'),
     });
 

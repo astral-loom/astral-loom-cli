@@ -36,6 +36,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom balance](#loom-balance)
   - [loom claimables](#loom-claimables)
     - [loom claimables list](#loom-claimables-list)
+  - [loom completion](#loom-completion)
   - [loom config](#loom-config)
     - [loom config get](#loom-config-get)
     - [loom config list](#loom-config-list)
@@ -57,6 +58,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom help-export](#loom-help-export)
   - [loom horizon](#loom-horizon)
     - [loom horizon query](#loom-horizon-query)
+  - [loom init](#loom-init)
   - [loom keys](#loom-keys)
     - [loom keys add](#loom-keys-add)
     - [loom keys address](#loom-keys-address)
@@ -154,6 +156,13 @@ loom [options] [command]
 | Option | Description | Default |
 | --- | --- | --- |
 | `-V, --version` | output the version number | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -169,6 +178,7 @@ loom --help
 - [`loom asset`](#loom-asset) — Inspect Stellar assets
 - [`loom balance`](#loom-balance) — Check account balances and trustlines
 - [`loom claimables`](#loom-claimables) — List and evaluate Stellar claimable balances
+- [`loom completion`](#loom-completion) — Generate shell autocompletion scripts for bash, zsh, fish, or PowerShell
 - [`loom config`](#loom-config) — Manage loom CLI configuration
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
 - [`loom contract-batch`](#loom-contract-batch) — Run bounded parallel read-only Soroban contract simulations from a JSON manifest
@@ -176,6 +186,7 @@ loom --help
 - [`loom env`](#loom-env) — Inspect and validate Stellar environment variables
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom horizon`](#loom-horizon) — Explore arbitrary Horizon API endpoints
+- [`loom init`](#loom-init) — Scaffold a Stellar/Soroban project configuration
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom ledger`](#loom-ledger) — Inspect ledger metrics or tail live ledger closes from Horizon
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
@@ -218,6 +229,15 @@ Manage Stellar accounts
 loom account [options] [command]
 ```
 
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+
 **Examples**
 
 ```sh
@@ -253,6 +273,13 @@ loom account create [options]
 | --- | --- | --- |
 | `-n, --network <network>` | Network to fund on (testnet or futurenet) | `testnet` |
 | `--reveal-secret` | Print the secret key instead of masking it | — |
+| `--timeout <ms>` | HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Maximum retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
 
 **Examples**
 
@@ -288,6 +315,12 @@ loom account data [options] <publicKey>
 | `--fee <stroops>` | Transaction fee in stroops | `100` |
 | `--timeout <seconds>` | Transaction timeout in seconds | `30` |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -324,6 +357,12 @@ loom account flags [options] <publicKey>
 | `--fee <stroops>` | Transaction fee in stroops | `100` |
 | `--timeout <seconds>` | Transaction timeout in seconds | `30` |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -349,6 +388,13 @@ loom account generate [options]
 | --- | --- | --- |
 | `--reveal-secret` | Print the secret key instead of masking it | — |
 | `--json` | Output keypair as JSON (implies revealing secret) | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -380,6 +426,13 @@ loom account inspect [options] <publicKey>
 | --- | --- | --- |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output the inspection report as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -415,6 +468,12 @@ loom account merge [options] <sourcePublicKey> <destinationPublicKey>
 | `--timeout <seconds>` | Transaction timeout in seconds | `30` |
 | `--memo <text>` | Attach a text memo (max 28 bytes) | — |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -456,6 +515,13 @@ loom account multisig-setup [options] <sourcePublicKey>
 | `--source <secretOrAlias>` | Source account secret (S...) used to sign | — |
 | `--secret <seed>` | Alias for --source <secret> | — |
 | `--json` | Output the transaction and signer comparison as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -487,6 +553,13 @@ loom account resolve [options] <addressOrAlias>
 | --- | --- | --- |
 | `-n, --network <network>` | Network scope for alias lookup | `testnet` |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -521,6 +594,12 @@ loom account sponsor [options]
 | `--timeout <seconds>` | Transaction timeout in seconds | `30` |
 | `--memo <text>` | Attach a text memo (max 28 bytes) | — |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -550,6 +629,13 @@ loom account vanity [options]
 | `--max-attempts <n>` | Stop after this many keys (default: unlimited) | — |
 | `--reveal-secret` | Print the secret key instead of masking it | — |
 | `--json` | Output the keypair as JSON (implies revealing secret) | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -568,6 +654,18 @@ Air-gapped offline signing bundles (export, inspect, sign, import)
 ```sh
 loom airgap [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -608,6 +706,13 @@ loom airgap export [options] [xdr]
 | `--xdr-file <path>` | Alias for --file <path> | — |
 | `--stdin` | Read unsigned transaction XDR from stdin | — |
 | `--out <path>` | Write the bundle to a file instead of stdout | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -643,6 +748,13 @@ loom airgap import [options] [bundle]
 | `--horizon-url <url>` | Horizon URL for --submit (defaults to the bundle network) | — |
 | `--yes` | Confirm state-mutating actions on mainnet | — |
 | `--json` | Output the import result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -675,6 +787,13 @@ loom airgap inspect [options] [bundle]
 | `--file <path>` | Read the bundle from a file | — |
 | `--stdin` | Read the bundle from stdin | — |
 | `--json` | Output the verified bundle details as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -709,6 +828,13 @@ loom airgap sign [options] [bundle]
 | `--secret <seed>` | Secret seed (S...); visible in shell history, prefer --secret-file | — |
 | `--secret-file <path>` | Read the secret seed from a file | — |
 | `--out <path>` | Write the signed bundle to a file instead of stdout | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -726,6 +852,18 @@ Manage address book and contract aliases (@name)
 ```sh
 loom alias [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -762,6 +900,13 @@ loom alias get [options] <name>
 | --- | --- | --- |
 | `-n, --network <network>` | Optional network scope to check before global | — |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -787,6 +932,13 @@ loom alias list [options]
 | --- | --- | --- |
 | `-n, --network <network>` | Filter aliases by network scope | — |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -818,6 +970,13 @@ loom alias remove [options] <name>
 | --- | --- | --- |
 | `-n, --network <network>` | Optional network scope to remove from | — |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -850,6 +1009,13 @@ loom alias set [options] <name> <address>
 | --- | --- | --- |
 | `-n, --network <network>` | Optional network scope (testnet, mainnet, futurenet) | — |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -868,6 +1034,18 @@ Inspect Stellar assets
 ```sh
 loom asset [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -902,6 +1080,13 @@ loom asset info [options] <CODE:ISSUER>
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--no-toml` | Do not fetch stellar.toml metadata | — |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -938,6 +1123,13 @@ loom balance [options] <publicKey>
 | `--horizon-url <url>` | Custom Horizon endpoint URL | — |
 | `--allow-http` | Allow http://localhost endpoints for local development | — |
 | `--json` | Output result as JSON, with error hints under a hint field | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -956,6 +1148,18 @@ List and evaluate Stellar claimable balances
 ```sh
 loom claimables [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -995,6 +1199,13 @@ loom claimables list [options] <publicKey>
 | `--claimable-only` | Only show balances that can be claimed now | — |
 | `--limit <n>` | Maximum number of balances to return | `200` |
 | `--json` | Output balances as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1002,6 +1213,43 @@ loom claimables list [options] <publicKey>
 loom claimables list <publicKey>
 loom claimables list <publicKey> --json
 loom claimables list --help
+```
+
+### loom completion
+
+Generate shell autocompletion scripts for bash, zsh, fish, or PowerShell
+
+**Usage**
+
+```sh
+loom completion [options] [shell]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[shell]` | No | Shell to generate completions for (bash, zsh, fish, powershell) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-s, --shell <shell>` | Shell to generate completions for | — |
+| `--install-help` | Print installation instructions for each shell | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom completion
+loom completion --help
 ```
 
 ### loom config
@@ -1015,6 +1263,18 @@ Manage loom CLI configuration
 ```sh
 loom config [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1048,6 +1308,18 @@ loom config get [options] <key>
 | --- | --- | --- | --- |
 | `<key>` | Yes | — | — |
 
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
 **Examples**
 
 ```sh
@@ -1075,6 +1347,13 @@ loom config list [options]
 | `--horizon-url <url>` | Show this Horizon URL as the command-line value | — |
 | `--json` | Output as JSON | — |
 | `--format <format>` | Output format (table, json, csv) | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1093,6 +1372,18 @@ Migrate legacy ~/.loomrc.json to the current schema version
 ```sh
 loom config migrate [options]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1123,6 +1414,13 @@ loom config set [options] <key> <value>
 | Option | Description | Default |
 | --- | --- | --- |
 | `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1147,6 +1445,18 @@ loom config unset [options] <key>
 | --- | --- | --- | --- |
 | `<key>` | Yes | — | — |
 
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
 **Examples**
 
 ```sh
@@ -1169,6 +1479,13 @@ loom config validate [options]
 | Option | Description | Default |
 | --- | --- | --- |
 | `--json` | Output validation results as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1197,6 +1514,13 @@ loom config where [options]
 | `--horizon-url <url>` | Show this Horizon URL as the command-line value | — |
 | `--json` | Output as JSON | — |
 | `--format <format>` | Output format (table, json, csv) | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1215,6 +1539,18 @@ Inspect and trace Soroban smart contracts
 ```sh
 loom contract [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1259,6 +1595,13 @@ loom contract footprint-analyze [options] [contractId] [method] [args...]
 | `--max-write-entries <n>` | Write-entry ceiling (readWrite) | — |
 | `--max-key-bytes <n>` | Flag single keys larger than this many serialized bytes | — |
 | `--warn-ratio <ratio>` | Warn at this fraction of a ceiling, in (0, 1] (default 0.8) | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1295,6 +1638,13 @@ loom contract state-diff [options] [contractId] [method] [args...]
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `-s, --source <address>` | Source account address used for a call simulation | `GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF` |
 | `--json` | Output footprint and state changes as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1332,6 +1682,13 @@ loom contract trace [options] [contractId] [method] [args...]
 | `--allow-http` | Allow http://localhost endpoints for local development | — |
 | `-s, --source <address>` | Source account address used for live simulation | `GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF` |
 | `--json` | Export the structured call tree as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1361,6 +1718,13 @@ loom contract-batch [options]
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `--json` | Output the ordered result array as JSON | — |
 | `--allow-partial` | Return success when one or more calls fail | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1387,6 +1751,12 @@ loom doctor [options]
 | `--offline` | Skip Horizon and Soroban RPC network checks | — |
 | `--timeout <ms>` | Network check timeout in milliseconds | `10000` |
 | `--json` | Output the diagnostic report as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1405,6 +1775,18 @@ Inspect and validate Stellar environment variables
 ```sh
 loom env [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1433,6 +1815,13 @@ loom env check [options]
 | Option | Description | Default |
 | --- | --- | --- |
 | `--json` | Output as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1457,6 +1846,13 @@ loom env export-template [options]
 | Option | Description | Default |
 | --- | --- | --- |
 | `--json` | Output as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1482,6 +1878,13 @@ loom env show [options]
 | --- | --- | --- |
 | `--json` | Output as JSON | — |
 | `--dotenv` | Output as dotenv lines | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1507,6 +1910,13 @@ loom help-export [options]
 | --- | --- | --- |
 | `-f, --format <format>` | Output format (markdown or man) | `markdown` |
 | `-o, --out <file>` | Write generated documentation atomically to a file | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1524,6 +1934,17 @@ Explore arbitrary Horizon API endpoints
 ```sh
 loom horizon [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1562,6 +1983,12 @@ loom horizon query [options] <path>
 | `--allow-http` | Allow http://localhost endpoints for local development | — |
 | `--timeout <ms>` | Request timeout in milliseconds | `10000` |
 | `--json` | Output compact JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1569,6 +1996,41 @@ loom horizon query [options] <path>
 loom horizon query <path>
 loom horizon query <path> --json
 loom horizon query --help
+```
+
+### loom init
+
+Scaffold a Stellar/Soroban project configuration
+
+**Usage**
+
+```sh
+loom init [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-t, --template <template>` | Project template (minimal \| soroban-dapp \| ci-scripts) | `minimal` |
+| `-n, --network <network>` | Target network (testnet \| mainnet \| futurenet) | `testnet` |
+| `-d, --dir <path>` | Target directory (defaults to the current directory) | — |
+| `--force` | Overwrite existing scaffold files | — |
+| `--json` | Output scaffold results as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom init
+loom init --json
+loom init --help
 ```
 
 ### loom keys
@@ -1580,6 +2042,18 @@ Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 ```sh
 loom keys [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1623,6 +2097,13 @@ loom keys add [options] <name>
 | `--secret-env <envVar>` | Read the secret key from this environment variable | — |
 | `--password-env <envVar>` | Read the passphrase from this environment variable | — |
 | `--json` | Output the stored key entry as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1655,6 +2136,13 @@ loom keys address [options] <name>
 | Option | Description | Default |
 | --- | --- | --- |
 | `--json` | Output the key entry as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1686,6 +2174,13 @@ loom keys generate [options] <name>
 | --- | --- | --- |
 | `--password-env <envVar>` | Read the passphrase from this environment variable | — |
 | `--json` | Output the stored key entry as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1713,6 +2208,13 @@ loom keys generate-hd [options]
 | `--accounts <count>` | Number of SEP-0005 accounts to preview (1-1000) | `1` |
 | `--reveal-mnemonic` | Print the mnemonic instead of masking it | — |
 | `--json` | Output the mnemonic and derived public keys as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1748,6 +2250,13 @@ loom keys import-mnemonic [options] <name>
 | `--password-env <envVar>` | Read the keystore passphrase from this environment variable | — |
 | `--dry-run` | Print derived public keys for indices 0..N without storing | — |
 | `--json` | Output the stored key entry as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1772,6 +2281,13 @@ loom keys list [options]
 | Option | Description | Default |
 | --- | --- | --- |
 | `--json` | Output the key entries as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1802,6 +2318,13 @@ loom keys remove [options] <name>
 | Option | Description | Default |
 | --- | --- | --- |
 | `--json` | Output the removed key entry as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1835,6 +2358,13 @@ loom keys rotate-password [options] [name]
 | `--old-password-env <envVar>` | Read the current passphrase from this environment variable | — |
 | `--new-password-env <envVar>` | Read the new passphrase from this environment variable | — |
 | `--json` | Output the rotated key entries as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1868,6 +2398,13 @@ loom keys sign-message [options] [message]
 | `--file <path>` | Read the message bytes from a file | — |
 | `--password-env <envVar>` | Read the passphrase from this environment variable | — |
 | `--json` | Output the signature as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1901,6 +2438,13 @@ loom keys verify-message [options] <publicKey> <messageOrSignature> [signatureBa
 | --- | --- | --- |
 | `--file <path>` | Read the message bytes from a file | — |
 | `--json` | Output the verification result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1919,6 +2463,18 @@ Inspect ledger metrics or tail live ledger closes from Horizon
 ```sh
 loom ledger [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1953,6 +2509,13 @@ loom ledger info [options] [sequence]
 | --- | --- | --- |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output the ledger as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1979,6 +2542,13 @@ loom ledger watch [options]
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--max-ledgers <n>` | Stop after this many ledgers | — |
 | `--json` | Emit one JSON object per ledger (NDJSON) | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -1997,6 +2567,18 @@ Work with a local Stellar Quickstart standalone Docker environment
 ```sh
 loom local [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2025,6 +2607,13 @@ loom local config [options]
 | Option | Description | Default |
 | --- | --- | --- |
 | `--json` | Output saved profile as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2055,6 +2644,13 @@ loom local fund [options] <publicKey>
 | Option | Description | Default |
 | --- | --- | --- |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2079,6 +2675,13 @@ loom local status [options]
 | Option | Description | Default |
 | --- | --- | --- |
 | `--json` | Output status as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2097,6 +2700,18 @@ Alert on account balances and low reserves
 ```sh
 loom monitor [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2139,6 +2754,13 @@ loom monitor address [options] <publicKey>
 | `--watch` | Keep checking until interrupted (Ctrl+C) | — |
 | `--interval <ms>` | Milliseconds between checks with --watch (minimum 1000) | `30000` |
 | `--format <format>` | Output format (table, json, compact-json, csv, ndjson) | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2168,6 +2790,12 @@ loom network-benchmark [options]
 | `--runs <n>` | Number of probes per endpoint | `5` |
 | `--timeout <ms>` | Timeout per probe in milliseconds | `5000` |
 | `--json` | Output benchmark metrics as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2186,6 +2814,18 @@ Manage loom CLI plugins
 ```sh
 loom plugin [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2216,6 +2856,18 @@ loom plugin disable [options] <pkg>
 | --- | --- | --- | --- |
 | `<pkg>` | Yes | — | — |
 
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
 **Examples**
 
 ```sh
@@ -2239,6 +2891,18 @@ loom plugin enable [options] <pkg>
 | --- | --- | --- | --- |
 | `<pkg>` | Yes | — | — |
 
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
 **Examples**
 
 ```sh
@@ -2255,6 +2919,18 @@ List discovered and enabled plugins
 ```sh
 loom plugin list [options]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2278,6 +2954,18 @@ loom plugin verify [options] <pkg>
 | Argument | Required | Description | Default |
 | --- | --- | --- | --- |
 | `<pkg>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2303,6 +2991,13 @@ loom repl [options]
 | `-n, --network <network>` | Network for every command in the session | — |
 | `--rpc-url <url>` | Soroban RPC endpoint for every command that accepts --rpc-url | — |
 | `--no-history` | Do not read or write ~/.loom_history | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2320,6 +3015,17 @@ Invoke raw Soroban JSON-RPC 2.0 methods
 ```sh
 loom rpc [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2358,6 +3064,12 @@ loom rpc call [options] <method> [paramsJson]
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2386,6 +3098,12 @@ loom rpc-health [options]
 | `--timeout <ms>` | Request timeout in milliseconds | `5000` |
 | `--max-lag <ledgers>` | Maximum allowed Horizon/RPC ledger drift | `5` |
 | `--json` | Output the health report as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2404,6 +3122,18 @@ Run declarative multi-step workflows
 ```sh
 loom script [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2439,6 +3169,13 @@ loom script run [options] <file>
 | `--var <vars...>` | Variables as key=value | — |
 | `--continue-on-error` | Continue executing remaining steps on failure | — |
 | `--json` | Output execution report as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2468,6 +3205,12 @@ loom self-check [options]
 | `--offline` | Check local versions only; do not contact Horizon or Soroban RPC | — |
 | `--timeout <ms>` | How long to wait for each endpoint, in milliseconds | `10000` |
 | `--json` | Output the report as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2486,6 +3229,18 @@ Run SEP-10 Stellar Web Authentication flows
 ```sh
 loom sep10 [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2528,6 +3283,13 @@ loom sep10 auth [options] <domain>
 | `--signing-key <signingKey>` | Override the anchor signing key | — |
 | `--token-only` | Print only the raw JWT | — |
 | `--json` | Output authentication result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2557,6 +3319,13 @@ loom snapshot [options] [command]
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `--out <file>` | Write snapshot JSON to a file instead of stdout | — |
 | `--include-ttl` | Include Soroban contract instance and WASM code TTL metadata | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2590,6 +3359,13 @@ loom snapshot diff [options] <snapA> <snapB>
 | Option | Description | Default |
 | --- | --- | --- |
 | `--json` | Output diff as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2608,6 +3384,18 @@ Soroban smart contract lifecycle utilities
 ```sh
 loom soroban [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2644,6 +3432,13 @@ loom soroban extend-ttl [options]
 | `--secret <secretKey>` | Signing secret key (or set LOOM_SECRET_KEY) | — |
 | `--dry-run` | Simulate the TTL extension without signing or submitting | — |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2662,6 +3457,18 @@ Compute and deploy Stellar Asset Contract (SAC) wrappers for classic assets
 ```sh
 loom soroban sac [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2693,6 +3500,13 @@ loom soroban sac deploy [options]
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2719,6 +3533,13 @@ loom soroban sac id [options]
 | `--asset <asset>` | Asset to wrap: "native" or CODE:ISSUER | — |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2755,6 +3576,13 @@ loom soroban-bindings [options] [contractId]
 | `--client-style <style>` | Generated client style: sdk or kit | `sdk` |
 | `--dry-run` | Print generated TypeScript to stdout without writing files | — |
 | `--force` | Overwrite an existing generated file | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2790,6 +3618,13 @@ loom soroban-budget [options] <contractId> <method> [args...]
 | `-s, --source <address>` | Source account address used for simulation | `GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF` |
 | `--json` | Output the budget report as JSON | — |
 | `--fail-above-fee <stroops>` | Exit with code 1 when the simulated resource fee exceeds this threshold | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2821,6 +3656,13 @@ loom soroban-deploy [options]
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2855,6 +3697,13 @@ loom soroban-diff [options] <sourceA> <sourceB>
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL for contract targets | — |
 | `--json` | Output the diff as deterministic JSON | — |
 | `--exit-code` | Exit with code 1 when differences exist | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2884,6 +3733,13 @@ loom soroban-events [options]
 | `--start-ledger <number>` | Ledger sequence to start scanning from | — |
 | `--limit <number>` | Maximum number of events to return (1-10000) | — |
 | `--json` | Output events as JSON with BigInt-safe formatting | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2917,6 +3773,13 @@ loom soroban-inspect [options] [contractId]
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `--json` | Output the full normalized ABI schema as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2952,6 +3815,13 @@ loom soroban-install [options] <wasmPath>
 | `--force` | Upload even when the WASM hash is already installed | — |
 | `--dry-run` | Validate and check the WASM hash without uploading or spending fees | — |
 | `--json` | Output the install result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -2992,6 +3862,13 @@ loom soroban-invoke [options] <contractId> [method] [args...]
 | `--json` | Output result as JSON, with error hints under a hint field | — |
 | `--interactive` | Read the contract spec and prompt for the method and each typed argument (needs a TTY) | — |
 | `--print-xdr` | Print the unsigned base64 transaction XDR envelope | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3022,6 +3899,13 @@ loom soroban-storage [options]
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `--raw-xdr` | Output the base64 LedgerKey and LedgerEntryData XDR | — |
 | `--json` | Output the storage entry as JSON with BigInt-safe formatting | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3057,6 +3941,13 @@ loom soroban-tx-status [options] <txHash>
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `--json` | Output the transaction summary as JSON with BigInt-safe formatting | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3091,6 +3982,13 @@ loom soroban-verify-wasm [options] <contractId>
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `--json` | Output the result as JSON | — |
 | `--no-fetch-bytecode` | On mismatch, skip downloading on-chain bytecode for the size and spec report | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3109,6 +4007,18 @@ Tail live Stellar and Soroban activity from the terminal
 ```sh
 loom stream [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3143,6 +4053,13 @@ loom stream events [options]
 | `--poll-interval <ms>` | Poll interval in milliseconds (default 3000) | — |
 | `--max-events <n>` | Stop after this many events | — |
 | `--json` | Emit one JSON object per event (NDJSON) | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3179,6 +4096,13 @@ loom stream payments [options] <publicKey>
 | `--max-events <n>` | Stop after this many payments | — |
 | `--save-cursor <file>` | Persist the last paging token to this file | — |
 | `--json` | Emit one JSON object per payment (NDJSON) | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3218,6 +4142,13 @@ loom submit [options] [xdr]
 | `--stdin` | Read signed transaction XDR from stdin | — |
 | `--yes` | Confirm state-mutating actions on mainnet | — |
 | `--json` | Output result as JSON, with error hints under a hint field | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3236,6 +4167,17 @@ Transaction utilities and workflows
 ```sh
 loom tx [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3281,6 +4223,12 @@ loom tx batch-payment [options]
 | `--out-dir <dir>` | Write numbered XDR envelopes and manifest.json to this directory | — |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output the plan or built envelopes as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3318,6 +4266,12 @@ loom tx build-payment [options]
 | `--auto-create` | Build createAccount instead when the destination is unfunded and the asset is XLM | — |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output the summary and XDR as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3345,6 +4299,13 @@ loom tx claimable-claim [options]
 | `--balance-id <hex>` | Claimable balance ID (72 hex characters) Required. | — |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output the summary and XDR as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3374,6 +4335,13 @@ loom tx claimable-create [options]
 | `--claimant <G...:predicate>` | Claimant and predicate (repeatable): unconditional, before-abs:<isoOrUnix>, before-rel:<seconds>, not(<pred>), and(<p1>,<p2>), or(<p1>,<p2>) Required. | `[]` |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output the summary and XDR as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3406,6 +4374,13 @@ loom tx clawback [options]
 | `--offline` | Skip Horizon preflight checks and do not fetch the account sequence | — |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output the audit summary and XDR as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3447,6 +4422,13 @@ loom tx history [options] <publicKey>
 | `--cursor <cursor>` | Resume from this cursor (printed as "next cursor" by a previous run) | — |
 | `--all` | Fetch every page until exhausted or --max-items is reached | — |
 | `--max-items <n>` | Safety cap on records fetched with --all, to prevent runaway API loops | `500` |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3479,6 +4461,13 @@ loom tx path-payment [options]
 | `--slippage-bps <bps>` | Slippage tolerance in basis points (0-5000) | `50` |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output the route, bounds and XDR as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3517,6 +4506,13 @@ loom tx preconditions [options] <xdrString>
 | `--min-seq-ledger-gap <n>` | Minimum ledger gap since the source account last changed | — |
 | `--extra-signer <key>` | Extra required signer (repeatable, max 2) | `[]` |
 | `--json` | Output the preconditions summary and XDR as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3549,6 +4545,13 @@ loom tx simulate-batch [options] <manifestOrDir>
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
 | `--json` | Output the validation report as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3580,6 +4583,13 @@ loom tx trustline [options]
 | `--sequence <number>` | Current sequence number of the source account, for --offline | — |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output the summary and XDR as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3617,6 +4627,13 @@ loom tx watch-submit [options] <xdrString>
 | `--auto-fee-bump` | Automatically wrap and resubmit with a fee bump on tx_insufficient_fee | — |
 | `--max-fee <stroops>` | Maximum fee in stroops for automatic fee bumps | — |
 | `--fee-source-env <ENV>` | Environment variable holding the fee-bump source secret seed | `FEE_SOURCE_SECRET` |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3635,6 +4652,18 @@ Utilities for working with XDR
 ```sh
 loom xdr [options] [command]
 ```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3681,6 +4710,13 @@ loom xdr decode [options] [xdrString]
 | `--xdr-file <path>` | Alias for --file <path> | — |
 | `--stdin` | Read XDR from stdin | — |
 | `--json` | Output compact single-line JSON for piping into tools like jq | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3714,6 +4750,13 @@ loom xdr diff [options] <xdrA> <xdrB>
 | `--json` | Output machine-readable JSON | — |
 | `--ignore-signatures` | Ignore signature differences (compare transaction payloads only) | — |
 | `--exit-code` | Exit with code 1 if differences exist | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3747,6 +4790,13 @@ loom xdr encode [options] [jsonString]
 | `--file <path>` | Read JSON input from a file | — |
 | `--stdin` | Read JSON input from stdin | — |
 | `--json` | Output { type, xdr, byteLength } as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3781,6 +4831,13 @@ loom xdr fee-bump [options] <innerXdr>
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--sign-env <ENV_VAR>` | Sign the fee-bump envelope with the secret seed in this environment variable | — |
 | `--json` | Output the fee-bump envelope and hashes as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3814,6 +4871,13 @@ loom xdr hash [options] [xdrString]
 | `--network-passphrase <passphrase>` | Custom network passphrase (overrides --network) | — |
 | `--signature-base` | Include the raw signature-base bytes as hexadecimal | — |
 | `--json` | Output the result as compact JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3845,6 +4909,13 @@ loom xdr inspect-meta [options] [xdrString]
 | --- | --- | --- |
 | `--result <resultXdr>` | Base64 encoded TransactionResult XDR string to decode | — |
 | `--json` | Output the decoded metadata and results as structured JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3879,6 +4950,13 @@ loom xdr sanitize [options] <xdrString>
 | `--anonymize-accounts` | Replace account keys with deterministic pseudonyms (G_REDACTED_1, ...) | — |
 | `--json` | Print compact single-line JSON (errors are JSON too) | — |
 | `--out <file>` | Write the report to a file instead of stdout | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3911,6 +4989,13 @@ loom xdr sep7 [options]
 | `--signing-key-file <path>` | Read the Ed25519 URI signing secret from a protected file | — |
 | `--verify-key <G...>` | Verify a parsed URI signature against this Ed25519 public key | — |
 | `--json` | Output decoded parameters and transaction summary as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3937,6 +5022,13 @@ loom xdr stream [options]
 | `-t, --type <type>` | XDR type (TransactionEnvelope\|TransactionResult\|TransactionMeta\|ScVal\|LedgerKey\|Memo\|Asset) | `TransactionEnvelope` |
 | `--continue-on-error` | Emit { line, error } NDJSON records and keep processing | — |
 | `--select <fieldPath>` | Output only a dot-separated field path from each decoded value | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -3968,6 +5060,13 @@ loom xdr validate [options] <xdrString>
 | `--strict` | Exit with code 1 on warnings such as an infinite timeout or zero signatures | — |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output the validation checklist as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
@@ -4001,6 +5100,13 @@ loom xdr verify-sig [options] <xdrString>
 | `--check-thresholds` | Fetch source account signers and thresholds from Horizon and check operation weights | — |
 | `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
 | `--json` | Output verification result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
 
 **Examples**
 
