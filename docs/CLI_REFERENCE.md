@@ -34,6 +34,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom asset](#loom-asset)
     - [loom asset info](#loom-asset-info)
   - [loom balance](#loom-balance)
+  - [loom claimables](#loom-claimables)
+    - [loom claimables list](#loom-claimables-list)
   - [loom completion](#loom-completion)
   - [loom config](#loom-config)
     - [loom config get](#loom-config-get)
@@ -48,7 +50,14 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom contract state-diff](#loom-contract-state-diff)
     - [loom contract trace](#loom-contract-trace)
   - [loom contract-batch](#loom-contract-batch)
+  - [loom doctor](#loom-doctor)
+  - [loom env](#loom-env)
+    - [loom env check](#loom-env-check)
+    - [loom env export-template](#loom-env-export-template)
+    - [loom env show](#loom-env-show)
   - [loom help-export](#loom-help-export)
+  - [loom horizon](#loom-horizon)
+    - [loom horizon query](#loom-horizon-query)
   - [loom init](#loom-init)
   - [loom keys](#loom-keys)
     - [loom keys add](#loom-keys-add)
@@ -71,8 +80,17 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom monitor](#loom-monitor)
     - [loom monitor address](#loom-monitor-address)
   - [loom network-benchmark](#loom-network-benchmark)
+  - [loom plugin](#loom-plugin)
+    - [loom plugin disable](#loom-plugin-disable)
+    - [loom plugin enable](#loom-plugin-enable)
+    - [loom plugin list](#loom-plugin-list)
+    - [loom plugin verify](#loom-plugin-verify)
   - [loom repl](#loom-repl)
+  - [loom rpc](#loom-rpc)
+    - [loom rpc call](#loom-rpc-call)
   - [loom rpc-health](#loom-rpc-health)
+  - [loom script](#loom-script)
+    - [loom script run](#loom-script-run)
   - [loom self-check](#loom-self-check)
   - [loom sep10](#loom-sep10)
     - [loom sep10 auth](#loom-sep10-auth)
@@ -80,6 +98,9 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom snapshot diff](#loom-snapshot-diff)
   - [loom soroban](#loom-soroban)
     - [loom soroban extend-ttl](#loom-soroban-extend-ttl)
+    - [loom soroban sac](#loom-soroban-sac)
+      - [loom soroban sac deploy](#loom-soroban-sac-deploy)
+      - [loom soroban sac id](#loom-soroban-sac-id)
   - [loom soroban-bindings](#loom-soroban-bindings)
   - [loom soroban-budget](#loom-soroban-budget)
   - [loom soroban-deploy](#loom-soroban-deploy)
@@ -114,8 +135,10 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom xdr fee-bump](#loom-xdr-fee-bump)
     - [loom xdr hash](#loom-xdr-hash)
     - [loom xdr inspect-meta](#loom-xdr-inspect-meta)
+    - [loom xdr sanitize](#loom-xdr-sanitize)
     - [loom xdr sep7](#loom-xdr-sep7)
     - [loom xdr stream](#loom-xdr-stream)
+    - [loom xdr validate](#loom-xdr-validate)
     - [loom xdr verify-sig](#loom-xdr-verify-sig)
 
 ## loom
@@ -154,19 +177,26 @@ loom --help
 - [`loom alias`](#loom-alias) — Manage address book and contract aliases (@name)
 - [`loom asset`](#loom-asset) — Inspect Stellar assets
 - [`loom balance`](#loom-balance) — Check account balances and trustlines
+- [`loom claimables`](#loom-claimables) — List and evaluate Stellar claimable balances
 - [`loom completion`](#loom-completion) — Generate shell autocompletion scripts for bash, zsh, fish, or PowerShell
 - [`loom config`](#loom-config) — Manage loom CLI configuration
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
 - [`loom contract-batch`](#loom-contract-batch) — Run bounded parallel read-only Soroban contract simulations from a JSON manifest
+- [`loom doctor`](#loom-doctor) — Diagnose Node.js, config, keystore, network, Horizon and Soroban RPC setup problems
+- [`loom env`](#loom-env) — Inspect and validate Stellar environment variables
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
+- [`loom horizon`](#loom-horizon) — Explore arbitrary Horizon API endpoints
 - [`loom init`](#loom-init) — Scaffold a Stellar/Soroban project configuration
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
 - [`loom ledger`](#loom-ledger) — Inspect ledger metrics or tail live ledger closes from Horizon
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
 - [`loom monitor`](#loom-monitor) — Alert on account balances and low reserves
 - [`loom network-benchmark`](#loom-network-benchmark) — Benchmark Stellar Horizon and Soroban RPC endpoints
+- [`loom plugin`](#loom-plugin) — Manage loom CLI plugins
 - [`loom repl`](#loom-repl) — Start an interactive session that keeps network, aliases and $last between commands
+- [`loom rpc`](#loom-rpc) — Invoke raw Soroban JSON-RPC 2.0 methods
 - [`loom rpc-health`](#loom-rpc-health) — Check Horizon and Soroban RPC health
+- [`loom script`](#loom-script) — Run declarative multi-step workflows
 - [`loom self-check`](#loom-self-check) — Check that the CLI, its Stellar SDK and Node.js versions match, and that the target Horizon and Soroban RPC protocol is one the SDK can decode
 - [`loom sep10`](#loom-sep10) — Run SEP-10 Stellar Web Authentication flows
 - [`loom snapshot`](#loom-snapshot) — Export complete Horizon account and Soroban contract state to JSON
@@ -1109,6 +1139,82 @@ loom balance <publicKey> --json
 loom balance --help
 ```
 
+### loom claimables
+
+List and evaluate Stellar claimable balances
+
+**Usage**
+
+```sh
+loom claimables [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom claimables --help
+```
+
+**Subcommands**
+
+- [`loom claimables list`](#loom-claimables-list) — List claimable balances for a claimant with live predicate evaluation
+
+#### loom claimables list
+
+List claimable balances for a claimant with live predicate evaluation
+
+**Usage**
+
+```sh
+loom claimables list [options] <publicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Stellar public key (G...) of the claimant | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--horizon-url <url>` | Custom Horizon endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `--sponsor <publicKey>` | Only show balances sponsored by this account | — |
+| `--asset <CODE:ISSUER>` | Only show balances of this asset (or XLM) | — |
+| `--claimable-only` | Only show balances that can be claimed now | — |
+| `--limit <n>` | Maximum number of balances to return | `200` |
+| `--json` | Output balances as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom claimables list <publicKey>
+loom claimables list <publicKey> --json
+loom claimables list --help
+```
+
 ### loom completion
 
 Generate shell autocompletion scripts for bash, zsh, fish, or PowerShell
@@ -1628,6 +1734,166 @@ loom contract-batch --json
 loom contract-batch --help
 ```
 
+### loom doctor
+
+Diagnose Node.js, config, keystore, network, Horizon and Soroban RPC setup problems
+
+**Usage**
+
+```sh
+loom doctor [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--offline` | Skip Horizon and Soroban RPC network checks | — |
+| `--timeout <ms>` | Network check timeout in milliseconds | `10000` |
+| `--json` | Output the diagnostic report as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom doctor
+loom doctor --json
+loom doctor --help
+```
+
+### loom env
+
+Inspect and validate Stellar environment variables
+
+**Usage**
+
+```sh
+loom env [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom env --help
+```
+
+**Subcommands**
+
+- [`loom env check`](#loom-env-check) — Validate configured environment variables
+- [`loom env export-template`](#loom-env-export-template) — Generate a .env.example template
+- [`loom env show`](#loom-env-show) — Show active LOOM_*/STELLAR_* environment variables (secrets masked)
+
+#### loom env check
+
+Validate configured environment variables
+
+**Usage**
+
+```sh
+loom env check [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom env check
+loom env check --json
+loom env check --help
+```
+
+#### loom env export-template
+
+Generate a .env.example template
+
+**Usage**
+
+```sh
+loom env export-template [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom env export-template
+loom env export-template --json
+loom env export-template --help
+```
+
+#### loom env show
+
+Show active LOOM_*/STELLAR_* environment variables (secrets masked)
+
+**Usage**
+
+```sh
+loom env show [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output as JSON | — |
+| `--dotenv` | Output as dotenv lines | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom env show
+loom env show --json
+loom env show --help
+```
+
 ### loom help-export
 
 Export offline Markdown or troff man-page documentation for all CLI commands
@@ -1657,6 +1923,79 @@ loom help-export [options]
 ```sh
 loom help-export
 loom help-export --help
+```
+
+### loom horizon
+
+Explore arbitrary Horizon API endpoints
+
+**Usage**
+
+```sh
+loom horizon [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom horizon --help
+```
+
+**Subcommands**
+
+- [`loom horizon query`](#loom-horizon-query) — Query any Horizon endpoint with cursor pagination and HAL next-link support
+
+#### loom horizon query
+
+Query any Horizon endpoint with cursor pagination and HAL next-link support
+
+**Usage**
+
+```sh
+loom horizon query [options] <path>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<path>` | Yes | Relative Horizon path, for example /accounts/G.../effects | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--param <key=value>` | Query parameter (repeatable) | `[]` |
+| `--paginate <maxPages>` | Follow HAL next links for up to this many pages | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--horizon-url <url>` | Custom Horizon endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `--timeout <ms>` | Request timeout in milliseconds | `10000` |
+| `--json` | Output compact JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom horizon query <path>
+loom horizon query <path> --json
+loom horizon query --help
 ```
 
 ### loom init
@@ -2466,6 +2805,175 @@ loom network-benchmark --json
 loom network-benchmark --help
 ```
 
+### loom plugin
+
+Manage loom CLI plugins
+
+**Usage**
+
+```sh
+loom plugin [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom plugin --help
+```
+
+**Subcommands**
+
+- [`loom plugin disable`](#loom-plugin-disable) — Disable a plugin (remove from allowlist)
+- [`loom plugin enable`](#loom-plugin-enable) — Enable a plugin (add to allowlist)
+- [`loom plugin list`](#loom-plugin-list) — List discovered and enabled plugins
+- [`loom plugin verify`](#loom-plugin-verify) — Verify a plugin module can be loaded
+
+#### loom plugin disable
+
+Disable a plugin (remove from allowlist)
+
+**Usage**
+
+```sh
+loom plugin disable [options] <pkg>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<pkg>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom plugin disable <pkg>
+loom plugin disable --help
+```
+
+#### loom plugin enable
+
+Enable a plugin (add to allowlist)
+
+**Usage**
+
+```sh
+loom plugin enable [options] <pkg>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<pkg>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom plugin enable <pkg>
+loom plugin enable --help
+```
+
+#### loom plugin list
+
+List discovered and enabled plugins
+
+**Usage**
+
+```sh
+loom plugin list [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom plugin list
+loom plugin list --help
+```
+
+#### loom plugin verify
+
+Verify a plugin module can be loaded
+
+**Usage**
+
+```sh
+loom plugin verify [options] <pkg>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<pkg>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom plugin verify <pkg>
+loom plugin verify --help
+```
+
 ### loom repl
 
 Start an interactive session that keeps network, aliases and $last between commands
@@ -2496,6 +3004,78 @@ loom repl [options]
 ```sh
 loom repl
 loom repl --help
+```
+
+### loom rpc
+
+Invoke raw Soroban JSON-RPC 2.0 methods
+
+**Usage**
+
+```sh
+loom rpc [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom rpc --help
+```
+
+**Subcommands**
+
+- [`loom rpc call`](#loom-rpc-call) — Invoke a raw JSON-RPC 2.0 method on the configured Soroban RPC endpoint
+
+#### loom rpc call
+
+Invoke a raw JSON-RPC 2.0 method on the configured Soroban RPC endpoint
+
+**Usage**
+
+```sh
+loom rpc call [options] <method> [paramsJson]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<method>` | Yes | JSON-RPC method name, for example getLatestLedger or getHealth | — |
+| `[paramsJson]` | No | JSON array or object of method parameters | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--params-file <path>` | Read JSON method parameters from a file | — |
+| `--raw` | Print the full JSON-RPC response envelope instead of just result | — |
+| `--timeout <ms>` | Request timeout in milliseconds | `10000` |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom rpc call <method>
+loom rpc call --help
 ```
 
 ### loom rpc-health
@@ -2531,6 +3111,78 @@ loom rpc-health [options]
 loom rpc-health
 loom rpc-health --json
 loom rpc-health --help
+```
+
+### loom script
+
+Run declarative multi-step workflows
+
+**Usage**
+
+```sh
+loom script [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom script --help
+```
+
+**Subcommands**
+
+- [`loom script run`](#loom-script-run) — Run a JSON workflow file
+
+#### loom script run
+
+Run a JSON workflow file
+
+**Usage**
+
+```sh
+loom script run [options] <file>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<file>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--dry-run` | Validate and plan without executing | — |
+| `--var <vars...>` | Variables as key=value | — |
+| `--continue-on-error` | Continue executing remaining steps on failure | — |
+| `--json` | Output execution report as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom script run <file>
+loom script run <file> --json
+loom script run --help
 ```
 
 ### loom self-check
@@ -2754,6 +3406,7 @@ loom soroban --help
 **Subcommands**
 
 - [`loom soroban extend-ttl`](#loom-soroban-extend-ttl) — Extend the TTL of Soroban contract code, instance, or persistent storage entries
+- [`loom soroban sac`](#loom-soroban-sac) — Compute and deploy Stellar Asset Contract (SAC) wrappers for classic assets
 
 #### loom soroban extend-ttl
 
@@ -2793,6 +3446,107 @@ loom soroban extend-ttl [options]
 loom soroban extend-ttl
 loom soroban extend-ttl --json
 loom soroban extend-ttl --help
+```
+
+#### loom soroban sac
+
+Compute and deploy Stellar Asset Contract (SAC) wrappers for classic assets
+
+**Usage**
+
+```sh
+loom soroban sac [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom soroban sac --help
+```
+
+**Subcommands**
+
+- [`loom soroban sac deploy`](#loom-soroban-sac-deploy) — Deploy the Stellar Asset Contract wrapper for an asset if it does not exist yet
+- [`loom soroban sac id`](#loom-soroban-sac-id) — Compute the deterministic Stellar Asset Contract (SAC) id for an asset (offline)
+
+##### loom soroban sac deploy
+
+Deploy the Stellar Asset Contract wrapper for an asset if it does not exist yet
+
+**Usage**
+
+```sh
+loom soroban sac deploy [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--asset <asset>` | Asset to wrap: "native" or CODE:ISSUER | — |
+| `--source <secretOrAlias>` | Source account secret (S...) used to sign the deploy | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom soroban sac deploy
+loom soroban sac deploy --json
+loom soroban sac deploy --help
+```
+
+##### loom soroban sac id
+
+Compute the deterministic Stellar Asset Contract (SAC) id for an asset (offline)
+
+**Usage**
+
+```sh
+loom soroban sac id [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--asset <asset>` | Asset to wrap: "native" or CODE:ISSUER | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom soroban sac id
+loom soroban sac id --json
+loom soroban sac id --help
 ```
 
 ### loom soroban-bindings
@@ -3925,8 +4679,10 @@ loom xdr --help
 - [`loom xdr fee-bump`](#loom-xdr-fee-bump) — Wrap a signed transaction envelope in a FeeBumpTransaction paid by a fee source
 - [`loom xdr hash`](#loom-xdr-hash) — Compute a Stellar transaction hash and pre-authorized transaction signer
 - [`loom xdr inspect-meta`](#loom-xdr-inspect-meta) — Decode TransactionMeta and TransactionResult XDR into ledger changes and events
+- [`loom xdr sanitize`](#loom-xdr-sanitize) — Redact memos, signatures and (optionally) account keys from a transaction XDR so it can be shared safely
 - [`loom xdr sep7`](#loom-xdr-sep7) — Create and inspect SEP-0007 Stellar URI requests
 - [`loom xdr stream`](#loom-xdr-stream) — Decode line-delimited base64 XDR values from stdin as NDJSON
+- [`loom xdr validate`](#loom-xdr-validate) — Validate a transaction envelope: operations, fees, timebounds, memo, and signatures
 - [`loom xdr verify-sig`](#loom-xdr-verify-sig) — Verify which public keys signed an envelope and whether weights meet thresholds
 
 #### loom xdr decode
@@ -4169,6 +4925,47 @@ loom xdr inspect-meta --json
 loom xdr inspect-meta --help
 ```
 
+#### loom xdr sanitize
+
+Redact memos, signatures and (optionally) account keys from a transaction XDR so it can be shared safely
+
+**Usage**
+
+```sh
+loom xdr sanitize [options] <xdrString>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrString>` | Yes | Base64 transaction envelope XDR | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--redact-memos` | Replace the memo value (default when no redaction flag is given) | — |
+| `--redact-signatures` | Replace signatures and hints (default when no redaction flag is given) | — |
+| `--anonymize-accounts` | Replace account keys with deterministic pseudonyms (G_REDACTED_1, ...) | — |
+| `--json` | Print compact single-line JSON (errors are JSON too) | — |
+| `--out <file>` | Write the report to a file instead of stdout | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom xdr sanitize <xdrString>
+loom xdr sanitize <xdrString> --json
+loom xdr sanitize --help
+```
+
 #### loom xdr sep7
 
 Create and inspect SEP-0007 Stellar URI requests
@@ -4238,6 +5035,45 @@ loom xdr stream [options]
 ```sh
 loom xdr stream
 loom xdr stream --help
+```
+
+#### loom xdr validate
+
+Validate a transaction envelope: operations, fees, timebounds, memo, and signatures
+
+**Usage**
+
+```sh
+loom xdr validate [options] <xdrString>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrString>` | Yes | Base64 encoded TransactionEnvelope XDR string | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--strict` | Exit with code 1 on warnings such as an infinite timeout or zero signatures | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output the validation checklist as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom xdr validate <xdrString>
+loom xdr validate <xdrString> --json
+loom xdr validate --help
 ```
 
 #### loom xdr verify-sig

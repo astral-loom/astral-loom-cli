@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { pluginCommand } from './plugin.js';
 import * as loader from '../plugins/loader.js';
+import type { LoomPlugin } from '../plugins/types.js';
 
 vi.mock('../plugins/loader.js', () => ({
   getPluginAllowlist: vi.fn(() => []),
@@ -44,7 +45,9 @@ describe('plugin command', () => {
     vi.mocked(loader.getPluginAllowlist).mockReturnValue(['loom-plugin-a']);
     const fs = await import('fs');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(fs.readdirSync).mockReturnValue(['loom-plugin-b'] as never);
+    vi.mocked(fs.readdirSync).mockReturnValue(['loom-plugin-b'] as unknown as ReturnType<
+      typeof fs.readdirSync
+    >);
     await pluginCommand.parseAsync(['node', 'plugin', 'list']);
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('loom-plugin-a [enabled]'));
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('loom-plugin-b [disabled]'));
@@ -53,7 +56,11 @@ describe('plugin command', () => {
   it('verify valid plugin', async () => {
     vi.mocked(loader.verifyPlugin).mockResolvedValue({
       valid: true,
-      plugin: { name: 'p', version: '1.0', register: async () => {} },
+      plugin: {
+        name: 'p',
+        version: '1.0',
+        register: async () => {},
+      } as unknown as LoomPlugin,
     });
     await pluginCommand.parseAsync(['node', 'plugin', 'verify', 'pkg']);
     expect(logSpy).toHaveBeenCalledWith('Plugin "pkg" is valid (p@1.0).');

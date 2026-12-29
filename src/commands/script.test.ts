@@ -41,12 +41,12 @@ describe('script command', () => {
     const fs = await import('fs');
     const runner = await import('../workflows/runner.js');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as Workflow);
+    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as unknown as Workflow);
     vi.mocked(runner.runWorkflow).mockResolvedValue({
       success: true,
       steps: [{ id: 's1', type: 'tx.build', status: 'success', durationMs: 5 }],
       totalDurationMs: 10,
-    } as WorkflowReport);
+    } as unknown as WorkflowReport);
     await scriptCommand.parseAsync([
       'node',
       'script',
@@ -65,12 +65,12 @@ describe('script command', () => {
     const fs = await import('fs');
     const runner = await import('../workflows/runner.js');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as Workflow);
+    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as unknown as Workflow);
     vi.mocked(runner.runWorkflow).mockResolvedValue({
       success: true,
       steps: [],
       totalDurationMs: 0,
-    } as WorkflowReport);
+    } as unknown as WorkflowReport);
     await scriptCommand.parseAsync(['node', 'script', 'run', 'wf.json', '--json']);
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('"success": true'));
   });
@@ -79,12 +79,12 @@ describe('script command', () => {
     const fs = await import('fs');
     const runner = await import('../workflows/runner.js');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as Workflow);
+    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as unknown as Workflow);
     vi.mocked(runner.runWorkflow).mockResolvedValue({
       success: false,
       steps: [],
       totalDurationMs: 0,
-    } as WorkflowReport);
+    } as unknown as WorkflowReport);
     await scriptCommand.parseAsync(['node', 'script', 'run', 'wf.json']);
     expect(process.exitCode).toBe(1);
   });
@@ -93,14 +93,14 @@ describe('script command', () => {
     const fs = await import('fs');
     const runner = await import('../workflows/runner.js');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as Workflow);
+    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as unknown as Workflow);
     vi.mocked(runner.runWorkflow).mockResolvedValue({
       success: true,
       steps: [],
       totalDurationMs: 0,
-    } as WorkflowReport);
+    } as unknown as WorkflowReport);
     await scriptCommand.parseAsync(['node', 'script', 'run', 'wf.json', '--dry-run']);
-    const opts = vi.mocked(runner.runWorkflow).mock.calls[0][1];
+    const opts = vi.mocked(runner.runWorkflow).mock.calls[0]?.[1];
     expect(opts?.dryRun).toBe(true);
   });
 
@@ -132,14 +132,14 @@ describe('script command', () => {
     const fs = await import('fs');
     const runner = await import('../workflows/runner.js');
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as Workflow);
+    vi.mocked(runner.parseWorkflowFile).mockReturnValue({ steps: [] } as unknown as Workflow);
     vi.mocked(runner.runWorkflow).mockResolvedValue({
       success: true,
       steps: [],
       totalDurationMs: 0,
-    } as WorkflowReport);
+    } as unknown as WorkflowReport);
     await scriptCommand.parseAsync(['node', 'script', 'run', 'wf.json', '--var', 'noequals']);
-    const opts = vi.mocked(runner.runWorkflow).mock.calls[0][1];
+    const opts = vi.mocked(runner.runWorkflow).mock.calls[0]?.[1];
     expect(opts?.vars).toEqual({});
   });
 });

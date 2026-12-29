@@ -13,6 +13,8 @@ import type {
   InspectMetaOptions,
   Sep7Options,
   StreamOptions,
+  ValidateOptions,
+  SanitizeCommandOptions,
   VerifySigOptions,
 } from '../handlers/xdr.js';
 
@@ -65,6 +67,20 @@ export const verifySigCommand = xdrCommand
   .action(async (xdrString: string, options: VerifySigOptions, command: Command) => {
     const { runVerifySig } = await import('../handlers/xdr.js');
     await runVerifySig(xdrString, options, command);
+  });
+
+export const validateXdrCommand = xdrCommand
+  .command('validate')
+  .description(
+    'Validate a transaction envelope: operations, fees, timebounds, memo, and signatures',
+  )
+  .argument('<xdrString>', 'Base64 encoded TransactionEnvelope XDR string')
+  .option('--strict', 'Exit with code 1 on warnings such as an infinite timeout or zero signatures')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--json', 'Output the validation checklist as JSON')
+  .action(async (xdrString: string, options: ValidateOptions, command: Command) => {
+    const { runValidateXdr } = await import('../handlers/xdr.js');
+    await runValidateXdr(xdrString, options, command);
   });
 
 export const inspectMetaCommand = xdrCommand
@@ -159,4 +175,26 @@ export const diffXdrCommand = xdrCommand
   .action(async (xdrA: string, xdrB: string, options: DiffCommandOptions) => {
     const { runDiffXdr } = await import('../handlers/xdr.js');
     runDiffXdr(xdrA, xdrB, options);
+  });
+
+export const sanitizeXdrCommand = xdrCommand
+  .command('sanitize')
+  .description(
+    'Redact memos, signatures and (optionally) account keys from a transaction XDR so it can be shared safely',
+  )
+  .argument('<xdrString>', 'Base64 transaction envelope XDR')
+  .option('--redact-memos', 'Replace the memo value (default when no redaction flag is given)')
+  .option(
+    '--redact-signatures',
+    'Replace signatures and hints (default when no redaction flag is given)',
+  )
+  .option(
+    '--anonymize-accounts',
+    'Replace account keys with deterministic pseudonyms (G_REDACTED_1, ...)',
+  )
+  .option('--json', 'Print compact single-line JSON (errors are JSON too)')
+  .option('--out <file>', 'Write the report to a file instead of stdout')
+  .action(async (xdrString: string, options: SanitizeCommandOptions) => {
+    const { runSanitizeXdr } = await import('../handlers/xdr.js');
+    runSanitizeXdr(xdrString, options);
   });

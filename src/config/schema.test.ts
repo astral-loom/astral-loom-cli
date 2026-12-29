@@ -136,8 +136,8 @@ describe('config schema', () => {
     expect(m.aliases).toEqual({ a: 'b' });
     expect(m.plugins).toEqual(['p']);
     expect(m.profiles).toEqual({ dev: { network: 'mainnet' } });
-    expect((m as Record<string, unknown>).foo).toBe('bar');
-    expect((m as Record<string, unknown>).num).toBeUndefined();
+    expect(m.foo).toBe('bar');
+    expect(m.num).toBeUndefined();
   });
 
   it('migrateConfig skips invalid aliases/plugins', () => {

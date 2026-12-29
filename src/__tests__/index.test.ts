@@ -73,6 +73,9 @@ describe('CLI entry point', () => {
       'soroban-verify-wasm',
       'soroban-storage',
       'config',
+      'env',
+      'plugin',
+      'script',
       'monitor',
       'keys',
       'contract',
@@ -93,6 +96,10 @@ describe('CLI entry point', () => {
       'ledger',
       'init',
       'completion',
+      'doctor',
+      'claimables',
+      'horizon',
+      'rpc',
     ]);
     expect(program.name()).toBe('loom');
     expect(program.version()).toBe('1.0.0');

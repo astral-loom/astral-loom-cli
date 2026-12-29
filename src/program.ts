@@ -16,6 +16,9 @@ import { sorobanDiffCommand } from './commands/soroban-diff.js';
 import { sorobanVerifyWasmCommand } from './commands/soroban-verify-wasm.js';
 import { sorobanStorageCommand } from './commands/soroban-storage.js';
 import { configCommand } from './commands/config.js';
+import { envCommand } from './commands/env.js';
+import { pluginCommand } from './commands/plugin.js';
+import { scriptCommand } from './commands/script.js';
 import { monitorCommand } from './commands/monitor.js';
 import { keysCommand } from './commands/keys.js';
 import { contractCommand } from './commands/contract-trace.js';
@@ -29,6 +32,7 @@ import { contractBatchCommand } from './commands/contract-batch.js';
 import { selfCheckCommand } from './commands/self-check.js';
 import { aliasCommand } from './commands/alias.js';
 import { sorobanCommand } from './commands/soroban-extend-ttl.js';
+import { sorobanSacCommand } from './commands/soroban-sac.js';
 import { snapshotCommand } from './commands/snapshot.js';
 import { networkBenchmarkCommand } from './commands/network-benchmark.js';
 import { rpcHealthCommand } from './commands/rpc-health.js';
@@ -38,6 +42,10 @@ import { streamCommand } from './commands/stream.js';
 import { ledgerCommand } from './commands/ledger.js';
 import { initCommand } from './commands/init.js';
 import { completionCommand } from './commands/completion.js';
+import { doctorCommand } from './commands/doctor.js';
+import { claimablesCommand } from './commands/claimables.js';
+import { horizonCommand } from './commands/horizon-query.js';
+import { rpcCommand } from './commands/rpc-call.js';
 import { CLI_VERSION } from './version.js';
 import { configureLogger } from './logger.js';
 import { configureTransport, parseRetriesOption, parseTimeoutOption } from './http/transport.js';
@@ -193,6 +201,9 @@ export function createProgram(): Command {
   program.addCommand(sorobanVerifyWasmCommand);
   program.addCommand(sorobanStorageCommand);
   program.addCommand(configCommand);
+  program.addCommand(envCommand);
+  program.addCommand(pluginCommand);
+  program.addCommand(scriptCommand);
   program.addCommand(monitorCommand);
   program.addCommand(keysCommand);
   if (!contractCommand.commands.some((c) => c.name() === contractFootprintCommand.name())) {
@@ -209,6 +220,9 @@ export function createProgram(): Command {
   program.addCommand(contractBatchCommand);
   program.addCommand(selfCheckCommand);
   program.addCommand(aliasCommand);
+  if (!sorobanCommand.commands.some((c) => c.name() === sorobanSacCommand.name())) {
+    sorobanCommand.addCommand(sorobanSacCommand);
+  }
   program.addCommand(sorobanCommand);
   program.addCommand(snapshotCommand);
   program.addCommand(networkBenchmarkCommand);
@@ -219,6 +233,10 @@ export function createProgram(): Command {
   program.addCommand(ledgerCommand);
   program.addCommand(initCommand);
   program.addCommand(completionCommand);
+  program.addCommand(doctorCommand);
+  program.addCommand(claimablesCommand);
+  program.addCommand(horizonCommand);
+  program.addCommand(rpcCommand);
 
   addGlobalOptionsRecursively(program);
   program.addHelpText('after', () => formatAliasHelp(program));

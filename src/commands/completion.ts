@@ -203,7 +203,7 @@ function escapeSingleQuoted(text: string): string {
 }
 
 function escapeFishDescription(text: string): string {
-  return text.replace(/\r?\n/g, ' ').replace(/'/g, "\\'");
+  return text.replace(/\r?\n/g, ' ').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
 function escapePsSingle(text: string): string {
