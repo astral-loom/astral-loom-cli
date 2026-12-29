@@ -16,6 +16,9 @@ import { sorobanDiffCommand } from './commands/soroban-diff.js';
 import { sorobanVerifyWasmCommand } from './commands/soroban-verify-wasm.js';
 import { sorobanStorageCommand } from './commands/soroban-storage.js';
 import { configCommand } from './commands/config.js';
+import { envCommand } from './commands/env.js';
+import { pluginCommand } from './commands/plugin.js';
+import { scriptCommand } from './commands/script.js';
 import { monitorCommand } from './commands/monitor.js';
 import { keysCommand } from './commands/keys.js';
 import { contractCommand } from './commands/contract-trace.js';
@@ -96,6 +99,9 @@ export function createProgram(): Command {
   program.addCommand(sorobanVerifyWasmCommand);
   program.addCommand(sorobanStorageCommand);
   program.addCommand(configCommand);
+  program.addCommand(envCommand);
+  program.addCommand(pluginCommand);
+  program.addCommand(scriptCommand);
   program.addCommand(monitorCommand);
   program.addCommand(keysCommand);
   if (!contractCommand.commands.some((c) => c.name() === contractFootprintCommand.name())) {

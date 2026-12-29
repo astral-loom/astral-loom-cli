@@ -39,8 +39,10 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom config](#loom-config)
     - [loom config get](#loom-config-get)
     - [loom config list](#loom-config-list)
+    - [loom config migrate](#loom-config-migrate)
     - [loom config set](#loom-config-set)
     - [loom config unset](#loom-config-unset)
+    - [loom config validate](#loom-config-validate)
     - [loom config where](#loom-config-where)
   - [loom contract](#loom-contract)
     - [loom contract footprint-analyze](#loom-contract-footprint-analyze)
@@ -48,6 +50,10 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom contract trace](#loom-contract-trace)
   - [loom contract-batch](#loom-contract-batch)
   - [loom doctor](#loom-doctor)
+  - [loom env](#loom-env)
+    - [loom env check](#loom-env-check)
+    - [loom env export-template](#loom-env-export-template)
+    - [loom env show](#loom-env-show)
   - [loom help-export](#loom-help-export)
   - [loom horizon](#loom-horizon)
     - [loom horizon query](#loom-horizon-query)
@@ -72,10 +78,17 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom monitor](#loom-monitor)
     - [loom monitor address](#loom-monitor-address)
   - [loom network-benchmark](#loom-network-benchmark)
+  - [loom plugin](#loom-plugin)
+    - [loom plugin disable](#loom-plugin-disable)
+    - [loom plugin enable](#loom-plugin-enable)
+    - [loom plugin list](#loom-plugin-list)
+    - [loom plugin verify](#loom-plugin-verify)
   - [loom repl](#loom-repl)
   - [loom rpc](#loom-rpc)
     - [loom rpc call](#loom-rpc-call)
   - [loom rpc-health](#loom-rpc-health)
+  - [loom script](#loom-script)
+    - [loom script run](#loom-script-run)
   - [loom self-check](#loom-self-check)
   - [loom sep10](#loom-sep10)
     - [loom sep10 auth](#loom-sep10-auth)
@@ -160,6 +173,7 @@ loom --help
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
 - [`loom contract-batch`](#loom-contract-batch) — Run bounded parallel read-only Soroban contract simulations from a JSON manifest
 - [`loom doctor`](#loom-doctor) — Diagnose Node.js, config, keystore, network, Horizon and Soroban RPC setup problems
+- [`loom env`](#loom-env) — Inspect and validate Stellar environment variables
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
 - [`loom horizon`](#loom-horizon) — Explore arbitrary Horizon API endpoints
 - [`loom keys`](#loom-keys) — Manage named Stellar keys in the encrypted local keystore (~/.loom/keys)
@@ -167,9 +181,11 @@ loom --help
 - [`loom local`](#loom-local) — Work with a local Stellar Quickstart standalone Docker environment
 - [`loom monitor`](#loom-monitor) — Alert on account balances and low reserves
 - [`loom network-benchmark`](#loom-network-benchmark) — Benchmark Stellar Horizon and Soroban RPC endpoints
+- [`loom plugin`](#loom-plugin) — Manage loom CLI plugins
 - [`loom repl`](#loom-repl) — Start an interactive session that keeps network, aliases and $last between commands
 - [`loom rpc`](#loom-rpc) — Invoke raw Soroban JSON-RPC 2.0 methods
 - [`loom rpc-health`](#loom-rpc-health) — Check Horizon and Soroban RPC health
+- [`loom script`](#loom-script) — Run declarative multi-step workflows
 - [`loom self-check`](#loom-self-check) — Check that the CLI, its Stellar SDK and Node.js versions match, and that the target Horizon and Soroban RPC protocol is one the SDK can decode
 - [`loom sep10`](#loom-sep10) — Run SEP-10 Stellar Web Authentication flows
 - [`loom snapshot`](#loom-snapshot) — Export complete Horizon account and Soroban contract state to JSON
@@ -1010,8 +1026,10 @@ loom config --help
 
 - [`loom config get`](#loom-config-get) — Get a configuration value
 - [`loom config list`](#loom-config-list) — List all configuration values
+- [`loom config migrate`](#loom-config-migrate) — Migrate legacy ~/.loomrc.json to the current schema version
 - [`loom config set`](#loom-config-set) — Set a configuration value (e.g., config set network testnet)
 - [`loom config unset`](#loom-config-unset) — Remove a configuration value
+- [`loom config validate`](#loom-config-validate) — Validate ~/.loomrc.json against the config schema
 - [`loom config where`](#loom-config-where) — Show the effective value and source (cli, env, project, global, default) of every setting
 
 #### loom config get
@@ -1066,6 +1084,23 @@ loom config list --json
 loom config list --help
 ```
 
+#### loom config migrate
+
+Migrate legacy ~/.loomrc.json to the current schema version
+
+**Usage**
+
+```sh
+loom config migrate [options]
+```
+
+**Examples**
+
+```sh
+loom config migrate
+loom config migrate --help
+```
+
 #### loom config set
 
 Set a configuration value (e.g., config set network testnet)
@@ -1117,6 +1152,30 @@ loom config unset [options] <key>
 ```sh
 loom config unset <key>
 loom config unset --help
+```
+
+#### loom config validate
+
+Validate ~/.loomrc.json against the config schema
+
+**Usage**
+
+```sh
+loom config validate [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output validation results as JSON | — |
+
+**Examples**
+
+```sh
+loom config validate
+loom config validate --json
+loom config validate --help
 ```
 
 #### loom config where
@@ -1335,6 +1394,101 @@ loom doctor [options]
 loom doctor
 loom doctor --json
 loom doctor --help
+```
+
+### loom env
+
+Inspect and validate Stellar environment variables
+
+**Usage**
+
+```sh
+loom env [options] [command]
+```
+
+**Examples**
+
+```sh
+loom env --help
+```
+
+**Subcommands**
+
+- [`loom env check`](#loom-env-check) — Validate configured environment variables
+- [`loom env export-template`](#loom-env-export-template) — Generate a .env.example template
+- [`loom env show`](#loom-env-show) — Show active LOOM_*/STELLAR_* environment variables (secrets masked)
+
+#### loom env check
+
+Validate configured environment variables
+
+**Usage**
+
+```sh
+loom env check [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output as JSON | — |
+
+**Examples**
+
+```sh
+loom env check
+loom env check --json
+loom env check --help
+```
+
+#### loom env export-template
+
+Generate a .env.example template
+
+**Usage**
+
+```sh
+loom env export-template [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output as JSON | — |
+
+**Examples**
+
+```sh
+loom env export-template
+loom env export-template --json
+loom env export-template --help
+```
+
+#### loom env show
+
+Show active LOOM_*/STELLAR_* environment variables (secrets masked)
+
+**Usage**
+
+```sh
+loom env show [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output as JSON | — |
+| `--dotenv` | Output as dotenv lines | — |
+
+**Examples**
+
+```sh
+loom env show
+loom env show --json
+loom env show --help
 ```
 
 ### loom help-export
@@ -2023,6 +2177,115 @@ loom network-benchmark --json
 loom network-benchmark --help
 ```
 
+### loom plugin
+
+Manage loom CLI plugins
+
+**Usage**
+
+```sh
+loom plugin [options] [command]
+```
+
+**Examples**
+
+```sh
+loom plugin --help
+```
+
+**Subcommands**
+
+- [`loom plugin disable`](#loom-plugin-disable) — Disable a plugin (remove from allowlist)
+- [`loom plugin enable`](#loom-plugin-enable) — Enable a plugin (add to allowlist)
+- [`loom plugin list`](#loom-plugin-list) — List discovered and enabled plugins
+- [`loom plugin verify`](#loom-plugin-verify) — Verify a plugin module can be loaded
+
+#### loom plugin disable
+
+Disable a plugin (remove from allowlist)
+
+**Usage**
+
+```sh
+loom plugin disable [options] <pkg>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<pkg>` | Yes | — | — |
+
+**Examples**
+
+```sh
+loom plugin disable <pkg>
+loom plugin disable --help
+```
+
+#### loom plugin enable
+
+Enable a plugin (add to allowlist)
+
+**Usage**
+
+```sh
+loom plugin enable [options] <pkg>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<pkg>` | Yes | — | — |
+
+**Examples**
+
+```sh
+loom plugin enable <pkg>
+loom plugin enable --help
+```
+
+#### loom plugin list
+
+List discovered and enabled plugins
+
+**Usage**
+
+```sh
+loom plugin list [options]
+```
+
+**Examples**
+
+```sh
+loom plugin list
+loom plugin list --help
+```
+
+#### loom plugin verify
+
+Verify a plugin module can be loaded
+
+**Usage**
+
+```sh
+loom plugin verify [options] <pkg>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<pkg>` | Yes | — | — |
+
+**Examples**
+
+```sh
+loom plugin verify <pkg>
+loom plugin verify --help
+```
+
 ### loom repl
 
 Start an interactive session that keeps network, aliases and $last between commands
@@ -2130,6 +2393,59 @@ loom rpc-health [options]
 loom rpc-health
 loom rpc-health --json
 loom rpc-health --help
+```
+
+### loom script
+
+Run declarative multi-step workflows
+
+**Usage**
+
+```sh
+loom script [options] [command]
+```
+
+**Examples**
+
+```sh
+loom script --help
+```
+
+**Subcommands**
+
+- [`loom script run`](#loom-script-run) — Run a JSON workflow file
+
+#### loom script run
+
+Run a JSON workflow file
+
+**Usage**
+
+```sh
+loom script run [options] <file>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<file>` | Yes | — | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--dry-run` | Validate and plan without executing | — |
+| `--var <vars...>` | Variables as key=value | — |
+| `--continue-on-error` | Continue executing remaining steps on failure | — |
+| `--json` | Output execution report as JSON | — |
+
+**Examples**
+
+```sh
+loom script run <file>
+loom script run <file> --json
+loom script run --help
 ```
 
 ### loom self-check
