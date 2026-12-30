@@ -123,8 +123,17 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom tx claimable-create](#loom-tx-claimable-create)
     - [loom tx clawback](#loom-tx-clawback)
     - [loom tx history](#loom-tx-history)
+    - [loom tx multisig-collect](#loom-tx-multisig-collect)
+    - [loom tx offer](#loom-tx-offer)
+      - [loom tx offer buy](#loom-tx-offer-buy)
+      - [loom tx offer cancel](#loom-tx-offer-cancel)
+      - [loom tx offer list](#loom-tx-offer-list)
+      - [loom tx offer sell](#loom-tx-offer-sell)
     - [loom tx path-payment](#loom-tx-path-payment)
+    - [loom tx pool-deposit](#loom-tx-pool-deposit)
+    - [loom tx pool-withdraw](#loom-tx-pool-withdraw)
     - [loom tx preconditions](#loom-tx-preconditions)
+    - [loom tx preflight](#loom-tx-preflight)
     - [loom tx simulate-batch](#loom-tx-simulate-batch)
     - [loom tx trustline](#loom-tx-trustline)
     - [loom tx watch-submit](#loom-tx-watch-submit)
@@ -4193,8 +4202,13 @@ loom tx --help
 - [`loom tx claimable-create`](#loom-tx-claimable-create) — Build a transaction that creates a claimable balance
 - [`loom tx clawback`](#loom-tx-clawback) — Build unsigned regulated asset clawback or claimable-balance clawback transactions
 - [`loom tx history`](#loom-tx-history) — List account operations or transactions with filtering and export
+- [`loom tx multisig-collect`](#loom-tx-multisig-collect) — Merge partial signatures into a final envelope
+- [`loom tx offer`](#loom-tx-offer) — Manage classic Stellar DEX offers
 - [`loom tx path-payment`](#loom-tx-path-payment) — Find a DEX route and build a path payment with slippage protection
+- [`loom tx pool-deposit`](#loom-tx-pool-deposit) — Build a liquidity pool deposit transaction
+- [`loom tx pool-withdraw`](#loom-tx-pool-withdraw) — Build a liquidity pool withdraw transaction
 - [`loom tx preconditions`](#loom-tx-preconditions) — Attach CAP-21 preconditions to an unsigned transaction envelope
+- [`loom tx preflight`](#loom-tx-preflight) — Validate a classic transaction envelope before submission
 - [`loom tx simulate-batch`](#loom-tx-simulate-batch) — Validate a sequential batch of XDR envelopes with virtual sequence state
 - [`loom tx trustline`](#loom-tx-trustline) — Build a transaction that adds, updates or removes an asset trustline
 - [`loom tx watch-submit`](#loom-tx-watch-submit) — Submit an XDR envelope, recover from Horizon 504/503 timeouts, and optionally fee-bump
@@ -4438,6 +4452,264 @@ loom tx history <publicKey> --json
 loom tx history --help
 ```
 
+#### loom tx multisig-collect
+
+Merge partial signatures into a final envelope
+
+**Usage**
+
+```sh
+loom tx multisig-collect [options] <xdrOrFile...>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrOrFile...>` | Yes | Base64 XDR or .xdr file paths | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--out <file>` | Write merged XDR to a file | — |
+| `--json` | Output summary as JSON | — |
+| `--verify-thresholds` | Verify combined signer weight against Horizon thresholds | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom tx multisig-collect <xdrOrFile...>
+loom tx multisig-collect <xdrOrFile...> --json
+loom tx multisig-collect --help
+```
+
+#### loom tx offer
+
+Manage classic Stellar DEX offers
+
+**Usage**
+
+```sh
+loom tx offer [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom tx offer --help
+```
+
+**Subcommands**
+
+- [`loom tx offer buy`](#loom-tx-offer-buy) — Build a manageBuyOffer transaction
+- [`loom tx offer cancel`](#loom-tx-offer-cancel) — Cancel an existing offer
+- [`loom tx offer list`](#loom-tx-offer-list) — List open offers for an account
+- [`loom tx offer sell`](#loom-tx-offer-sell) — Build a manageSellOffer transaction
+
+##### loom tx offer buy
+
+Build a manageBuyOffer transaction
+
+**Usage**
+
+```sh
+loom tx offer buy [options] [sourcePublicKey]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[sourcePublicKey]` | No | Source account public key | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--source <publicKey>` | Source account public key | — |
+| `--selling <asset>` | Asset to sell | — |
+| `--sell <asset>` | Asset to sell (alias) | — |
+| `--buying <asset>` | Asset to buy | — |
+| `--buy <asset>` | Asset to buy (alias) | — |
+| `--amount <amount>` | Amount to buy | — |
+| `--buy-amount <amount>` | Amount to buy (alias) | — |
+| `--price <price>` | Price of 1 buying in selling | — |
+| `--offer-id <id>` | Offer ID (0 creates new) | — |
+| `--offerId <id>` | Offer ID (alias) | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--fee <stroops>` | Transaction fee in stroops | `100` |
+| `--timeout <seconds>` | Transaction timeout in seconds | `30` |
+| `--memo <text>` | Attach a text memo | — |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom tx offer buy
+loom tx offer buy --json
+loom tx offer buy --help
+```
+
+##### loom tx offer cancel
+
+Cancel an existing offer
+
+**Usage**
+
+```sh
+loom tx offer cancel [options] <offerId> [sourcePublicKey]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<offerId>` | Yes | Offer ID to cancel | — |
+| `[sourcePublicKey]` | No | Source account public key | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--source <publicKey>` | Source account public key | — |
+| `--selling <asset>` | Asset being sold in the offer | — |
+| `--sell <asset>` | Asset being sold (alias) | — |
+| `--buying <asset>` | Asset being bought in the offer | — |
+| `--buy <asset>` | Asset being bought (alias) | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--fee <stroops>` | Transaction fee in stroops | `100` |
+| `--timeout <seconds>` | Transaction timeout in seconds | `30` |
+| `--memo <text>` | Attach a text memo | — |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom tx offer cancel <offerId>
+loom tx offer cancel <offerId> --json
+loom tx offer cancel --help
+```
+
+##### loom tx offer list
+
+List open offers for an account
+
+**Usage**
+
+```sh
+loom tx offer list [options] <publicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Account public key | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom tx offer list <publicKey>
+loom tx offer list <publicKey> --json
+loom tx offer list --help
+```
+
+##### loom tx offer sell
+
+Build a manageSellOffer transaction
+
+**Usage**
+
+```sh
+loom tx offer sell [options] [sourcePublicKey]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[sourcePublicKey]` | No | Source account public key | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--source <publicKey>` | Source account public key | — |
+| `--selling <asset>` | Asset to sell | — |
+| `--sell <asset>` | Asset to sell (alias) | — |
+| `--buying <asset>` | Asset to buy | — |
+| `--buy <asset>` | Asset to buy (alias) | — |
+| `--amount <amount>` | Amount to sell | — |
+| `--sell-amount <amount>` | Amount to sell (alias) | — |
+| `--price <price>` | Price of 1 selling in buying | — |
+| `--offer-id <id>` | Offer ID (0 creates new) | — |
+| `--offerId <id>` | Offer ID (alias) | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--fee <stroops>` | Transaction fee in stroops | `100` |
+| `--timeout <seconds>` | Transaction timeout in seconds | `30` |
+| `--memo <text>` | Attach a text memo | — |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom tx offer sell
+loom tx offer sell --json
+loom tx offer sell --help
+```
+
 #### loom tx path-payment
 
 Find a DEX route and build a path payment with slippage protection
@@ -4475,6 +4747,100 @@ loom tx path-payment [options]
 loom tx path-payment
 loom tx path-payment --json
 loom tx path-payment --help
+```
+
+#### loom tx pool-deposit
+
+Build a liquidity pool deposit transaction
+
+**Usage**
+
+```sh
+loom tx pool-deposit [options] [sourcePublicKey]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[sourcePublicKey]` | No | Source account public key | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--source <publicKey>` | Source account public key | — |
+| `--asset-a <asset>` | First asset | — |
+| `--asset-b <asset>` | Second asset | — |
+| `--max-a <amount>` | Maximum amount of asset A | — |
+| `--max-b <amount>` | Maximum amount of asset B | — |
+| `--min-price <price>` | Minimum price (depositA/depositB) | — |
+| `--max-price <price>` | Maximum price (depositA/depositB) | — |
+| `--price-tolerance-bps <bps>` | Price tolerance in basis points | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--fee <stroops>` | Transaction fee in stroops | `100` |
+| `--timeout <seconds>` | Transaction timeout in seconds | `30` |
+| `--memo <text>` | Attach a text memo | — |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom tx pool-deposit
+loom tx pool-deposit --json
+loom tx pool-deposit --help
+```
+
+#### loom tx pool-withdraw
+
+Build a liquidity pool withdraw transaction
+
+**Usage**
+
+```sh
+loom tx pool-withdraw [options] [sourcePublicKey]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[sourcePublicKey]` | No | Source account public key | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--source <publicKey>` | Source account public key | — |
+| `--asset-a <asset>` | First asset | — |
+| `--asset-b <asset>` | Second asset | — |
+| `--shares <amount>` | Amount of pool shares to withdraw | — |
+| `--min-a <amount>` | Minimum amount of asset A | — |
+| `--min-b <amount>` | Minimum amount of asset B | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--fee <stroops>` | Transaction fee in stroops | `100` |
+| `--timeout <seconds>` | Transaction timeout in seconds | `30` |
+| `--memo <text>` | Attach a text memo | — |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom tx pool-withdraw
+loom tx pool-withdraw --json
+loom tx pool-withdraw --help
 ```
 
 #### loom tx preconditions
@@ -4520,6 +4886,44 @@ loom tx preconditions [options] <xdrString>
 loom tx preconditions <xdrString>
 loom tx preconditions <xdrString> --json
 loom tx preconditions --help
+```
+
+#### loom tx preflight
+
+Validate a classic transaction envelope before submission
+
+**Usage**
+
+```sh
+loom tx preflight [options] <xdrString>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<xdrString>` | Yes | Base64 encoded transaction XDR | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom tx preflight <xdrString>
+loom tx preflight <xdrString> --json
+loom tx preflight --help
 ```
 
 #### loom tx simulate-batch
