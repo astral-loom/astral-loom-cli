@@ -23,6 +23,13 @@ import {
 } from './tx-build.js';
 import { batchPaymentCommand, buildPaymentCommand } from './tx-payment.js';
 import { preconditionsCommand } from './tx-preconditions.js';
+import {
+  multisigCollectCommand,
+  offerCommand,
+  poolDepositCommand,
+  poolWithdrawCommand,
+  preflightCommand,
+} from './tx-market.js';
 import { CliNetworkConfig, resolveNetwork } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { confirmMainnetAction, isMainnetPassphrase } from '../security/mainnet-guard.js';
@@ -1542,3 +1549,8 @@ txCommand.addCommand(claimableClaimCommand);
 txCommand.addCommand(buildPaymentCommand);
 txCommand.addCommand(batchPaymentCommand);
 txCommand.addCommand(preconditionsCommand);
+txCommand.addCommand(preflightCommand);
+txCommand.addCommand(offerCommand);
+txCommand.addCommand(poolDepositCommand);
+txCommand.addCommand(poolWithdrawCommand);
+txCommand.addCommand(multisigCollectCommand);
