@@ -1,7 +1,8 @@
 import * as fs from 'node:fs';
 import { Command } from 'commander';
-import { Horizon, Networks, StrKey } from '@stellar/stellar-sdk';
+import { Networks, StrKey } from '@stellar/stellar-sdk';
 import Table from 'cli-table3';
+import { createHorizonServer } from '../network-clients.js';
 import { resolveNetwork } from '../network.js';
 
 export const SEP0001_MAX_SIZE_BYTES = 100 * 1024; // 100 KB
@@ -507,7 +508,7 @@ export async function verifyIssuersOnChain(
     return findings;
   }
 
-  const server = new Horizon.Server(horizonUrl);
+  const server = createHorizonServer(horizonUrl);
   const normalizedExpected = expectedDomain.toLowerCase();
 
   for (const issuer of issuers) {

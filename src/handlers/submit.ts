@@ -1,8 +1,9 @@
 import type { Command } from 'commander';
-import { Horizon, TransactionBuilder } from '@stellar/stellar-sdk';
+import { TransactionBuilder } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
 import type { SubmitOptions } from '../commands/submit.js';
 import { resolveNetwork } from '../network.js';
+import { createHorizonServer } from '../network-clients.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { withSpinner } from '../ui/spinner.js';
 import { InputError, readTextInput } from '../io/input.js';
@@ -68,7 +69,7 @@ export async function runSubmit(
       }
     }
 
-    const server = new Horizon.Server(horizonUrl, {
+    const server = createHorizonServer(horizonUrl, {
       allowHttp: options.allowHttp === true && horizonUrl.startsWith('http://'),
     });
 

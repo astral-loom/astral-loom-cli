@@ -53,8 +53,7 @@ export function hashWasm(bytes: Uint8Array): string {
 export function isBreakingSpecDiff(diff: SpecDiff): boolean {
   return diff.changes.some(
     (change) =>
-      change.section === 'functions' &&
-      (change.kind === 'removed' || change.kind === 'changed'),
+      change.section === 'functions' && (change.kind === 'removed' || change.kind === 'changed'),
   );
 }
 
@@ -211,7 +210,7 @@ export const sorobanUpgradeCommand = new Command('soroban-upgrade')
 
       const upgradeOperation = new Contract(contractId).call(
         options.upgradeMethod,
-        xdr.ScVal.scvBytesN(Buffer.from(wasmHash, 'hex')),
+        xdr.ScVal.scvBytes(Buffer.from(wasmHash, 'hex')),
       );
       const upgradeTxHash = await simulateAndSubmit(
         server,
