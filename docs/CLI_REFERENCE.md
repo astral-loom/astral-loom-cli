@@ -101,6 +101,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom soroban sac](#loom-soroban-sac)
       - [loom soroban sac deploy](#loom-soroban-sac-deploy)
       - [loom soroban sac id](#loom-soroban-sac-id)
+  - [loom soroban-auth-sign](#loom-soroban-auth-sign)
   - [loom soroban-bindings](#loom-soroban-bindings)
   - [loom soroban-budget](#loom-soroban-budget)
   - [loom soroban-deploy](#loom-soroban-deploy)
@@ -211,6 +212,7 @@ loom --help
 - [`loom sep10`](#loom-sep10) — Run SEP-10 Stellar Web Authentication flows
 - [`loom snapshot`](#loom-snapshot) — Export complete Horizon account and Soroban contract state to JSON
 - [`loom soroban`](#loom-soroban) — Soroban smart contract lifecycle utilities
+- [`loom soroban-auth-sign`](#loom-soroban-auth-sign) — Sign a Soroban authorization entry XDR payload
 - [`loom soroban-bindings`](#loom-soroban-bindings) — Generate typed TypeScript client bindings from a Soroban contract spec
 - [`loom soroban-budget`](#loom-soroban-budget) — Profile CPU, memory, footprint, events, and fees for a Soroban invocation
 - [`loom soroban-deploy`](#loom-soroban-deploy) — Deploy a Soroban smart contract from a compiled .wasm artifact
@@ -3558,6 +3560,51 @@ loom soroban sac id [options]
 loom soroban sac id
 loom soroban sac id --json
 loom soroban sac id --help
+```
+
+### loom soroban-auth-sign
+
+Sign a Soroban authorization entry XDR payload
+
+**Usage**
+
+```sh
+loom soroban-auth-sign [options] [entryXdr]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[entryXdr]` | No | Base64-encoded SorobanAuthorizationEntry XDR | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--file <path>` | Read the authorization entry XDR from a file | — |
+| `--secret <key>` | Signer Stellar secret seed (S...) | — |
+| `--signer <alias>` | Use a named key from the encrypted Loom keystore | — |
+| `--password-env <envVar>` | Read the keystore passphrase from this environment variable | — |
+| `--expiration-ledger <number>` | Exclusive ledger sequence at which authorization expires | — |
+| `--offline` | Do not query RPC; requires --expiration-ledger | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--json` | Output the signed entry and invocation summary as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom soroban-auth-sign
+loom soroban-auth-sign --json
+loom soroban-auth-sign --help
 ```
 
 ### loom soroban-bindings

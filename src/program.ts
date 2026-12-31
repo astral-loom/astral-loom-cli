@@ -9,6 +9,7 @@ import { sorobanDeployCommand } from './commands/soroban-deploy.js';
 import { sorobanEventsCommand } from './commands/soroban-events.js';
 import { sorobanInstallCommand } from './commands/soroban-install.js';
 import { sorobanUpgradeCommand } from './commands/soroban-upgrade.js';
+import { sorobanAuthSignCommand } from './commands/soroban-auth-sign.js';
 import { sorobanBindingsCommand } from './commands/soroban-bindings.js';
 import { sorobanBudgetCommand } from './commands/soroban-budget.js';
 import { sorobanInspectCommand } from './commands/soroban-inspect.js';
@@ -195,6 +196,7 @@ export function createProgram(): Command {
   program.addCommand(sorobanEventsCommand);
   program.addCommand(sorobanInstallCommand);
   program.addCommand(sorobanUpgradeCommand);
+  program.addCommand(sorobanAuthSignCommand);
   program.addCommand(sorobanBindingsCommand);
   program.addCommand(sorobanBudgetCommand);
   program.addCommand(sorobanInspectCommand);
