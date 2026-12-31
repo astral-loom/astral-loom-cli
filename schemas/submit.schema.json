@@ -3,7 +3,7 @@
   "$id": "https://astral-loom.dev/schemas/submit.schema.json",
   "title": "loom submit --json output",
   "description": "JSON payloads written by `loom submit --json`: a successful submission result or a structured error.",
-  "x-schema-version": "1.0.0",
+  "x-schema-version": "1.1.0",
   "oneOf": [
     {
       "type": "object",

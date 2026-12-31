@@ -1,13 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
-import {
-  authorizeEntry,
-  Address,
-  Keypair,
-  rpc,
-  scValToNative,
-  xdr,
-} from '@stellar/stellar-sdk';
+import { authorizeEntry, Address, Keypair, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { decryptSecret, KeystoreError } from '../keystore/store.js';
 import { resolveNetwork } from '../network.js';
 import { readConfig } from './config.js';
@@ -53,7 +46,7 @@ export function decodeAuthorizationEntry(value: string): xdr.SorobanAuthorizatio
     throw new Error('Authorization entry must be valid base64 XDR.');
   }
   try {
-    return xdr.SorobanAuthorizationEntry.fromXDR(bytes, 'raw');
+    return xdr.SorobanAuthorizationEntry.fromXDR(encoded, 'base64');
   } catch {
     throw new Error('Invalid SorobanAuthorizationEntry XDR.');
   }
@@ -109,11 +102,7 @@ export async function resolveExpirationLedger(
     throw new Error('--expiration-ledger is required when --offline is used.');
   }
   const latestLedger = await getLatestLedger(rpcUrl);
-  if (
-    !Number.isSafeInteger(latestLedger) ||
-    latestLedger <= 0 ||
-    latestLedger > 0xffffffff - 100
-  ) {
+  if (!Number.isSafeInteger(latestLedger) || latestLedger <= 0 || latestLedger > 0xffffffff - 100) {
     throw new Error('RPC returned an invalid latest ledger sequence.');
   }
   return latestLedger + 100;
@@ -159,9 +148,7 @@ function resolveKeypair(
 }
 
 /** Build the auth-sign command; dependencies make RPC and signing testable. */
-export function createSorobanAuthSignCommand(
-  dependencies: AuthSignDependencies = {},
-): Command {
+export function createSorobanAuthSignCommand(dependencies: AuthSignDependencies = {}): Command {
   const command = new Command('soroban-auth-sign')
     .description('Sign a Soroban authorization entry XDR payload')
     .argument('[entryXdr]', 'Base64-encoded SorobanAuthorizationEntry XDR')

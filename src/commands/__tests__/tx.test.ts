@@ -187,6 +187,12 @@ describe('tx command wiring', () => {
       'claimable-claim',
       'build-payment',
       'batch-payment',
+      'preconditions',
+      'preflight',
+      'offer',
+      'pool-deposit',
+      'pool-withdraw',
+      'multisig-collect',
     ]);
   });
 });

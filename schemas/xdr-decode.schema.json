@@ -3,7 +3,7 @@
   "$id": "https://astral-loom.dev/schemas/xdr-decode.schema.json",
   "title": "loom xdr decode --json output",
   "description": "Canonical SEP-0051 JSON emitted by `loom xdr decode --json` for the supported XDR types: TransactionEnvelope, ScVal, LedgerKey, Memo, and Asset.",
-  "x-schema-version": "1.0.0",
+  "x-schema-version": "1.1.0",
   "oneOf": [
     { "$ref": "#/$defs/transactionEnvelope" },
     { "$ref": "#/$defs/scVal" },
