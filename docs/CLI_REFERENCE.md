@@ -98,6 +98,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom snapshot diff](#loom-snapshot-diff)
   - [loom soroban](#loom-soroban)
     - [loom soroban extend-ttl](#loom-soroban-extend-ttl)
+    - [loom soroban restore](#loom-soroban-restore)
     - [loom soroban sac](#loom-soroban-sac)
       - [loom soroban sac deploy](#loom-soroban-sac-deploy)
       - [loom soroban sac id](#loom-soroban-sac-id)
@@ -3419,6 +3420,7 @@ loom soroban --help
 **Subcommands**
 
 - [`loom soroban extend-ttl`](#loom-soroban-extend-ttl) — Extend the TTL of Soroban contract code, instance, or persistent storage entries
+- [`loom soroban restore`](#loom-soroban-restore) — Restore archived Soroban contract ledger entries
 - [`loom soroban sac`](#loom-soroban-sac) — Compute and deploy Stellar Asset Contract (SAC) wrappers for classic assets
 
 #### loom soroban extend-ttl
@@ -3459,6 +3461,52 @@ loom soroban extend-ttl [options]
 loom soroban extend-ttl
 loom soroban extend-ttl --json
 loom soroban extend-ttl --help
+```
+
+#### loom soroban restore
+
+Restore archived Soroban contract ledger entries
+
+**Usage**
+
+```sh
+loom soroban restore [options] [args...]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[args...]` | No | Invocation arguments (JSON values or typed prefixes) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--contract <contractId>` | Contract ID (C...) or @alias | — |
+| `--method <name>` | Contract method to simulate before restoring | — |
+| `--ledger-key <base64...>` | Explicit base64 XDR ledger key (repeatable) | — |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `-s, --source <address>` | Source account public key or @alias | — |
+| `--secret <secretKey>` | Signing secret key (or set LOOM_SECRET_KEY) | — |
+| `--dry-run` | Print the restore footprint summary and estimated fee without submitting | — |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom soroban restore
+loom soroban restore --json
+loom soroban restore --help
 ```
 
 #### loom soroban sac
