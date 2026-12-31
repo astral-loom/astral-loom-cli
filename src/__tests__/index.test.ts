@@ -65,6 +65,7 @@ describe('CLI entry point', () => {
       'soroban-deploy',
       'soroban-events',
       'soroban-install',
+      'soroban-upgrade',
       'soroban-bindings',
       'soroban-budget',
       'soroban-inspect',
