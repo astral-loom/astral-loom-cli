@@ -111,6 +111,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
   - [loom soroban-inspect](#loom-soroban-inspect)
   - [loom soroban-install](#loom-soroban-install)
   - [loom soroban-invoke](#loom-soroban-invoke)
+  - [loom soroban-ledger-entries](#loom-soroban-ledger-entries)
   - [loom soroban-storage](#loom-soroban-storage)
   - [loom soroban-tx-status](#loom-soroban-tx-status)
   - [loom soroban-upgrade](#loom-soroban-upgrade)
@@ -222,6 +223,7 @@ loom --help
 - [`loom soroban-inspect`](#loom-soroban-inspect) — Inspect a Soroban contract ABI from on-chain WASM or a local .wasm file
 - [`loom soroban-install`](#loom-soroban-install) — Upload Soroban WASM bytecode to the network with deduplication checks
 - [`loom soroban-invoke`](#loom-soroban-invoke) — Simulate a Soroban smart contract invocation
+- [`loom soroban-ledger-entries`](#loom-soroban-ledger-entries) — Fetch and decode arbitrary LedgerKey XDR entries from Soroban RPC
 - [`loom soroban-storage`](#loom-soroban-storage) — Read a Soroban contract instance, persistent, or temporary storage entry
 - [`loom soroban-tx-status`](#loom-soroban-tx-status) — Poll and decode a Soroban RPC transaction receipt by hash
 - [`loom soroban-upgrade`](#loom-soroban-upgrade) — Safely upgrade a Soroban contract after previewing its exported ABI changes
@@ -3982,6 +3984,48 @@ loom soroban-invoke [options] <contractId> [method] [args...]
 loom soroban-invoke <contractId>
 loom soroban-invoke <contractId> --json
 loom soroban-invoke --help
+```
+
+### loom soroban-ledger-entries
+
+Fetch and decode arbitrary LedgerKey XDR entries from Soroban RPC
+
+**Usage**
+
+```sh
+loom soroban-ledger-entries [options] [keys...]
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `[keys...]` | No | Base64-encoded LedgerKey XDR strings to query | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--from-tx <txXdr>` | Base64-encoded Soroban TransactionEnvelope XDR; query every key in its footprint | — |
+| `--batch-size <n>` | Maximum number of keys per getLedgerEntries request (1-200) | `200` |
+| `--expiring-within <ledgers>` | Highlight entries expiring within this many ledgers | `100` |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--rpc-url <url>` | Custom Soroban RPC endpoint URL | — |
+| `--json` | Output the decoded entries as BigInt-safe JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom soroban-ledger-entries
+loom soroban-ledger-entries --json
+loom soroban-ledger-entries --help
 ```
 
 ### loom soroban-storage

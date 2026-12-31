@@ -72,6 +72,7 @@ describe('CLI entry point', () => {
       'soroban-inspect',
       'soroban-tx-status',
       'soroban-diff',
+      'soroban-ledger-entries',
       'soroban-verify-wasm',
       'soroban-storage',
       'config',
