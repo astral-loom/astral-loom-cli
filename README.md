@@ -27,6 +27,7 @@
 | `loom account multisig-setup <sourcePublicKey> [--add-signer <G...:weight>] [--remove-signer <G...>] [--master-weight <0-255>] [--low <0-255>] [--med <0-255>] [--high <0-255>] [--dry-run] [--allow-lockout] [--json]` | Build one atomic multi-op `setOptions` transaction XDR, detect signer-weight lockouts, and print a before/after signer comparison table.                                                                                                                                                                                                                                                                                                                                                          |
 | `loom account vanity [--prefix <chars>] [--suffix <chars>] [--threads <n>] [--max-attempts <n>] [--reveal-secret] [--json]` | Search offline, on several threads, for a keypair whose public key has a chosen prefix or suffix. |
 | `loom balance <publicKey> [-n testnet\|mainnet\|futurenet] [--json]`                                                                                                                                                    | Inspect native XLM, issued assets (with issuer), and liquidity pool balances. Failures print a smart error hint with next steps.                                                                                                                                                                                                                                                                                                                                                                  |
+| `loom balance <publicKey> --all-networks [--json]` | Query testnet, mainnet, and futurenet in parallel and compare them in one table with a `Network` column: balances where the account is funded, `Not funded (404)` where it isn't, and the error where a request failed. Exits with code 1 only when every network request fails. |
 | `loom xdr decode [xdrString\|-] [--file <path>] [--json]`                                                                                                                                                               | Decode a base64 `TransactionEnvelope` XDR string from an argument, `--file`/`--xdr-file`, or stdin (`-`/`--stdin`).                                                                                                                                                                                                                                                                                                                                                                               |
 | `loom xdr stream [--type <type>] [--continue-on-error] [--select <fieldPath>]`                                                                                                                                          | Decode one base64 XDR value per stdin line as compact NDJSON, incrementally and without buffering the full stream.                                                                                                                                                                                                                                                                                                                                                                                |
 | `loom xdr verify-sig <xdrString> [--signer <G...>] [--check-thresholds] [-n testnet\|mainnet\|futurenet] [--json]`                                                                                                      | Verify which public keys signed an envelope against repeatable `--signer` keys, and with `--check-thresholds` fetch the source account signers and thresholds from Horizon to test cumulative weights.                                                                                                                                                                                                                                                                                            |
@@ -73,6 +74,18 @@ Every command exits with a stable, semantic code so scripts and CI pipelines can
 ### 🔒 Custom Endpoint Safety
 
 Custom `--rpc-url`, `--horizon-url`, and saved `rpcUrl` / `horizonUrl` values are validated before use. HTTPS is required by default. Dangerous schemes (`file:`, `javascript:`, `data:`), cloud metadata and link-local addresses (`169.254.169.254`, `fd00:ec2::254`), and private network ranges are blocked. For local development only, `http://localhost`, `http://127.0.0.1`, and `http://[::1]` are allowed when you pass `--allow-http`.
+
+### ⌨️ Command Aliases
+
+Short aliases for the most used commands. An alias takes the same arguments and options and reads the same saved config as the full command, so `loom bal G... --json` is the same as `loom balance G... --json`. `loom --help` lists them under `Aliases:`.
+
+| Alias | Command |
+|---|---|
+| `loom acc` | `loom account` |
+| `loom bal` | `loom balance` |
+| `loom sub` | `loom submit` |
+| `loom invoke`, `loom inv` | `loom soroban-invoke` |
+| `loom cfg` | `loom config` |
 
 ### 🌍 Ecosystem Architecture
 
@@ -143,6 +156,9 @@ loom account create --reveal-secret
 
 # Check account balances and trustlines
 loom balance G... --network testnet
+
+# Find which networks an account is funded on
+loom balance G... --all-networks
 
 # Decode one base64 XDR envelope per line from a pipeline
 cat envelopes.ndjson | loom xdr stream --type TransactionEnvelope

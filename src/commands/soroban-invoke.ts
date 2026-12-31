@@ -6,6 +6,7 @@ import { SIMULATION_SOURCE_ACCOUNT } from '../network.js';
  * imported when the command runs, so `loom --help` never loads the Stellar SDK.
  */
 export const sorobanInvokeCommand = new Command('soroban-invoke')
+  .aliases(['invoke', 'inv'])
   .description('Simulate a Soroban smart contract invocation')
   .argument('<contractId>', 'Contract ID (C...)')
   .argument('[method]', 'Method name (with --interactive, chosen from a list when omitted)')
