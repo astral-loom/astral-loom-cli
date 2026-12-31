@@ -331,7 +331,7 @@ function extractResultCodes(error: unknown): { transaction?: string; operations:
   };
 }
 
-function extractHttpStatus(error: unknown): number | null {
+export function extractHttpStatus(error: unknown): number | null {
   const record = asRecord(error);
   if (!record) return null;
   const response = asRecord(record.response);

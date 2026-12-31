@@ -4,7 +4,6 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import {
   FeeBumpTransaction,
-  Horizon,
   Keypair,
   StrKey,
   TransactionBuilder,
@@ -12,6 +11,7 @@ import {
   type Transaction,
 } from '@stellar/stellar-sdk';
 import { CLI_NETWORKS, resolveNetwork } from '../network.js';
+import { createHorizonServer } from '../network-clients.js';
 import { InputError, readTextInput } from '../io/input.js';
 import { confirmMainnetAction, isMainnetPassphrase } from '../security/mainnet-guard.js';
 import { redactSecrets } from '../security/redact.js';
@@ -614,7 +614,7 @@ export const runAirgapImport = async (bundleArg: string | undefined, options: Im
         return;
       }
     }
-    const server = new Horizon.Server(horizonUrl);
+    const server = createHorizonServer(horizonUrl);
     const transaction = TransactionBuilder.fromXDR(signedXdr, bundle.networkPassphrase);
     const response = await server.submitTransaction(transaction);
     const explorer = knownNetwork ? `${knownNetwork.explorerBase}/tx/${response.hash}` : null;

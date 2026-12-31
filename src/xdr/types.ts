@@ -3,9 +3,11 @@
  * list them without loading the Stellar SDK.
  */
 
-/** XDR types supported by `loom xdr decode` and `loom xdr encode`. */
+/** XDR types supported by `loom xdr decode`, `loom xdr encode`, and `loom xdr stream`. */
 export const SUPPORTED_XDR_TYPES = [
   'TransactionEnvelope',
+  'TransactionResult',
+  'TransactionMeta',
   'ScVal',
   'LedgerKey',
   'Memo',

@@ -3,7 +3,7 @@
   "$id": "https://astral-loom.dev/schemas/account-generate.schema.json",
   "title": "loom account generate --json output",
   "description": "Keypair emitted by `loom account generate --json`. The secret key is a signing credential and must not be logged or committed.",
-  "x-schema-version": "1.0.0",
+  "x-schema-version": "1.1.0",
   "type": "object",
   "required": ["publicKey", "secretKey"],
   "additionalProperties": false,
