@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Keypair, Networks, TransactionBuilder } from '@stellar/stellar-sdk';
 
 const state = vi.hoisted(() => ({
