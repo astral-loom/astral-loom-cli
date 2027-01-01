@@ -101,6 +101,7 @@ describe('CLI entry point', () => {
       'completion',
       'doctor',
       'claimables',
+      'dex',
       'horizon',
       'rpc',
     ]);
