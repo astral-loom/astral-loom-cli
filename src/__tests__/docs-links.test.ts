@@ -241,6 +241,13 @@ describe('Documentation CLI verification & link integrity', () => {
               activeCmd = sub;
             }
             argStartIndex = 2;
+            // Follow deeper nesting: `loom <group> <subgroup> <command>`.
+            while (argStartIndex < inv.tokens.length) {
+              const nested = findSubcommand(activeCmd, inv.tokens[argStartIndex]);
+              if (!nested) break;
+              activeCmd = nested;
+              argStartIndex++;
+            }
           }
         }
 

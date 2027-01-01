@@ -10,6 +10,7 @@ import type {
   AccountSponsorOptions,
   MultisigOptions,
 } from '../handlers/account.js';
+import type { MuxedOptions } from '../handlers/account-muxed.js';
 import type { VanityOptions } from '../handlers/account-vanity.js';
 
 export const accountCommand = new Command('account')
@@ -120,6 +121,31 @@ accountCommand
       await runAccountInspect(publicKey, options, command);
     },
   );
+
+const muxedCommand = accountCommand
+  .command('muxed')
+  .description('Encode and decode SEP-0023 muxed accounts (M...) offline');
+
+muxedCommand
+  .command('encode')
+  .description('Combine a public key and a numeric id into an M... address')
+  .argument('<publicKey>', 'Base account public key (G...)')
+  .argument('<id>', 'Unsigned 64-bit integer id (0 to 18446744073709551615)')
+  .option('--json', 'Output result as JSON')
+  .action(async (publicKey: string, id: string, options: MuxedOptions) => {
+    const { runMuxedEncode } = await import('../handlers/account-muxed.js');
+    runMuxedEncode(publicKey, id, options);
+  });
+
+muxedCommand
+  .command('decode')
+  .description('Show the base account and id inside an M... address')
+  .argument('<muxedAddress>', 'Muxed account address (M...)')
+  .option('--json', 'Output result as JSON')
+  .action(async (muxedAddress: string, options: MuxedOptions) => {
+    const { runMuxedDecode } = await import('../handlers/account-muxed.js');
+    runMuxedDecode(muxedAddress, options);
+  });
 
 accountCommand
   .command('merge')
