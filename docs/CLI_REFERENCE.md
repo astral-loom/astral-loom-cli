@@ -18,6 +18,9 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom account inspect](#loom-account-inspect)
     - [loom account merge](#loom-account-merge)
     - [loom account multisig-setup](#loom-account-multisig-setup)
+    - [loom account muxed](#loom-account-muxed)
+      - [loom account muxed decode](#loom-account-muxed-decode)
+      - [loom account muxed encode](#loom-account-muxed-encode)
     - [loom account resolve](#loom-account-resolve)
     - [loom account sponsor](#loom-account-sponsor)
     - [loom account vanity](#loom-account-vanity)
@@ -269,6 +272,7 @@ loom account --help
 - [`loom account inspect`](#loom-account-inspect) — Inspect a Stellar account: sequence, reserve math, thresholds, flags, signers, and data entries
 - [`loom account merge`](#loom-account-merge) — Merge a Stellar source account into a destination account after preflight checks
 - [`loom account multisig-setup`](#loom-account-multisig-setup) — Build and audit an atomic multi-sig setOptions transaction with lockout detection
+- [`loom account muxed`](#loom-account-muxed) — Encode and decode SEP-0023 muxed accounts (M...) offline
 - [`loom account resolve`](#loom-account-resolve) — Resolve an @alias or pass through a Stellar address
 - [`loom account sponsor`](#loom-account-sponsor) — Build a sandwiched reserve-sponsorship transaction
 - [`loom account vanity`](#loom-account-vanity) — Search offline for a keypair whose public key has a chosen prefix or suffix
@@ -545,6 +549,114 @@ loom account multisig-setup [options] <sourcePublicKey>
 loom account multisig-setup <sourcePublicKey>
 loom account multisig-setup <sourcePublicKey> --json
 loom account multisig-setup --help
+```
+
+#### loom account muxed
+
+Encode and decode SEP-0023 muxed accounts (M...) offline
+
+**Usage**
+
+```sh
+loom account muxed [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom account muxed --help
+```
+
+**Subcommands**
+
+- [`loom account muxed decode`](#loom-account-muxed-decode) — Show the base account and id inside an M... address
+- [`loom account muxed encode`](#loom-account-muxed-encode) — Combine a public key and a numeric id into an M... address
+
+##### loom account muxed decode
+
+Show the base account and id inside an M... address
+
+**Usage**
+
+```sh
+loom account muxed decode [options] <muxedAddress>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<muxedAddress>` | Yes | Muxed account address (M...) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom account muxed decode <muxedAddress>
+loom account muxed decode <muxedAddress> --json
+loom account muxed decode --help
+```
+
+##### loom account muxed encode
+
+Combine a public key and a numeric id into an M... address
+
+**Usage**
+
+```sh
+loom account muxed encode [options] <publicKey> <id>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Base account public key (G...) | — |
+| `<id>` | Yes | Unsigned 64-bit integer id (0 to 18446744073709551615) | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom account muxed encode <publicKey> <id>
+loom account muxed encode <publicKey> <id> --json
+loom account muxed encode --help
 ```
 
 #### loom account resolve
