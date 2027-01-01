@@ -10,6 +10,7 @@ import type {
   AccountSponsorOptions,
   MultisigOptions,
 } from '../handlers/account.js';
+import type { WatchBalanceOptions } from '../handlers/account-watch.js';
 import type { VanityOptions } from '../handlers/account-vanity.js';
 
 export const accountCommand = new Command('account')
@@ -187,4 +188,19 @@ accountCommand
   .action(async (publicKey: string, options: AccountDataOptions, command: Command) => {
     const { runAccountData } = await import('../handlers/account.js');
     await runAccountData(publicKey, options, command);
+  });
+
+accountCommand
+  .command('watch-balance')
+  .description('Watch an account and print every balance, trustline and reserve change')
+  .argument('<publicKey>', 'Public key (or alias) of the account to watch')
+  .option('-n, --network <network>', 'Network to use (testnet, mainnet, futurenet)', 'testnet')
+  .option('--horizon-url <url>', 'Custom Horizon endpoint URL')
+  .option('--allow-http', 'Allow http://localhost endpoints for local development')
+  .option('--interval <ms>', 'Milliseconds between checks (minimum 1000)', '5000')
+  .option('--max-updates <n>', 'Stop after this many changes (default: unlimited)')
+  .option('--json', 'Output one JSON object per change (NDJSON)')
+  .action(async (publicKey: string, options: WatchBalanceOptions, command: Command) => {
+    const { runWatchBalance } = await import('../handlers/account-watch.js');
+    await runWatchBalance(publicKey, options, command);
   });
