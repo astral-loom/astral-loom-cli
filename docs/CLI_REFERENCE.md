@@ -21,6 +21,7 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom account resolve](#loom-account-resolve)
     - [loom account sponsor](#loom-account-sponsor)
     - [loom account vanity](#loom-account-vanity)
+    - [loom account watch-balance](#loom-account-watch-balance)
   - [loom airgap](#loom-airgap)
     - [loom airgap export](#loom-airgap-export)
     - [loom airgap import](#loom-airgap-import)
@@ -272,6 +273,7 @@ loom account --help
 - [`loom account resolve`](#loom-account-resolve) — Resolve an @alias or pass through a Stellar address
 - [`loom account sponsor`](#loom-account-sponsor) — Build a sandwiched reserve-sponsorship transaction
 - [`loom account vanity`](#loom-account-vanity) — Search offline for a keypair whose public key has a chosen prefix or suffix
+- [`loom account watch-balance`](#loom-account-watch-balance) — Watch an account and print every balance, trustline and reserve change
 
 #### loom account create
 
@@ -659,6 +661,48 @@ loom account vanity [options]
 loom account vanity
 loom account vanity --json
 loom account vanity --help
+```
+
+#### loom account watch-balance
+
+Watch an account and print every balance, trustline and reserve change
+
+**Usage**
+
+```sh
+loom account watch-balance [options] <publicKey>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<publicKey>` | Yes | Public key (or alias) of the account to watch | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--horizon-url <url>` | Custom Horizon endpoint URL | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `--interval <ms>` | Milliseconds between checks (minimum 1000) | `5000` |
+| `--max-updates <n>` | Stop after this many changes (default: unlimited) | — |
+| `--json` | Output one JSON object per change (NDJSON) | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom account watch-balance <publicKey>
+loom account watch-balance <publicKey> --json
+loom account watch-balance --help
 ```
 
 ### loom airgap
