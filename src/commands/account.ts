@@ -10,8 +10,8 @@ import type {
   AccountSponsorOptions,
   MultisigOptions,
 } from '../handlers/account.js';
-import type { WatchBalanceOptions } from '../handlers/account-watch.js';
 import type { VanityOptions } from '../handlers/account-vanity.js';
+import type { WatchBalanceOptions } from '../handlers/account-watch.js';
 
 export const accountCommand = new Command('account')
   .alias('acc')
