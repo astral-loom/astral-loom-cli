@@ -12,7 +12,7 @@ import {
   scValToNative,
 } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork, savedEndpoint } from '../network.js';
 import { getErrorHints } from '../errors/hints.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
@@ -198,7 +198,9 @@ export const contractBatchCommand = new Command('contract-batch')
             ? options.network
             : savedConfig.network || options.network || 'testnet';
         const network = resolveNetwork(targetNetwork);
-        const server = new rpc.Server(options.rpcUrl || savedConfig.rpcUrl || network.rpcUrl);
+        const server = new rpc.Server(
+          options.rpcUrl || savedEndpoint(savedConfig, network, 'rpcUrl') || network.rpcUrl,
+        );
         const results: ContractCallResult[] = new Array(calls.length);
         await runBounded(calls, concurrency, async (call, index) => {
           results[index] = await simulateCall(call, server, network.networkPassphrase);

@@ -3,7 +3,13 @@ import { Horizon, NotFoundError, StrKey } from '@stellar/stellar-sdk';
 import Table from 'cli-table3';
 import { readConfig } from '../commands/config.js';
 import { resolveAddressOrAlias } from '../config/aliases.js';
-import { resolveNetwork, VALID_NETWORK_NAMES, type CliNetworkName } from '../network.js';
+import {
+  resolveNetwork,
+  VALID_NETWORK_NAMES,
+  type CliNetworkName,
+  savedEndpoint,
+  httpAllowed,
+} from '../network.js';
 import { createHorizonServer } from '../network-clients.js';
 import {
   extractHttpStatus,
@@ -188,11 +194,15 @@ export async function runBalance(
       return;
     }
 
-    const horizonUrl = options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl;
-    validateEndpointUrl(horizonUrl, { allowHttpLocalhost: options.allowHttp === true });
+    const horizonUrl =
+      options.horizonUrl ||
+      savedEndpoint(savedConfig, netConfig, 'horizonUrl') ||
+      netConfig.horizonUrl;
+    const allowHttp = httpAllowed(horizonUrl, netConfig, options.allowHttp);
+    validateEndpointUrl(horizonUrl, { allowHttpLocalhost: allowHttp });
 
     const server = createHorizonServer(horizonUrl, {
-      allowHttp: options.allowHttp === true && horizonUrl.startsWith('http://'),
+      allowHttp: allowHttp && horizonUrl.startsWith('http://'),
     });
 
     if (!options.json) {

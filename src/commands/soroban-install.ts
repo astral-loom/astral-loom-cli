@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { Keypair, Operation, TransactionBuilder, rpc, xdr } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
@@ -212,7 +212,8 @@ export const sorobanInstallCommand = new Command('soroban-install')
         ? options.network
         : savedConfig.network || options.network || 'testnet';
       const netConfig = resolveNetwork(targetNetwork);
-      const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+      const rpcUrl =
+        options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
       const server = new rpc.Server(rpcUrl);
 
       let existing: ExistingWasmInfo | null = null;

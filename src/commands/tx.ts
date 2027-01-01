@@ -30,7 +30,7 @@ import {
   poolWithdrawCommand,
   preflightCommand,
 } from './tx-market.js';
-import { CliNetworkConfig, resolveNetwork } from '../network.js';
+import { CliNetworkConfig, resolveNetwork, savedEndpoint } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { confirmMainnetAction, isMainnetPassphrase } from '../security/mainnet-guard.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
@@ -292,7 +292,8 @@ export const simulateBatchCommand = new Command('simulate-batch')
           netConfig.horizonUrl,
         ) as unknown as HorizonServerLike;
         const savedConfig = readConfig();
-        const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+        const rpcUrl =
+          options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
 
         interface ParsedBatchStep {
           input: BatchInput;
@@ -888,7 +889,7 @@ export const watchSubmitCommand = new Command('watch-submit')
 
       const final = outcome;
       if (feeBumpInfo) final.feeBump = feeBumpInfo;
-      const explorer = `${netConfig.explorerBase}/tx/${final.hash}`;
+      const explorer = netConfig.explorerBase ? `${netConfig.explorerBase}/tx/${final.hash}` : null;
 
       if (options.json) {
         console.log(
@@ -912,7 +913,7 @@ export const watchSubmitCommand = new Command('watch-submit')
       console.log(
         `Fee Charged: ${final.feeCharged !== null ? `${final.feeCharged} stroops` : 'unknown'}`,
       );
-      console.log(`Explorer: ${explorer}`);
+      if (explorer) console.log(`Explorer: ${explorer}`);
       if (final.recoveredFromTimeout) {
         console.log('Recovered from timeout by polling the transaction hash.');
       }

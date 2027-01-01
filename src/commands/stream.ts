@@ -4,7 +4,7 @@ import { dirname, resolve as resolvePath } from 'path';
 import { Horizon, StrKey, rpc } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
 import { normalizeEvent, serializeJsonValue, type SorobanEvent } from './soroban-events.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
 import { redactSecrets } from '../security/redact.js';
 
@@ -165,7 +165,8 @@ function resolveHorizonUrl(optionNetwork: string | undefined, fromCli: boolean):
   const targetNetwork = fromCli
     ? (optionNetwork ?? 'testnet')
     : savedConfig.network || optionNetwork || 'testnet';
-  return savedConfig.horizonUrl || resolveNetwork(targetNetwork).horizonUrl;
+  const network = resolveNetwork(targetNetwork);
+  return savedEndpoint(savedConfig, network, 'horizonUrl') || network.horizonUrl;
 }
 
 const defaultSleep = (ms: number): Promise<void> =>
@@ -440,7 +441,8 @@ function resolveRpcUrl(
   const targetNetwork = fromCli
     ? (optionNetwork ?? 'testnet')
     : savedConfig.network || optionNetwork || 'testnet';
-  return explicitRpcUrl || savedConfig.rpcUrl || resolveNetwork(targetNetwork).rpcUrl;
+  const network = resolveNetwork(targetNetwork);
+  return explicitRpcUrl || savedEndpoint(savedConfig, network, 'rpcUrl') || network.rpcUrl;
 }
 
 /**

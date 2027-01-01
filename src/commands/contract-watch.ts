@@ -17,7 +17,12 @@ import {
 } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
 import { parseCliScValArg } from '../soroban/scval-parser.js';
-import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import {
+  SIMULATION_SOURCE_ACCOUNT,
+  findNetwork,
+  resolveNetwork,
+  savedEndpoint,
+} from '../network.js';
 
 export const LOCAL_DEFAULT_RPC_URL = 'http://localhost:8000/soroban/rpc';
 export const DEFAULT_DEBOUNCE_MS = 300;
@@ -115,6 +120,11 @@ export function resolveWatchNetwork(
   }
 
   const netConfig = resolveNetwork(normalized);
+  if (!networkPassphrase && netConfig.networkPassphrase === Networks.PUBLIC) {
+    throw new Error(
+      `Refusing to run contract-watch auto-deploy: profile "${normalized}" uses the mainnet network passphrase.`,
+    );
+  }
   return {
     name: netConfig.name,
     rpcUrl: rpcUrl || netConfig.rpcUrl,
@@ -561,7 +571,11 @@ export const contractWatchCommand = new Command('contract-watch')
         await watchContract({
           wasmPath,
           network: targetNetwork,
-          rpcUrl: options.rpcUrl || savedConfig.rpcUrl,
+          rpcUrl:
+            options.rpcUrl ||
+            (findNetwork(targetNetwork)
+              ? savedEndpoint(savedConfig, resolveNetwork(targetNetwork), 'rpcUrl')
+              : savedConfig.rpcUrl),
           networkPassphrase: options.networkPassphrase,
           sourceSecret,
           contractId: options.contractId,

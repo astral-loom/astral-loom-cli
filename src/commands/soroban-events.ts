@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import Table from 'cli-table3';
 import { StrKey, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
@@ -183,7 +183,8 @@ export const sorobanEventsCommand = new Command('soroban-events')
         ? options.network
         : savedConfig.network || options.network || 'testnet';
       const netConfig = resolveNetwork(targetNetwork);
-      const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+      const rpcUrl =
+        options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
 
       const server = new rpc.Server(rpcUrl);
       const request: rpc.Api.GetEventsRequest = {

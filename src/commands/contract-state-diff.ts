@@ -12,7 +12,7 @@ import {
 import Table from 'cli-table3';
 import { readConfig } from './config.js';
 import { parseCliScValArg } from '../soroban/scval-parser.js';
-import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork, savedEndpoint } from '../network.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
 
@@ -240,7 +240,9 @@ export const contractStateDiffCommand = new Command('state-diff')
             ? options.network
             : savedConfig.network || options.network || 'testnet';
         const network = resolveNetwork(targetNetwork);
-        const server = new rpc.Server(options.rpcUrl || savedConfig.rpcUrl || network.rpcUrl);
+        const server = new rpc.Server(
+          options.rpcUrl || savedEndpoint(savedConfig, network, 'rpcUrl') || network.rpcUrl,
+        );
         let tx: ReturnType<typeof TransactionBuilder.fromXDR>;
         let source: 'simulation' | 'xdr';
         if (options.xdr) {

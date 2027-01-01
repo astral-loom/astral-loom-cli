@@ -4,12 +4,13 @@ import { dirname } from 'path';
 import { checkFilePermissions, writeFileAtomic } from '../io/atomic-write.js';
 import { homeFile } from '../io/paths.js';
 import { readTextFile } from '../io/text.js';
-import { VALID_NETWORK_NAMES } from '../network.js';
+import { networkNames } from '../network.js';
 import { validateEndpointUrl } from '../security/url-guard.js';
 import { CliError, ExitCode, errorMessage, handleCommandError } from '../exit-codes.js';
 import { errorSafe } from '../utils/logger.js';
 import { findProjectConfig, loadEffectiveConfig, resolveConfig } from '../config/loader.js';
 import { addFormatOption, resolveOutputFormat } from '../formatters/options.js';
+import { profileCommand } from './config-profile.js';
 import {
   validateConfig,
   migrateConfig,
@@ -106,17 +107,33 @@ export function migrateConfigFile(): { migrated: boolean; backupPath: string } {
   return { migrated: true, backupPath: BACKUP_PATH };
 }
 
+/** Settings that are not flat strings (`profiles`, `plugins`, ...), which `readGlobalConfig` leaves out. */
+function readStructuredSettings(): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(readTextFile(CONFIG_PATH));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter(([, value]) => typeof value !== 'string'),
+    );
+  } catch {
+    return {};
+  }
+}
+
 /**
- * Persists the config atomically: an interrupted or failed write leaves the
- * previous `~/.loomrc.json` intact instead of a truncated file.
+ * Persists the flat settings atomically: an interrupted or failed write leaves
+ * the previous `~/.loomrc.json` intact instead of a truncated file. Settings
+ * that are not strings are carried over, so `config set` never drops profiles.
  */
 export function writeConfig(config: Record<string, string>): void {
-  writeFileAtomic(CONFIG_PATH, JSON.stringify(config, null, 2), { mode: 0o600 });
+  const content = { ...config, ...readStructuredSettings() };
+  writeFileAtomic(CONFIG_PATH, JSON.stringify(content, null, 2), { mode: 0o600 });
 }
 
 export const configCommand = new Command('config')
   .alias('cfg')
-  .description('Manage loom CLI configuration');
+  .description('Manage loom CLI configuration')
+  .addCommand(profileCommand);
 
 configCommand
   .command('set <key> <value>')
@@ -124,8 +141,14 @@ configCommand
   .option('--allow-http', 'Allow http://localhost endpoints for local development')
   .action((key: string, value: string, options: { allowHttp?: boolean }) => {
     try {
-      if (key === 'network' && !(VALID_NETWORK_NAMES as string[]).includes(value)) {
-        const message = `Invalid network "${value}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`;
+      if (key === 'profiles') {
+        throw new CliError(
+          'Use "loom config profile add" to save a network profile.',
+          ExitCode.VALIDATION_ERROR,
+        );
+      }
+      if (key === 'network' && !networkNames().includes(value)) {
+        const message = `Invalid network "${value}". Valid values: ${networkNames().join(', ')}`;
         errorSafe(message);
         handleCommandError(new CliError(message, ExitCode.VALIDATION_ERROR));
         return;

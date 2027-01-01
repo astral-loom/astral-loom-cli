@@ -1,3 +1,4 @@
+import { readNetworkProfiles } from './config/profiles.js';
 import { CliError, ExitCode } from './exit-codes.js';
 import { validateEndpointUrl } from './security/url-guard.js';
 
@@ -15,12 +16,16 @@ export const NETWORK_PASSPHRASES = {
 export type CliNetworkName = 'mainnet' | 'testnet' | 'futurenet';
 
 export interface CliNetworkConfig {
-  name: CliNetworkName;
+  /** A built-in network name, or the name of a saved profile. */
+  name: string;
   horizonUrl: string;
   rpcUrl: string;
   networkPassphrase: string;
-  explorerBase: string;
+  /** Absent for a profile saved without one. */
+  explorerBase?: string;
   friendbotUrl?: string;
+  /** True for a profile from `~/.loomrc.json`, including an override of a built-in network. */
+  profile?: boolean;
 }
 
 /**
@@ -57,19 +62,61 @@ export const CLI_NETWORKS: Record<CliNetworkName, CliNetworkConfig> = {
 
 export const VALID_NETWORK_NAMES = Object.keys(CLI_NETWORKS) as CliNetworkName[];
 
+/**
+ * Looks a network up by name without validating its endpoints. A saved profile
+ * comes first: one that reuses a built-in name can only exist as an override.
+ */
+export function findNetwork(name: string): CliNetworkConfig | undefined {
+  const profile = readNetworkProfiles().get(name);
+  if (profile) return { name, ...profile, profile: true };
+  return Object.hasOwn(CLI_NETWORKS, name) ? CLI_NETWORKS[name as CliNetworkName] : undefined;
+}
+
+/** Every name `-n/--network` accepts: built-in networks, then saved profiles. */
+export function networkNames(): string[] {
+  return [...new Set<string>([...VALID_NETWORK_NAMES, ...readNetworkProfiles().keys()])];
+}
+
 export function resolveNetwork(name: string): CliNetworkConfig {
-  const key = name as CliNetworkName;
-  const config = Object.hasOwn(CLI_NETWORKS, key) ? CLI_NETWORKS[key] : undefined;
+  const config = findNetwork(name);
   if (!config) {
     throw new CliError(
-      `Unknown network "${name}". Valid networks: ${VALID_NETWORK_NAMES.join(', ')}`,
+      `Unknown network "${name}". Valid networks: ${networkNames().join(', ')}`,
       ExitCode.VALIDATION_ERROR,
     );
   }
-  validateEndpointUrl(config.horizonUrl);
-  validateEndpointUrl(config.rpcUrl);
+  // http://localhost in a profile was allowed explicitly when it was added.
+  const guard = { allowHttpLocalhost: config.profile === true };
+  validateEndpointUrl(config.horizonUrl, guard);
+  validateEndpointUrl(config.rpcUrl, guard);
   if (config.friendbotUrl) {
-    validateEndpointUrl(config.friendbotUrl);
+    validateEndpointUrl(config.friendbotUrl, guard);
   }
   return config;
+}
+
+/**
+ * The saved endpoint that replaces a network's own one.
+ *
+ * A flat `rpcUrl` / `horizonUrl` in `.loomrc.json` was saved for a built-in
+ * network, so it must not redirect a profile, which has its own endpoints and
+ * passphrase. `LOOM_RPC_URL` / `LOOM_HORIZON_URL` still override both.
+ */
+export function savedEndpoint(
+  savedConfig: Record<string, string>,
+  network: CliNetworkConfig,
+  key: 'rpcUrl' | 'horizonUrl',
+): string | undefined {
+  if (!network.profile) return savedConfig[key];
+  return process.env[key === 'rpcUrl' ? 'LOOM_RPC_URL' : 'LOOM_HORIZON_URL'] || undefined;
+}
+
+/** Whether plain http may be used for `url`: with `--allow-http`, or for a profile's own endpoint. */
+export function httpAllowed(
+  url: string,
+  network: CliNetworkConfig,
+  allowHttp: boolean | undefined,
+): boolean {
+  const own = network.profile === true && (url === network.horizonUrl || url === network.rpcUrl);
+  return allowHttp === true || own;
 }

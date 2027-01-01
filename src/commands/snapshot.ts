@@ -9,7 +9,7 @@ import {
   extractWasmHashFromEntry,
 } from './soroban-extend-ttl.js';
 import { resolveAddressOrAlias } from '../config/aliases.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
 import { withSpinner } from '../ui/spinner.js';
@@ -270,7 +270,8 @@ export interface CaptureSnapshotOptions {
 export async function captureSnapshot(options: CaptureSnapshotOptions): Promise<StateSnapshot> {
   const netConfig = resolveNetwork(options.network);
   const savedConfig = readConfig();
-  const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+  const rpcUrl =
+    options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
 
   const resolvedAccounts = options.accounts.map((raw) => {
     const addr = resolveAddressOrAlias(raw, netConfig.name);

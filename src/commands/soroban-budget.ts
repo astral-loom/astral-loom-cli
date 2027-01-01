@@ -3,7 +3,7 @@ import Table from 'cli-table3';
 import { Account, Contract, StrKey, TransactionBuilder, rpc, xdr } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
 import { parseCliScValArg } from '../soroban/scval-parser.js';
-import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork, savedEndpoint } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
@@ -391,7 +391,8 @@ export const sorobanBudgetCommand = new Command('soroban-budget')
           ? options.network
           : savedConfig.network || options.network || 'testnet';
         const netConfig = resolveNetwork(targetNetwork);
-        const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+        const rpcUrl =
+          options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
         const server = new rpc.Server(rpcUrl);
 
         const contract = new Contract(contractId);

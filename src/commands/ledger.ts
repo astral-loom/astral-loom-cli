@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import Table from 'cli-table3';
 import { Horizon } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
 import { redactSecrets } from '../security/redact.js';
 
@@ -116,7 +116,7 @@ function resolveHorizonUrl(
     : savedConfig.network || optionNetwork || 'testnet';
   const netConfig = resolveNetwork(targetNetwork);
   return {
-    horizonUrl: savedConfig.horizonUrl || netConfig.horizonUrl,
+    horizonUrl: savedEndpoint(savedConfig, netConfig, 'horizonUrl') || netConfig.horizonUrl,
     networkName: netConfig.name,
   };
 }

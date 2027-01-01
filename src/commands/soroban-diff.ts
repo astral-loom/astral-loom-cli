@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { StrKey, contract, rpc, type xdr } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { resolveNetwork, type CliNetworkName } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { diffSpecs, formatSpecDiff } from '../soroban/spec-diff.js';
 import { printErrorHints } from '../errors/hints.js';
 import { redactSecrets } from '../security/redact.js';
@@ -11,7 +11,7 @@ import { errorSafe } from '../utils/logger.js';
 
 export type DiffTarget =
   | { kind: 'wasm'; path: string; label: string }
-  | { kind: 'contract'; contractId: string; network: CliNetworkName; label: string };
+  | { kind: 'contract'; contractId: string; network: string; label: string };
 
 /**
  * Parses one diff target. A `.wasm` path is a local file. Anything else
@@ -59,7 +59,7 @@ async function loadSpecEntries(
     const netConfig = resolveNetwork(target.network);
     const savedRpcUrl =
       !savedConfig.network || savedConfig.network === target.network
-        ? savedConfig.rpcUrl
+        ? savedEndpoint(savedConfig, netConfig, 'rpcUrl')
         : undefined;
     const rpcUrl = options.rpcUrl || savedRpcUrl || netConfig.rpcUrl;
     const server = new rpc.Server(rpcUrl);

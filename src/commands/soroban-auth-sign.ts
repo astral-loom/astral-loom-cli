@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
 import { authorizeEntry, Address, Keypair, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { decryptSecret, KeystoreError } from '../keystore/store.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { readConfig } from './config.js';
 import { promptHidden } from './keys.js';
 import { redactSecrets } from '../security/redact.js';
@@ -196,7 +196,7 @@ export function createSorobanAuthSignCommand(dependencies: AuthSignDependencies 
             ? options.network
             : config.network || options.network || 'testnet';
         const network = resolveNetwork(targetNetwork);
-        const rpcUrl = options.rpcUrl || config.rpcUrl || network.rpcUrl;
+        const rpcUrl = options.rpcUrl || savedEndpoint(config, network, 'rpcUrl') || network.rpcUrl;
         const expirationLedger = await resolveExpirationLedger(
           options.expirationLedger,
           Boolean(options.offline),

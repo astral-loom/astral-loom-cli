@@ -4,7 +4,7 @@ import { resolve } from 'path';
 import Table from 'cli-table3';
 import { Address, StrKey, rpc, xdr } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import {
   normalizeContractSpec,
   parseContractSpecFromWasm,
@@ -184,7 +184,8 @@ export const sorobanInspectCommand = new Command('soroban-inspect')
             ? options.network
             : savedConfig.network || options.network || 'testnet';
           const netConfig = resolveNetwork(targetNetwork);
-          const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+          const rpcUrl =
+            options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
           const server = new rpc.Server(rpcUrl);
           wasmBytes = await fetchContractWasm(server, contractId!, targetNetwork);
         }

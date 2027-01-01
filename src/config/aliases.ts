@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 import { StrKey } from '@stellar/stellar-sdk';
-import { VALID_NETWORK_NAMES } from '../network.js';
+import { networkNames } from '../network.js';
 
 export const ALIASES_PATH = join(homedir(), '.loom-aliases.json');
 
@@ -39,10 +39,8 @@ export function isValidStellarAddress(address: string): boolean {
 
 export function validateAliasNetwork(network: string): string {
   const normalized = network.trim().toLowerCase();
-  if (!(VALID_NETWORK_NAMES as string[]).includes(normalized)) {
-    throw new Error(
-      `Invalid network "${network}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}.`,
-    );
+  if (!networkNames().includes(normalized)) {
+    throw new Error(`Invalid network "${network}". Valid values: ${networkNames().join(', ')}.`);
   }
   return normalized;
 }
