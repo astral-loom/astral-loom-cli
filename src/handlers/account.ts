@@ -17,7 +17,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
 import { resolveAddressOrAlias } from '../config/aliases.js';
-import { resolveNetwork, type CliNetworkConfig } from '../network.js';
+import { httpAllowed, resolveNetwork, type CliNetworkConfig } from '../network.js';
 import { withSpinner } from '../ui/spinner.js';
 import { InputError } from '../io/input.js';
 import {
@@ -163,6 +163,12 @@ function errorMessageOf(error: unknown): string {
     if (typeof message === 'string') return message;
   }
   return String(error);
+}
+
+function connectHorizon(network: CliNetworkConfig): Horizon.Server {
+  return httpAllowed(network.horizonUrl, network, false)
+    ? new Horizon.Server(network.horizonUrl, { allowHttp: true })
+    : new Horizon.Server(network.horizonUrl);
 }
 
 function resolveAccountNetwork(options: { network: string }, command: Command): CliNetworkConfig {
@@ -366,7 +372,7 @@ export async function runAccountInspect(
   try {
     const netConfig = resolveAccountNetwork(options, command);
     networkLabel = netConfig.name;
-    const server = new Horizon.Server(netConfig.horizonUrl);
+    const server = connectHorizon(netConfig);
     const account = (await withSpinner(
       `Fetching account ${publicKey} on ${netConfig.name}...`,
       () => server.accounts().accountId(publicKey).call(),
@@ -569,7 +575,7 @@ export async function runAccountMultisigSetup(
 
     const signer = resolveMultisigSigner(options);
     const netConfig = resolveAccountNetwork(options, command);
-    const server = new Horizon.Server(netConfig.horizonUrl);
+    const server = connectHorizon(netConfig);
     const account = (await withSpinner(
       `Fetching signers for ${sourcePublicKey} on ${netConfig.name}...`,
       () => server.accounts().accountId(sourcePublicKey).call(),
@@ -899,7 +905,7 @@ export async function runAccountMerge(
     }
 
     const netConfig = resolveAccountNetwork(options, command);
-    const server = new Horizon.Server(netConfig.horizonUrl);
+    const server = connectHorizon(netConfig);
 
     let destAccount: HorizonAccountLike | null = null;
     try {
@@ -1031,7 +1037,7 @@ export async function runAccountSponsor(
     }
 
     const netConfig = resolveAccountNetwork(options, command);
-    const server = new Horizon.Server(netConfig.horizonUrl);
+    const server = connectHorizon(netConfig);
 
     let sponsorAccount: HorizonAccountLike | null = null;
     try {
@@ -1135,7 +1141,7 @@ export async function runAccountFlags(
       return;
     }
     const netConfig = resolveAccountNetwork(options, command);
-    const server = new Horizon.Server(netConfig.horizonUrl);
+    const server = connectHorizon(netConfig);
 
     let account: HorizonAccountLike | null = null;
     try {
@@ -1250,7 +1256,7 @@ export async function runAccountData(
       return;
     }
     const netConfig = resolveAccountNetwork(options, command);
-    const server = new Horizon.Server(netConfig.horizonUrl);
+    const server = connectHorizon(netConfig);
 
     let account: HorizonAccountLike | null = null;
     try {

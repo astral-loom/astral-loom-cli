@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import { readFileSync } from 'node:fs';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { validateEndpointUrl } from '../security/url-guard.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
@@ -231,7 +231,7 @@ function resolveRpcTarget(
   const netConfig = resolveNetwork(targetNetwork);
   return {
     networkName: netConfig.name,
-    rpcUrl: options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl,
+    rpcUrl: options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl,
   };
 }
 

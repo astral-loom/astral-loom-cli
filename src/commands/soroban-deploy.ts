@@ -12,7 +12,7 @@ import {
 import { readFileSync } from 'fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
@@ -173,7 +173,8 @@ export const sorobanDeployCommand = new Command('soroban-deploy')
         ? options.network
         : savedConfig.network || options.network || 'testnet';
       const netConfig = resolveNetwork(targetNetwork);
-      const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+      const rpcUrl =
+        options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
 
       const sourceInput = options.source || process.env.LOOM_SECRET_KEY || savedConfig.source;
       if (!sourceInput) {
@@ -426,8 +427,10 @@ export const sorobanDeployCommand = new Command('soroban-deploy')
       console.log(`WASM Hash: ${wasmHash}`);
       console.log(`Transaction Hash: ${hash}`);
       console.log(`Ledger: ${ledger}`);
-      console.log(`Stellar Expert: ${netConfig.explorerBase}/contract/${contractId}`);
-      console.log(`Stellar Expert (tx): ${netConfig.explorerBase}/tx/${hash}`);
+      if (netConfig.explorerBase) {
+        console.log(`Stellar Expert: ${netConfig.explorerBase}/contract/${contractId}`);
+        console.log(`Stellar Expert (tx): ${netConfig.explorerBase}/tx/${hash}`);
+      }
     } catch (error: unknown) {
       const message = redactSecrets(error instanceof Error ? error.message : String(error));
       if (json) {

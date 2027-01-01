@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { VALID_NETWORK_NAMES } from '../network.js';
+import { networkNames } from '../network.js';
 
 const SECRET_NAME_RE = /SECRET|KEY|SEED|TOKEN|PASSWORD/i;
 const SECRET_VALUE_RE = /S[A-Z2-7]{55}/;
@@ -36,8 +36,8 @@ export function collectEnvVars(): Record<string, string> {
 export function validateEnv(config: Record<string, string>): string[] {
   const errors: string[] = [];
   const network = config.LOOM_NETWORK || config.STELLAR_NETWORK;
-  if (network && !(VALID_NETWORK_NAMES as string[]).includes(network)) {
-    errors.push(`LOOM_NETWORK must be one of: ${VALID_NETWORK_NAMES.join(', ')}`);
+  if (network && !networkNames().includes(network)) {
+    errors.push(`LOOM_NETWORK must be one of: ${networkNames().join(', ')}`);
   }
   const rpcUrl = config.LOOM_RPC_URL || config.STELLAR_RPC_URL;
   if (rpcUrl) {

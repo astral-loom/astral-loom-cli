@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { StrKey, contract, rpc, type xdr } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { diffSpecs, formatSpecDiff, type SpecDiff } from '../soroban/spec-diff.js';
 import { printErrorHints } from '../errors/hints.js';
 import { redactSecrets } from '../security/redact.js';
@@ -288,7 +288,7 @@ export const sorobanVerifyWasmCommand = new Command('soroban-verify-wasm')
 
       const savedRpcUrl =
         !savedConfig.network || savedConfig.network === netConfig.name
-          ? savedConfig.rpcUrl
+          ? savedEndpoint(savedConfig, netConfig, 'rpcUrl')
           : undefined;
       const rpcUrl = options.rpcUrl || savedRpcUrl || netConfig.rpcUrl;
       const server = new rpc.Server(rpcUrl);

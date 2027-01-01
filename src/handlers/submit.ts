@@ -2,7 +2,7 @@ import type { Command } from 'commander';
 import { TransactionBuilder } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
 import type { SubmitOptions } from '../commands/submit.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint, httpAllowed } from '../network.js';
 import { createHorizonServer } from '../network-clients.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { withSpinner } from '../ui/spinner.js';
@@ -46,8 +46,12 @@ export async function runSubmit(
       ? options.network
       : savedConfig.network || options.network || 'testnet';
     const netConfig = resolveNetwork(targetNetwork);
-    const horizonUrl = options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl;
-    validateEndpointUrl(horizonUrl, { allowHttpLocalhost: options.allowHttp === true });
+    const horizonUrl =
+      options.horizonUrl ||
+      savedEndpoint(savedConfig, netConfig, 'horizonUrl') ||
+      netConfig.horizonUrl;
+    const allowHttp = httpAllowed(horizonUrl, netConfig, options.allowHttp);
+    validateEndpointUrl(horizonUrl, { allowHttpLocalhost: allowHttp });
 
     if (isMainnetPassphrase(netConfig.networkPassphrase)) {
       const confirmed = await confirmMainnetAction({
@@ -70,7 +74,7 @@ export async function runSubmit(
     }
 
     const server = createHorizonServer(horizonUrl, {
-      allowHttp: options.allowHttp === true && horizonUrl.startsWith('http://'),
+      allowHttp: allowHttp && horizonUrl.startsWith('http://'),
     });
 
     if (!options.json) {
@@ -93,7 +97,9 @@ export async function runSubmit(
       { json: options.json },
     );
 
-    const explorer = `${netConfig.explorerBase}/tx/${response.hash}`;
+    const explorer = netConfig.explorerBase
+      ? `${netConfig.explorerBase}/tx/${response.hash}`
+      : null;
     if (options.json) {
       console.log(
         JSON.stringify({ hash: response.hash, ledger: response.ledger ?? null, explorer }),
@@ -105,7 +111,7 @@ export async function runSubmit(
     if (response.ledger) {
       console.log(`Ledger: ${response.ledger}`);
     }
-    console.log(`Explorer: ${explorer}`);
+    if (explorer) console.log(`Explorer: ${explorer}`);
   } catch (error: unknown) {
     handleCommandError(error);
 

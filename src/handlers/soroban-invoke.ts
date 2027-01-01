@@ -11,7 +11,12 @@ import {
 } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
 import { resolveAddressOrAlias } from '../config/aliases.js';
-import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import {
+  SIMULATION_SOURCE_ACCOUNT,
+  resolveNetwork,
+  savedEndpoint,
+  httpAllowed,
+} from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { validateEndpointUrl } from '../security/url-guard.js';
@@ -86,10 +91,12 @@ export async function runSorobanInvoke(
       ? options.network
       : savedConfig.network || options.network || 'testnet';
     const netConfig = resolveNetwork(targetNetwork);
-    const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
-    validateEndpointUrl(rpcUrl, { allowHttpLocalhost: options.allowHttp === true });
+    const rpcUrl =
+      options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
+    const allowHttp = httpAllowed(rpcUrl, netConfig, options.allowHttp);
+    validateEndpointUrl(rpcUrl, { allowHttpLocalhost: allowHttp });
     const rpcServerOptions = {
-      allowHttp: options.allowHttp === true && rpcUrl.startsWith('http://'),
+      allowHttp: allowHttp && rpcUrl.startsWith('http://'),
     };
 
     const resolvedContractId = resolveAddressOrAlias(contractId, netConfig.name);

@@ -3,7 +3,7 @@ import { Address, StrKey, rpc, xdr } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
 import { parseCliScValArg } from '../soroban/scval-parser.js';
 import { decodeEventScVal, serializeJsonValue } from './soroban-events.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
@@ -309,7 +309,8 @@ export const sorobanStorageCommand = new Command('soroban-storage')
         ? options.network
         : savedConfig.network || options.network || 'testnet';
       const netConfig = resolveNetwork(targetNetwork);
-      const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+      const rpcUrl =
+        options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
 
       const server = new rpc.Server(rpcUrl);
       const response = await server.getLedgerEntries(

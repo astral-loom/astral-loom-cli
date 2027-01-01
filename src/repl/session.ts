@@ -4,7 +4,7 @@ import { format } from 'node:util';
 import { CommanderError, type Command } from 'commander';
 import { homeFile } from '../io/paths.js';
 import { readTextFile, splitLines } from '../io/text.js';
-import { VALID_NETWORK_NAMES } from '../network.js';
+import { networkNames, VALID_NETWORK_NAMES } from '../network.js';
 
 /** Most history lines kept in memory and loaded from disk. */
 export const HISTORY_LIMIT = 1000;
@@ -210,7 +210,7 @@ export interface ReplDeps {
 }
 
 const HELP = `Dot-commands:
-  .network [name]       Show or set the session network (${VALID_NETWORK_NAMES.join(', ')})
+  .network [name]       Show or set the session network (${VALID_NETWORK_NAMES.join(', ')}, or a profile)
   .rpc [url]            Show, set, or (with "none") clear the session Soroban RPC URL
   .alias <name> <value> Define @name; use it as a whole argument
   .unalias <name>       Remove @name
@@ -234,12 +234,9 @@ export async function runRepl(options: ReplOptions = {}, deps: ReplDeps = {}): P
   const makeProgram =
     deps.createProgram ?? (async () => (await import('../program.js')).createProgram());
 
-  if (
-    options.network !== undefined &&
-    !(VALID_NETWORK_NAMES as string[]).includes(options.network)
-  ) {
+  if (options.network !== undefined && !networkNames().includes(options.network)) {
     errorOutput.write(
-      `Invalid network "${options.network}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}\n`,
+      `Invalid network "${options.network}". Valid values: ${networkNames().join(', ')}\n`,
     );
     process.exitCode = 1;
     return 1;
@@ -289,11 +286,11 @@ export async function runRepl(options: ReplOptions = {}, deps: ReplDeps = {}): P
       case '.network':
         if (rest.length === 0) {
           say(state.network ?? '(not set: commands use ~/.loomrc.json or their default)');
-        } else if ((VALID_NETWORK_NAMES as string[]).includes(rest[0])) {
+        } else if (networkNames().includes(rest[0])) {
           state.network = rest[0];
           say(`network = ${rest[0]}`);
         } else {
-          complain(`Invalid network "${rest[0]}". Valid values: ${VALID_NETWORK_NAMES.join(', ')}`);
+          complain(`Invalid network "${rest[0]}". Valid values: ${networkNames().join(', ')}`);
         }
         break;
       case '.rpc':

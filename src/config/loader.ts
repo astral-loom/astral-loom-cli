@@ -1,11 +1,11 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, parse } from 'node:path';
-import { CLI_NETWORKS, type CliNetworkName } from '../network.js';
+import { findNetwork } from '../network.js';
 
 export const CONFIG_FILE_NAME = '.loomrc.json';
 
 /** Where an effective value came from, highest precedence first. */
-export type ConfigSource = 'cli' | 'env' | 'project' | 'global' | 'default';
+export type ConfigSource = 'cli' | 'env' | 'project' | 'global' | 'profile' | 'default';
 
 export interface ResolvedValue {
   value: string;
@@ -67,7 +67,8 @@ export function readLayerFile(path: string): LayerFile {
   const skipped: string[] = [];
   for (const [key, value] of Object.entries(parsed)) {
     if (typeof value === 'string') values[key] = value;
-    else skipped.push(key);
+    // Profiles are read from the global file only; see readNetworkProfiles().
+    else if (key !== 'profiles') skipped.push(key);
   }
   return skipped.length > 0
     ? { values, warning: `${path}: ignored non-string settings: ${skipped.join(', ')}` }
@@ -111,9 +112,7 @@ export function resolveConfig(input: ResolveInput = {}): Record<string, Resolved
   // The network is resolved first because the endpoint defaults depend on it.
   const network = lookup('network') ?? { value: 'testnet', source: 'default' as const };
   resolved.network = network;
-  const defaults = Object.hasOwn(CLI_NETWORKS, network.value)
-    ? CLI_NETWORKS[network.value as CliNetworkName]
-    : undefined;
+  const defaults = findNetwork(network.value);
 
   const ordered = [
     ...KNOWN_KEYS,
@@ -122,7 +121,11 @@ export function resolveConfig(input: ResolveInput = {}): Record<string, Resolved
   for (const key of ordered) {
     if (key === 'network') continue;
     const found = lookup(key);
-    if (found) resolved[key] = found;
+    // Flat endpoints in a file belong to the built-in networks; a profile has its own.
+    const fromFile = found?.source === 'project' || found?.source === 'global';
+    if (defaults?.profile && (key === 'rpcUrl' || key === 'horizonUrl') && (!found || fromFile)) {
+      resolved[key] = { value: defaults[key], source: 'profile' };
+    } else if (found) resolved[key] = found;
     else if (key === 'rpcUrl' && defaults)
       resolved[key] = { value: defaults.rpcUrl, source: 'default' };
     else if (key === 'horizonUrl' && defaults) {

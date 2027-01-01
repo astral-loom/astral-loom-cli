@@ -199,7 +199,8 @@ function readGlobalConfigFile(configPath: string, platform: NodeJS.Platform): Gl
   const ignored: string[] = [];
   for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
     if (typeof value === 'string') values[key] = value;
-    else ignored.push(key);
+    // Saved by `loom config profile`, which validates it.
+    else if (key !== 'profiles') ignored.push(key);
   }
   return {
     values,

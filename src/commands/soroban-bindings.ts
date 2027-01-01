@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { basename, join, resolve } from 'path';
 import { StrKey, contract, rpc } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { generateBindings, type ClientStyle } from '../soroban/codegen.js';
 import { printErrorHints } from '../errors/hints.js';
 import { redactSecrets } from '../security/redact.js';
@@ -76,7 +76,8 @@ export const sorobanBindingsCommand = new Command('soroban-bindings')
             ? options.network
             : savedConfig.network || options.network || 'testnet';
           const netConfig = resolveNetwork(targetNetwork);
-          const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+          const rpcUrl =
+            options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
           const server = new rpc.Server(rpcUrl);
           wasmBytes = await server.getContractWasmByContractId(contractId!);
         }

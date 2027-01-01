@@ -41,6 +41,12 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom config get](#loom-config-get)
     - [loom config list](#loom-config-list)
     - [loom config migrate](#loom-config-migrate)
+    - [loom config profile](#loom-config-profile)
+      - [loom config profile add](#loom-config-profile-add)
+      - [loom config profile list](#loom-config-profile-list)
+      - [loom config profile remove](#loom-config-profile-remove)
+      - [loom config profile show](#loom-config-profile-show)
+      - [loom config profile use](#loom-config-profile-use)
     - [loom config set](#loom-config-set)
     - [loom config unset](#loom-config-unset)
     - [loom config validate](#loom-config-validate)
@@ -1303,6 +1309,7 @@ loom config --help
 - [`loom config get`](#loom-config-get) — Get a configuration value
 - [`loom config list`](#loom-config-list) — List all configuration values
 - [`loom config migrate`](#loom-config-migrate) — Migrate legacy ~/.loomrc.json to the current schema version
+- [`loom config profile`](#loom-config-profile) — Manage named network profiles for local nodes and private networks
 - [`loom config set`](#loom-config-set) — Set a configuration value (e.g., config set network testnet)
 - [`loom config unset`](#loom-config-unset) — Remove a configuration value
 - [`loom config validate`](#loom-config-validate) — Validate ~/.loomrc.json against the config schema
@@ -1406,6 +1413,223 @@ loom config migrate [options]
 ```sh
 loom config migrate
 loom config migrate --help
+```
+
+#### loom config profile
+
+Manage named network profiles for local nodes and private networks
+
+**Usage**
+
+```sh
+loom config profile [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom config profile --help
+```
+
+**Subcommands**
+
+- [`loom config profile add`](#loom-config-profile-add) — Save a custom network that every -n/--network option then accepts
+- [`loom config profile list`](#loom-config-profile-list) — List built-in networks and saved profiles
+- [`loom config profile remove`](#loom-config-profile-remove) — Delete a saved profile
+- [`loom config profile show`](#loom-config-profile-show) — Show the settings of a profile or built-in network
+- [`loom config profile use`](#loom-config-profile-use) — Make a profile or built-in network the default
+
+##### loom config profile add
+
+Save a custom network that every -n/--network option then accepts
+
+**Usage**
+
+```sh
+loom config profile add [options] <name>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<name>` | Yes | Profile name, for example local | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--horizon-url <url>` | Horizon endpoint URL Required. | — |
+| `--rpc-url <url>` | Soroban RPC endpoint URL Required. | — |
+| `--network-passphrase <passphrase>` | Network passphrase Required. | — |
+| `--explorer-base <url>` | Block explorer base URL, used for transaction links | — |
+| `--friendbot-url <url>` | Friendbot URL, used by loom account create | — |
+| `--allow-http` | Allow http://localhost endpoints for local development | — |
+| `--force` | Replace an existing profile or override a built-in network | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom config profile add <name>
+loom config profile add --help
+```
+
+##### loom config profile list
+
+List built-in networks and saved profiles
+
+**Usage**
+
+```sh
+loom config profile list [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom config profile list
+loom config profile list --json
+loom config profile list --help
+```
+
+##### loom config profile remove
+
+Delete a saved profile
+
+**Usage**
+
+```sh
+loom config profile remove [options] <name>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<name>` | Yes | Profile name | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--force` | Remove an override of a built-in network | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom config profile remove <name>
+loom config profile remove --help
+```
+
+##### loom config profile show
+
+Show the settings of a profile or built-in network
+
+**Usage**
+
+```sh
+loom config profile show [options] <name>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<name>` | Yes | Profile or built-in network name | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom config profile show <name>
+loom config profile show <name> --json
+loom config profile show --help
+```
+
+##### loom config profile use
+
+Make a profile or built-in network the default
+
+**Usage**
+
+```sh
+loom config profile use [options] <name>
+```
+
+**Arguments**
+
+| Argument | Required | Description | Default |
+| --- | --- | --- | --- |
+| `<name>` | Yes | Profile or built-in network name | — |
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom config profile use <name>
+loom config profile use --help
 ```
 
 #### loom config set

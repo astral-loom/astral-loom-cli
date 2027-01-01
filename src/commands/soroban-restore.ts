@@ -13,7 +13,7 @@ import {
 import { readConfig } from './config.js';
 import { parseCliScValArg } from '../soroban/scval-parser.js';
 import { resolveAddressOrAlias } from '../config/aliases.js';
-import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork, savedEndpoint } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { validateEndpointUrl } from '../security/url-guard.js';
@@ -168,7 +168,8 @@ export async function runSorobanRestore(
 ): Promise<SorobanRestoreResult> {
   const netConfig = resolveNetwork(targetNetwork);
   const savedConfig = readConfig();
-  const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+  const rpcUrl =
+    options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
   validateEndpointUrl(rpcUrl, { allowHttpLocalhost: options.allowHttp === true });
 
   const explicitKeys = parseLedgerKeys(options.ledgerKey);

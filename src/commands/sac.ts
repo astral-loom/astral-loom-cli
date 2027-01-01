@@ -13,7 +13,7 @@ import {
 } from '@stellar/stellar-sdk';
 import Table from 'cli-table3';
 import { readConfig } from './config.js';
-import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork, savedEndpoint } from '../network.js';
 import { formatAssetDisplay, parseCliAsset } from '../utils/asset.js';
 import { parseUnits } from '../utils/amount.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
@@ -314,7 +314,8 @@ sacCommand
           ? options.network
           : savedConfig.network || options.network || 'testnet';
         const netConfig = resolveNetwork(targetNetwork);
-        const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+        const rpcUrl =
+          options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
 
         const target = resolveSacTarget(contractIdOrAsset, netConfig.networkPassphrase);
         const server = new rpc.Server(rpcUrl);
@@ -796,7 +797,8 @@ async function executeSacWrite(
     ? options.network
     : savedConfig.network || options.network || 'testnet';
   const netConfig = resolveNetwork(targetNetwork);
-  const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+  const rpcUrl =
+    options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
   const target = resolveSacTarget(contractInput, netConfig.networkPassphrase);
 
   const isSend = Boolean(options.send);
@@ -916,7 +918,7 @@ async function executeSacWrite(
     hash,
     txHash: hash,
     ledger,
-    explorer: `${netConfig.explorerBase}/tx/${hash}`,
+    ...(netConfig.explorerBase ? { explorer: `${netConfig.explorerBase}/tx/${hash}` } : {}),
   };
   console.log(serializeSacWriteResult(result, Boolean(options.json)));
 }

@@ -13,7 +13,7 @@ import {
 import { readConfig } from './config.js';
 import { parseCliScValArg } from '../soroban/scval-parser.js';
 import { resolveAddressOrAlias } from '../config/aliases.js';
-import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork } from '../network.js';
+import { SIMULATION_SOURCE_ACCOUNT, resolveNetwork, savedEndpoint } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
@@ -130,7 +130,8 @@ export async function runExtendTtl(
 ): Promise<ExtendTtlResult> {
   const netConfig = resolveNetwork(targetNetwork);
   const savedConfig = readConfig();
-  const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+  const rpcUrl =
+    options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
 
   const contractId = resolveAddressOrAlias(options.contract, netConfig.name);
   if (!StrKey.isValidContract(contractId)) {

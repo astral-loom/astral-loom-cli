@@ -6,6 +6,9 @@ export interface ConfigProfile {
   network?: string;
   rpcUrl?: string;
   horizonUrl?: string;
+  networkPassphrase?: string;
+  explorerBase?: string;
+  friendbotUrl?: string;
   [key: string]: unknown;
 }
 
@@ -78,10 +81,14 @@ export function validateConfig(raw: unknown): ConfigValidationResult {
 
   // network
   if (config.network !== undefined) {
-    if (typeof config.network !== 'string' || !VALID_NETWORKS.has(config.network)) {
+    const isProfile =
+      typeof config.network === 'string' &&
+      isPlainObject(config.profiles) &&
+      Object.hasOwn(config.profiles, config.network);
+    if (!isProfile && (typeof config.network !== 'string' || !VALID_NETWORKS.has(config.network))) {
       errors.push({
         path: 'network',
-        message: `network must be one of: mainnet, testnet, futurenet.`,
+        message: `network must be one of: mainnet, testnet, futurenet, or a saved profile.`,
       });
     }
   }
@@ -116,7 +123,16 @@ export function validateConfig(raw: unknown): ConfigValidationResult {
             message: 'network must be one of: mainnet, testnet, futurenet.',
           });
         }
-        for (const field of ['rpcUrl', 'horizonUrl'] as const) {
+        if (
+          p.networkPassphrase !== undefined &&
+          (typeof p.networkPassphrase !== 'string' || p.networkPassphrase.trim() === '')
+        ) {
+          errors.push({
+            path: `profiles.${name}.networkPassphrase`,
+            message: 'networkPassphrase must be a non-empty string.',
+          });
+        }
+        for (const field of ['rpcUrl', 'horizonUrl', 'explorerBase', 'friendbotUrl'] as const) {
           if (
             p[field] !== undefined &&
             (typeof p[field] !== 'string' || !isUrl(p[field] as string))

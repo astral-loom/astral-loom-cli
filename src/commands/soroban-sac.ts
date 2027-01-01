@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import { Asset, Keypair, Operation, TransactionBuilder, rpc, xdr } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { resolveNetwork, type CliNetworkConfig } from '../network.js';
+import { resolveNetwork, type CliNetworkConfig, savedEndpoint } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
@@ -124,7 +124,8 @@ const sacDeployCommand = new Command('deploy')
       const asset = parseAssetOption(options);
       const savedConfig = readConfig();
       const netConfig = resolveNetworkOption(options, command);
-      const rpcUrl = options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl;
+      const rpcUrl =
+        options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl;
       const contractId = computeSacId(asset, netConfig.networkPassphrase);
       const label = formatSacAsset(asset);
 

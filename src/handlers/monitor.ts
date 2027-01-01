@@ -2,7 +2,7 @@ import type { Command } from 'commander';
 import { Horizon, StrKey } from '@stellar/stellar-sdk';
 import { readConfig } from '../commands/config.js';
 import { resolveAddressOrAlias } from '../config/aliases.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint, httpAllowed } from '../network.js';
 import { formatOutput, resolveOutputFormat, type OutputFormat } from '../formatters/index.js';
 import { redactSecrets } from '../security/redact.js';
 import { validateEndpointUrl } from '../security/url-guard.js';
@@ -185,10 +185,14 @@ export async function runMonitorAddress(
     const format = resolveOutputFormat(options, 'table');
     const interval = options.watch ? parseInterval(options.interval) : 0;
 
-    const horizonUrl = options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl;
-    validateEndpointUrl(horizonUrl, { allowHttpLocalhost: options.allowHttp === true });
+    const horizonUrl =
+      options.horizonUrl ||
+      savedEndpoint(savedConfig, netConfig, 'horizonUrl') ||
+      netConfig.horizonUrl;
+    const allowHttp = httpAllowed(horizonUrl, netConfig, options.allowHttp);
+    validateEndpointUrl(horizonUrl, { allowHttpLocalhost: allowHttp });
     const server = new Horizon.Server(horizonUrl, {
-      allowHttp: options.allowHttp === true && horizonUrl.startsWith('http://'),
+      allowHttp: allowHttp && horizonUrl.startsWith('http://'),
     });
 
     const check = async (): Promise<boolean> => {

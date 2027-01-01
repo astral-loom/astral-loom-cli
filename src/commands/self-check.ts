@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Horizon, rpc } from '@stellar/stellar-sdk';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { getErrorHints, printErrorHints } from '../errors/hints.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe } from '../utils/logger.js';
@@ -475,8 +475,12 @@ export const selfCheckCommand = new Command('self-check')
 
         const report = await runSelfCheck({
           network: netConfig.name,
-          horizonUrl: options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl,
-          rpcUrl: options.rpcUrl || savedConfig.rpcUrl || netConfig.rpcUrl,
+          horizonUrl:
+            options.horizonUrl ||
+            savedEndpoint(savedConfig, netConfig, 'horizonUrl') ||
+            netConfig.horizonUrl,
+          rpcUrl:
+            options.rpcUrl || savedEndpoint(savedConfig, netConfig, 'rpcUrl') || netConfig.rpcUrl,
           offline: options.offline === true,
           timeoutMs: parseTimeout(options.timeout),
           nodeVersion: process.version,

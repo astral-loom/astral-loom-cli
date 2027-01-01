@@ -1,6 +1,6 @@
 import { Command } from 'commander';
 import { readConfig } from './config.js';
-import { resolveNetwork } from '../network.js';
+import { resolveNetwork, savedEndpoint } from '../network.js';
 import { validateEndpointUrl } from '../security/url-guard.js';
 import { redactSecrets, sanitizeError } from '../security/redact.js';
 import { errorSafe, logSafe } from '../utils/logger.js';
@@ -376,7 +376,10 @@ function resolveHorizonTarget(
   const netConfig = resolveNetwork(targetNetwork);
   return {
     networkName: netConfig.name,
-    horizonUrl: options.horizonUrl || savedConfig.horizonUrl || netConfig.horizonUrl,
+    horizonUrl:
+      options.horizonUrl ||
+      savedEndpoint(savedConfig, netConfig, 'horizonUrl') ||
+      netConfig.horizonUrl,
   };
 }
 
