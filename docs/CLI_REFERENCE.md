@@ -50,6 +50,8 @@ Astral Loom CLI - Command-line tools for Stellar & Soroban developers
     - [loom contract state-diff](#loom-contract-state-diff)
     - [loom contract trace](#loom-contract-trace)
   - [loom contract-batch](#loom-contract-batch)
+  - [loom dex](#loom-dex)
+    - [loom dex paths](#loom-dex-paths)
   - [loom doctor](#loom-doctor)
   - [loom env](#loom-env)
     - [loom env check](#loom-env-check)
@@ -195,6 +197,7 @@ loom --help
 - [`loom config`](#loom-config) — Manage loom CLI configuration
 - [`loom contract`](#loom-contract) — Inspect and trace Soroban smart contracts
 - [`loom contract-batch`](#loom-contract-batch) — Run bounded parallel read-only Soroban contract simulations from a JSON manifest
+- [`loom dex`](#loom-dex) — Explore Stellar DEX liquidity
 - [`loom doctor`](#loom-doctor) — Diagnose Node.js, config, keystore, network, Horizon and Soroban RPC setup problems
 - [`loom env`](#loom-env) — Inspect and validate Stellar environment variables
 - [`loom help-export`](#loom-help-export) — Export offline Markdown or troff man-page documentation for all CLI commands
@@ -1748,6 +1751,74 @@ loom contract-batch [options]
 loom contract-batch
 loom contract-batch --json
 loom contract-batch --help
+```
+
+### loom dex
+
+Explore Stellar DEX liquidity
+
+**Usage**
+
+```sh
+loom dex [options] [command]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom dex --help
+```
+
+**Subcommands**
+
+- [`loom dex paths`](#loom-dex-paths) — Compare swap routes between two assets, best rate first, and flag thin liquidity
+
+#### loom dex paths
+
+Compare swap routes between two assets, best rate first, and flag thin liquidity
+
+**Usage**
+
+```sh
+loom dex paths [options]
+```
+
+**Options**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--send <asset>` | Asset to send: XLM, native or CODE:ISSUER Required. | — |
+| `--receive <asset>` | Asset to receive: XLM, native or CODE:ISSUER Required. | — |
+| `--amount <decimal>` | Amount to send (strict-send) or to receive (strict-receive) Required. | — |
+| `--mode <mode>` | strict-send fixes the sent amount, strict-receive the received one | `strict-send` |
+| `-n, --network <network>` | Network to use (testnet, mainnet, futurenet) | `testnet` |
+| `--json` | Output result as JSON | — |
+| `--quiet` | Suppress informational output | — |
+| `--verbose` | Emit verbose diagnostics and request timings to stderr | — |
+| `--debug` | Emit debug diagnostics to stderr | — |
+| `--no-color` | Disable ANSI color output | — |
+| `--timeout <ms>` | Default HTTP request timeout in milliseconds | — |
+| `--retries <n>` | Default HTTP retry attempts for transient failures | — |
+| `--header <header>` | Custom HTTP header "Name: Value" (repeatable) | `[]` |
+
+**Examples**
+
+```sh
+loom dex paths
+loom dex paths --json
+loom dex paths --help
 ```
 
 ### loom doctor

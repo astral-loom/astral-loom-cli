@@ -48,6 +48,7 @@ import { initCommand } from './commands/init.js';
 import { completionCommand } from './commands/completion.js';
 import { doctorCommand } from './commands/doctor.js';
 import { claimablesCommand } from './commands/claimables.js';
+import { dexCommand } from './commands/dex.js';
 import { horizonCommand } from './commands/horizon-query.js';
 import { rpcCommand } from './commands/rpc-call.js';
 import { CLI_VERSION } from './version.js';
@@ -245,6 +246,7 @@ export function createProgram(): Command {
   program.addCommand(completionCommand);
   program.addCommand(doctorCommand);
   program.addCommand(claimablesCommand);
+  program.addCommand(dexCommand);
   program.addCommand(horizonCommand);
   program.addCommand(rpcCommand);
 
